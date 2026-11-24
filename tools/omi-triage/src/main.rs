@@ -457,11 +457,26 @@ fn embedding_endpoint() -> String {
 }
 
 fn curl_json(url: &str, auth: Option<&str>, body: &Value) -> Result<String> {
+    let body_text = serde_json::to_string(body)?;
+    let mut last_error = String::new();
+    for attempt in 0..3 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_secs(2 * attempt as u64));
+        }
+        match curl_json_once(url, auth, &body_text) {
+            Ok(value) => return Ok(value),
+            Err(error) => last_error = format!("{error:#}"),
+        }
+    }
+    bail!("curl {url} failed after 3 attempts: {last_error}")
+}
+
+fn curl_json_once(url: &str, auth: Option<&str>, body_text: &str) -> Result<String> {
     let mut command = Command::new("curl");
     command
         .arg("-sS")
         .arg("-m")
-        .arg("120")
+        .arg("45")
         .arg("-X")
         .arg("POST")
         .arg(url)
@@ -484,7 +499,7 @@ fn curl_json(url: &str, auth: Option<&str>, body: &Value) -> Result<String> {
         .stdin
         .as_mut()
         .context("curl stdin")?
-        .write_all(serde_json::to_string(body)?.as_bytes())?;
+        .write_all(body_text.as_bytes())?;
     let output = child.wait_with_output().context("wait for curl")?;
     if !output.status.success() {
         bail!(
@@ -1060,7 +1075,7 @@ fn fetch_reality(days: i64) -> Result<Vec<RealityDoc>> {
         "gmail.search",
         json!({
             "query": format!("newer_than:{}d", days),
-            "maxResults": 100
+            "maxResults": 40
         }),
     )?;
     let messages = search
@@ -1069,7 +1084,7 @@ fn fetch_reality(days: i64) -> Result<Vec<RealityDoc>> {
         .cloned()
         .unwrap_or_default();
     eprintln!("reconcile: {} gmail messages", messages.len());
-    for message in messages.iter().take(100) {
+    for message in messages.iter().take(40) {
         let Some(id) = message.get("id").and_then(Value::as_str) else {
             continue;
         };
@@ -1159,12 +1174,42 @@ fn fetch_reality(days: i64) -> Result<Vec<RealityDoc>> {
         docs.iter().filter(|d| d.kind == "calendar").count()
     );
 
-    let texts: Vec<String> = docs
-        .iter()
-        .map(|doc| format!("{}\n\n{}", doc.title, doc.text))
+    let cache_path = triage_home().join("reality.json");
+    let cached: BTreeMap<(String, String), RealityDoc> = fs::read_to_string(&cache_path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Vec<RealityDoc>>(&text).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|doc| ((doc.kind.clone(), doc.id.clone()), doc))
         .collect();
-    for (doc, embedding) in docs.iter_mut().zip(embed_texts(&texts)?) {
-        doc.embedding = embedding;
+    for doc in docs.iter_mut() {
+        if let Some(old) = cached.get(&(doc.kind.clone(), doc.id.clone())) {
+            if old.text == doc.text {
+                doc.embedding = old.embedding.clone();
+            }
+        }
+    }
+    let missing: Vec<usize> = docs
+        .iter()
+        .enumerate()
+        .filter(|(_, doc)| doc.embedding.is_empty())
+        .map(|(index, _)| index)
+        .collect();
+    if !missing.is_empty() {
+        let texts: Vec<String> = missing
+            .iter()
+            .map(|index| format!("{}\n\n{}", docs[*index].title, docs[*index].text))
+            .collect();
+        match embed_texts(&texts) {
+            Ok(vectors) => {
+                for (index, vector) in missing.into_iter().zip(vectors) {
+                    docs[index].embedding = vector;
+                }
+            }
+            Err(error) => {
+                eprintln!("reality embeddings unavailable; using lexical/title evidence: {error:#}")
+            }
+        }
     }
     fs::create_dir_all(triage_home())?;
     fs::write(
