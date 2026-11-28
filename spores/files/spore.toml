@@ -33,17 +33,39 @@ default = "canvas"
 canvas_module = "spore-dev-files"
 surfaces = ["canvas", "native", "web"]
 
+# The Canvas surface stays the scene/census view. The web surface is the
+# Drive-shaped browser served by Loam's static web host.
+[[surfaces]]
+name = "canvas"
+kind = "canvas"
+entry = "ui/files.lua"
+
+[[surfaces]]
+name = "web"
+kind = "web"
+entry = "web/drive.html"
+
+[web]
+vfs_root = ""
+
+[anycast]
+name = "files"
+kind = "files"
+alpns = ["soil/http/1"]
+ttl_secs = 240
+
 [grants]
-# Read-only namespace access: list entries, sizes, media types and times. The
-# Spore never reads bytes, so a census cannot leak content it only counted.
-"soil:vfs" = "list workspace entries with sizes and media types"
-"soil:canvas" = "present the browser and census surface"
+# The web surface reads one Desktop-scoped VFS namespace. The Desktop is not a
+# path argument the page may escape: the host resolves ?desktop= and rejects any
+# path outside it. No host root or raw host path is exposed.
+"soil:vfs" = "browse the selected Desktop's VFS namespace"
+"soil:vfs-mut" = "create folders, upload files, and rename/move files in the selected Desktop"
+"soil:canvas" = "present the Canvas census surface"
 
 [denied]
-# A view that could also rename, write or unlink is a view whose totals can
-# change under the person reading them. Mutation is a separate Spore.
-"soil:vfs-mut" = ["a census that can write cannot be trusted to describe the disk"]
-"soil:records.write" = ["the census is derived; nothing here is a new record"]
+# The host has no sharing, trash, or version-history semantics in this surface.
+# The page does not render buttons for them.
+"soil:records.write" = ["the browser is a VFS view; it creates no separate file index"]
 "soil:records.sync" = ["sync is a store concern; this Spore reads one namespace"]
 # Backup and projection are the obvious next steps and are deliberately absent:
 # a transport is a second grant with its own threat model, and it should arrive
