@@ -12,6 +12,7 @@
 //! is generated from numbers here and wrapped in [`PreEscaped`].
 
 use maud::{html, Markup, PreEscaped, DOCTYPE};
+use shared_ui::Header;
 
 use crate::model::{
     self, date_label, plan_name, Book, Burndown, Column, Issue, PlanStat, ProjectStat, Summary,
@@ -85,10 +86,27 @@ fn thousands(value: i64) -> String {
 }
 
 /// A query string carrying the current filter and a page.
+static ACTIVE_DESKTOP: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Set the host-resolved Desktop for links rendered in this request. It is read
+/// only by `link`; it is not an authorization decision.
+pub fn set_active_desktop(desktop: Option<&str>) {
+    if let Ok(mut current) = ACTIVE_DESKTOP.lock() {
+        *current = desktop.filter(|value| !value.is_empty()).map(str::to_owned);
+    }
+}
+
+fn active_desktop() -> Option<String> {
+    ACTIVE_DESKTOP.lock().ok().and_then(|current| current.clone())
+}
+
 fn link(path: &str, project: Option<&str>, extra: &[(&str, &str)]) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(project) = project.filter(|project| !project.is_empty()) {
         parts.push(format!("project={}", url_encode(project)));
+    }
+    if let Some(desktop) = active_desktop() {
+        parts.push(format!("desktop={}", url_encode(&desktop)));
     }
     for (key, value) in extra {
         if !value.is_empty() {
@@ -100,6 +118,14 @@ fn link(path: &str, project: Option<&str>, extra: &[(&str, &str)]) -> String {
     } else {
         format!("{path}?{}", parts.join("&"))
     }
+}
+
+/// Add the shared global header to a complete page. The app pages remain
+/// responsible for their own navigation row and content.
+#[must_use]
+pub fn attach_header(page: String, header: &Header) -> String {
+    let chrome = shared_ui::render(header).into_string();
+    page.replacen("<body>", &format!("<body>{chrome}"), 1)
 }
 
 /// The shared chrome: header, filter form, project picker, and the page body.

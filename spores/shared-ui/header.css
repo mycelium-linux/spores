@@ -1,0 +1,69 @@
+:root { --soil-header-height: 54px; }
+.soil-global-header {
+  position: sticky; top: 0; z-index: 30;
+  min-height: var(--soil-header-height);
+  display: flex; align-items: center; gap: 12px;
+  padding: 7px 18px;
+  background: rgba(11, 15, 20, .94);
+  border-bottom: 1px solid rgba(255,255,255,.09);
+  backdrop-filter: blur(16px) saturate(1.25);
+  color: #e6edf5;
+  font: 13px/1.3 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body > header.top { top: var(--soil-header-height); }
+.soil-brand { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; white-space: nowrap; font-weight: 700; letter-spacing: .01em; }
+.soil-brand:hover { text-decoration: none; color: #fff; }
+.soil-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(145deg, #82bdaf, #6ea8fe); color: #081016; font-weight: 800; }
+.soil-brand-title { color: #dce8ee; }
+.soil-header-spacer { flex: 1; min-width: 8px; }
+.soil-desktop, .soil-account { position: relative; }
+.soil-desktop summary, .soil-account summary { list-style: none; cursor: pointer; }
+.soil-desktop summary::-webkit-details-marker, .soil-account summary::-webkit-details-marker { display: none; }
+.soil-desktop-summary, .soil-desktop-current {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 9px;
+  border: 1px solid transparent; border-radius: 8px; color: #e6edf5;
+}
+.soil-desktop-summary:hover, .soil-desktop[open] .soil-desktop-summary, .soil-account-button:hover, .soil-account[open] .soil-account-button { background: #16222c; border-color: #2a3a45; }
+.soil-kicker { color: #7e909c; font-size: 9px; line-height: 1; letter-spacing: .12em; text-transform: uppercase; }
+.soil-desktop-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.soil-chevron { color: #7e909c; font-size: 13px; }
+.soil-menu {
+  position: absolute; z-index: 1000; top: calc(100% + 6px); left: 0; min-width: 250px;
+  padding: 6px; border: 1px solid #263743; border-radius: 12px;
+  background: #121b22; box-shadow: 0 22px 70px rgba(0,0,0,.45);
+}
+.soil-account-menu { left: auto; right: 0; width: 280px; }
+.soil-menu-label { padding: 7px 10px; color: #7e909c; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.soil-desktop-item, .soil-account-item { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 8px; color: #dce8ee; text-decoration: none; }
+.soil-desktop-item:hover, .soil-desktop-item:focus-visible, .soil-account-item:hover, .soil-account-item:focus-visible { background: #1b2a34; color: #fff; text-decoration: none; outline: none; }
+.soil-desktop-item[aria-selected="true"] { background: rgba(130,189,175,.13); }
+.soil-desktop-dot { width: 8px; height: 8px; border-radius: 50%; background: #7e909c; flex: 0 0 auto; }
+.soil-desktop-item[data-kind="personal"] .soil-desktop-dot { background: #e8b06b; }
+.soil-desktop-item[aria-selected="true"] .soil-desktop-dot { box-shadow: 0 0 0 4px rgba(130,189,175,.12); background: #82bdaf; }
+.soil-desktop-copy { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.soil-desktop-copy strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soil-desktop-copy small { color: #7e909c; font-size: 10px; text-transform: capitalize; }
+.soil-current-mark { color: #82bdaf; font-size: 10px; white-space: nowrap; }
+.soil-menu-note { border-top: 1px solid #263743; margin-top: 5px; padding: 8px 10px; color: #7e909c; font-size: 10px; line-height: 1.4; }
+.soil-account-button { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 3px 7px 3px 4px; border: 1px solid transparent; border-radius: 999px; color: #dce8ee; }
+.soil-account-short { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9fb0ba; font-size: 11px; }
+.soil-avatar { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #243743; color: #cfe5df; font-size: 10px; font-weight: 700; }
+.soil-avatar-large { width: 38px; height: 38px; font-size: 13px; }
+.soil-account-head { display: flex; align-items: center; gap: 10px; padding: 10px; }
+.soil-account-head span:last-child { display: grid; gap: 2px; min-width: 0; }
+.soil-account-head strong { font-weight: 650; }
+.soil-account-head small { color: #7e909c; font-size: 11px; }
+.soil-menu-sep { height: 1px; background: #263743; margin: 2px 4px; }
+.soil-account-item { justify-content: space-between; font-size: 12px; }
+.soil-account-static { color: #9fb0ba; cursor: default; }
+.soil-account-static strong { color: #dce8ee; font-weight: 550; text-align: right; }
+.soil-account-item:hover.soil-account-static { background: transparent; color: #9fb0ba; }
+@media (max-width: 720px) {
+  .soil-global-header { padding-inline: 10px; gap: 7px; }
+  .soil-brand-title, .soil-account-short, .soil-kicker { display: none; }
+  .soil-desktop-summary { min-height: 34px; }
+  .soil-desktop-name { max-width: 105px; font-size: 12px; }
+  .soil-menu { min-width: min(300px, calc(100vw - 20px)); }
+  .soil-desktop-menu { left: -46px; }
+}
+@media (prefers-reduced-motion: reduce) { .soil-global-header { backdrop-filter: none; } }
