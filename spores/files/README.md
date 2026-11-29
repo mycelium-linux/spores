@@ -30,8 +30,11 @@ in the picture is the preview rasterizer's; Canvas draws with its own.
 `web/drive.html` is the browser surface served by Loam at `files.myc`. It is
 deliberately shaped like Drive/Dropbox rather than a raw namespace tree: a
 Desktop sidebar, breadcrumbs, list/grid, sorting, current-folder search, real
-file-type icons and image thumbnails, selection actions, upload with progress,
-new folder, file rename/move, preview, and download.
+file-type icons and image thumbnails, checkbox multi-selection, recursive folder
+upload with per-file progress/error/retry, new folder, file rename, single and
+bulk move/copy with an explicit `fail`/`keep-both` policy, deterministic
+organization preview/apply with audit receipts and move undo, preview, and
+download.
 
 It uses the same canonical VFS and Desktop scoping as the rest of this Spore.
 There is no second file store and no frontend framework. See

@@ -10,6 +10,10 @@
     path: '',
     entries: [],
     selected: null,
+    checked: new Set(),
+    lastBatch: null,
+    plan: null,
+    pendingTransfer: null,
     view: localStorage.getItem('mycelium.files.view') === 'grid' ? 'grid' : 'list',
     sort: localStorage.getItem('mycelium.files.sort') || 'name',
     query: '',
@@ -41,7 +45,8 @@
 
   const els = {
     navToggle: $('#nav-toggle'), sidebar: $('#sidebar'), search: $('#search'),
-    upload: $('#upload-button'), newFolder: $('#new-folder'), fileInput: $('#file-input'),
+    upload: $('#upload-button'), uploadFolder: $('#upload-folder'), organize: $('#organize-button'),
+    newFolder: $('#new-folder'), fileInput: $('#file-input'), folderInput: $('#folder-input'),
     navFiles: $('#nav-files'), navCount: $('#nav-count'), desktopList: $('#desktop-list'),
     crumbs: $('#crumbs'), refresh: $('#refresh'), sort: $('#sort'),
     viewList: $('#view-list'), viewGrid: $('#view-grid'),
@@ -58,6 +63,13 @@
     modalSubmit: $('#modal-submit'), modalClose: $('#modal-close'), modalCancel: $('#modal-cancel'),
     preview: $('#preview-dialog'), previewTitle: $('#preview-title'), previewNote: $('#preview-note'),
     previewBody: $('#preview-body'), previewDownload: $('#preview-download'), previewClose: $('#preview-close'),
+    transfer: $('#transfer-dialog'), transferForm: $('#transfer-form'), transferTitle: $('#transfer-title'),
+    transferSummary: $('#transfer-summary'), transferDestination: $('#transfer-destination'),
+    transferPolicy: $('#transfer-policy'), transferHint: $('#transfer-hint'), transferSubmit: $('#transfer-submit'),
+    transferClose: $('#transfer-close'), transferCancel: $('#transfer-cancel'),
+    organizeDialog: $('#organize-dialog'), organizeForm: $('#organize-form'), organizeRequest: $('#organize-request'),
+    organizeHint: $('#organize-hint'), organizePreview: $('#organize-preview'), organizePlan: $('#organize-plan'),
+    organizeApply: $('#organize-apply'), organizeClose: $('#organize-close'), organizeCancel: $('#organize-cancel'),
   };
 
   function apiUrl(name, params = {}) {
@@ -245,6 +257,7 @@
   function visibleEntries() {
     const needle = state.query.trim().toLowerCase();
     return state.entries
+      .filter((entry) => entry.name !== '.files-audit')
       .filter((entry) => !(state.path === '' && entry.kind === 'file' && ['desktop.json', '.keep'].includes(entry.name)))
       .filter((entry) => !needle || entry.name.toLowerCase().includes(needle))
       .sort(compareEntries);
@@ -261,6 +274,21 @@
     }
   }
 
+  function checkedEntries() {
+    return state.entries.filter((entry) => state.checked.has(entry.relative));
+  }
+
+  function toggleChecked(entry, checked) {
+    if (checked) state.checked.add(entry.relative);
+    else state.checked.delete(entry.relative);
+    state.selected = checked ? entry : state.selected;
+    render();
+  }
+
+  function clearChecked() {
+    state.checked.clear();
+  }
+
   function cssEscape(value) {
     if (window.CSS && CSS.escape) return CSS.escape(value);
     return String(value).replace(/["\\]/g, '\\$&');
@@ -268,6 +296,7 @@
 
   function clearSelection() {
     state.selected = null;
+    state.checked.clear();
   }
 
   function renderCrumbs() {
@@ -364,20 +393,41 @@
   }
 
   function renderSelection() {
-    const entry = state.selected;
-    els.selection.hidden = !entry;
-    if (!entry) return;
-    els.selectionName.textContent = entry.name;
-    els.selectionMeta.textContent = fileMeta(entry);
-    els.selectionActions.replaceChildren();
-    if (entry.kind === 'directory') {
-      els.selectionActions.append(actionButton('Open', 'open', () => navigate(entry.relative), true));
-      return;
+    const checked = checkedEntries();
+    const entries = checked.length ? checked : (state.selected ? [state.selected] : []);
+    els.selection.hidden = entries.length === 0 && !state.lastBatch;
+    if (!els.selection.hidden) {
+      if (entries.length > 1) {
+        els.selectionName.textContent = `${entries.length} items selected`;
+        els.selectionMeta.textContent = 'Bulk actions stay inside this Desktop';
+      } else if (entries.length === 1) {
+        els.selectionName.textContent = entries[0].name;
+        els.selectionMeta.textContent = fileMeta(entries[0]);
+      } else {
+        els.selectionName.textContent = 'Last operation';
+        els.selectionMeta.textContent = 'Move can be undone; copy cannot without deleting';
+      }
     }
-    if (isPreviewable(entry)) els.selectionActions.append(actionButton('Preview', 'open', () => preview(entry), true));
-    els.selectionActions.append(actionButton('Download', 'download', () => download(entry)));
-    els.selectionActions.append(actionButton('Rename', 'edit', () => renameEntry(entry)));
-    els.selectionActions.append(actionButton('Move', 'move', () => moveEntry(entry)));
+    els.selectionActions.replaceChildren();
+    if (entries.length > 1) {
+      els.selectionActions.append(actionButton('Move', 'move', () => openTransfer('move', entries)));
+      els.selectionActions.append(actionButton('Copy', 'download', () => openTransfer('copy', entries)));
+      els.selectionActions.append(actionButton('Clear', 'edit', () => { clearChecked(); render(); }));
+    } else if (entries.length === 1) {
+      const entry = entries[0];
+      if (entry.kind === 'directory') {
+        els.selectionActions.append(actionButton('Open', 'open', () => navigate(entry.relative), true));
+      } else {
+        if (isPreviewable(entry)) els.selectionActions.append(actionButton('Preview', 'open', () => preview(entry), true));
+        els.selectionActions.append(actionButton('Download', 'download', () => download(entry)));
+        els.selectionActions.append(actionButton('Copy', 'download', () => openTransfer('copy', [entry])));
+        els.selectionActions.append(actionButton('Rename', 'edit', () => renameEntry(entry)));
+        els.selectionActions.append(actionButton('Move', 'move', () => openTransfer('move', [entry])));
+      }
+    }
+    if (state.lastBatch?.undoable) {
+      els.selectionActions.append(actionButton('Undo last move', 'edit', undoLastBatch));
+    }
   }
 
   function renderRows(entries) {
@@ -387,14 +437,22 @@
     const gridFragment = document.createDocumentFragment();
     entries.forEach((entry, index) => {
       const selected = state.selected?.relative === entry.relative;
+      const checked = state.checked.has(entry.relative);
       const row = document.createElement('div');
       row.className = 'row';
       row.dataset.relative = entry.relative;
       row.dataset.index = String(index);
       row.setAttribute('role', 'option');
-      row.setAttribute('aria-selected', String(selected));
+      row.setAttribute('aria-selected', String(selected || checked));
       row.tabIndex = 0;
-      row.addEventListener('click', () => setSelected(entry));
+      row.addEventListener('click', (event) => { if (!event.target.closest('.row-check')) { clearChecked(); setSelected(entry); } });
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.className = 'row-check';
+      check.checked = checked;
+      check.setAttribute('aria-label', `Select ${entry.name}`);
+      check.addEventListener('click', (event) => event.stopPropagation());
+      check.addEventListener('change', () => toggleChecked(entry, check.checked));
       row.addEventListener('dblclick', () => openEntry(entry));
       row.addEventListener('keydown', (event) => onRowKey(event, index, entries));
       const main = document.createElement('button');
@@ -431,16 +489,16 @@
         event.stopPropagation();
         showMenuFor(entry, menu);
       });
-      row.append(main, size, date, menu);
+      row.append(check, main, size, date, menu);
       fragment.append(row);
 
       const card = document.createElement('article');
       card.className = 'card';
       card.dataset.relative = entry.relative;
       card.setAttribute('role', 'option');
-      card.setAttribute('aria-selected', String(selected));
+      card.setAttribute('aria-selected', String(selected || checked));
       card.tabIndex = 0;
-      card.addEventListener('click', () => setSelected(entry));
+      card.addEventListener('click', (event) => { if (!event.target.closest('.row-check')) { clearChecked(); setSelected(entry); } });
       card.addEventListener('dblclick', () => openEntry(entry));
       card.addEventListener('keydown', (event) => onRowKey(event, index, entries));
       const cardMain = document.createElement('button');
@@ -472,7 +530,14 @@
         event.stopPropagation();
         showMenuFor(entry, cardMenu);
       });
-      card.append(cardMain, cardMenu);
+      const cardCheck = document.createElement('input');
+      cardCheck.type = 'checkbox';
+      cardCheck.className = 'row-check card-check';
+      cardCheck.checked = checked;
+      cardCheck.setAttribute('aria-label', `Select ${entry.name}`);
+      cardCheck.addEventListener('click', (event) => event.stopPropagation());
+      cardCheck.addEventListener('change', () => toggleChecked(entry, cardCheck.checked));
+      card.append(cardCheck, cardMain, cardMenu);
       gridFragment.append(card);
     });
     els.listRows.append(fragment);
@@ -576,6 +641,8 @@
       state.entries = normalizeEntries(result.entries || [], state.path);
       state.truncated = Boolean(result.truncated);
       state.loading = false;
+      const present = new Set(state.entries.map((entry) => entry.relative));
+      state.checked = new Set([...state.checked].filter((relative) => present.has(relative)));
       if (state.selected) {
         state.selected = state.entries.find((entry) => entry.relative === state.selected.relative) || null;
       }
@@ -785,21 +852,7 @@
   }
 
   function moveEntry(entry) {
-    openModal({
-      title: 'Move file',
-      label: 'Destination folder',
-      value: parentOf(entry.relative),
-      submit: 'Move',
-      hint: 'Enter a folder relative to this Desktop; the file name is kept.',
-      onSubmit: async (value) => {
-        const destination = String(value || '').replace(/^\/+|\/+$/g, '');
-        const target = joinPath(destination, entry.name);
-        if (target === entry.relative) throw new Error('The file is already in that folder.');
-        await request('rename', { from: entry.relative, to: target }, { method: 'POST' });
-        toast(`Moved ${entry.name}`);
-        await load();
-      },
-    });
+    openTransfer('move', [entry]);
   }
 
   function guessType(name, fallback) {
@@ -809,44 +862,96 @@
     return map[ext] || 'application/octet-stream';
   }
 
-  function uploadFiles(files) {
-    const selected = [...(files || [])].filter(Boolean);
-    if (!selected.length) return;
-    els.progress.hidden = false;
-    let done = 0;
-    for (const file of selected) {
-      const target = joinPath(state.path, file.name);
-      const existing = state.entries.find((entry) => entry.relative === target && entry.kind === 'file');
-      if (existing && !window.confirm(`${file.name} already exists. Replace it?`)) {
-        continue;
+  function uploadRelative(file) {
+    return String(file.webkitRelativePath || file.name || '').replace(/^\/+|\/+$/g, '');
+  }
+
+  function uploadItems(files) {
+    return [...(files || [])].filter(Boolean).map((item) => item && item.file ? item : {
+      file: item,
+      relative: uploadRelative(item),
+    });
+  }
+
+  async function ensureUploadDirs(relative) {
+    const parts = String(relative || '').split('/').filter(Boolean);
+    parts.pop();
+    let current = state.path;
+    for (const part of parts) {
+      current = joinPath(current, part);
+      try {
+        await request('mkdir', { path: current }, { method: 'POST' });
+      } catch (error) {
+        // An existing directory is the desired state for a recursive upload.
+        if (!/already exists|conflict/i.test(error.message)) throw error;
       }
-      if (state.entries.some((entry) => entry.relative === target && entry.kind === 'directory')) {
-        toast(`${file.name} conflicts with a folder.`, true);
-        continue;
-      }
-      const item = { id: `${Date.now()}-${Math.random()}`, name: file.name, progress: 0, error: '' };
-      state.progress.push(item);
-      renderProgress();
-      uploadOne(file, target, existing, item).then(() => {
-        done += 1;
-        if (done === selected.length) {
-          setTimeout(() => { els.progress.hidden = true; state.progress = []; renderProgress(); }, 700);
-          load();
-        }
-      }).catch((error) => {
-        item.error = error.message;
-        renderProgress();
-        toast(`${file.name}: ${error.message}`, true);
-      });
     }
   }
 
-  function uploadOne(file, target, existing, item) {
+  async function uploadFiles(files) {
+    const items = uploadItems(files);
+    if (!items.length) return;
+    els.progress.hidden = false;
+    let anySuccess = false;
+    for (const item of items) {
+      const target = joinPath(state.path, item.relative);
+      const existing = state.entries.find((entry) => entry.relative === target && entry.kind === 'file');
+      if (existing && !window.confirm(`${item.relative} already exists. Replace it?`)) continue;
+      if (state.entries.some((entry) => entry.relative === target && entry.kind === 'directory')) {
+        toast(`${item.relative} conflicts with a folder.`, true);
+        continue;
+      }
+      item.id = `${Date.now()}-${Math.random()}`;
+      item.name = item.relative;
+      item.target = target;
+      item.progress = 0;
+      item.error = '';
+      item.done = false;
+      state.progress.push(item);
+      renderProgress();
+      await startUpload(item);
+      anySuccess = anySuccess || !item.error;
+    }
+    if (anySuccess) await load();
+    const failures = state.progress.filter((item) => item.error);
+    if (!failures.length) {
+      setTimeout(() => { els.progress.hidden = true; state.progress = []; renderProgress(); }, 700);
+    }
+  }
+
+  async function startUpload(item) {
+    item.error = '';
+    item.done = false;
+    renderProgress();
+    try {
+      await ensureUploadDirs(item.relative);
+      await uploadOne(item);
+      item.done = true;
+      item.progress = 100;
+      toast(`Uploaded ${item.relative}`);
+    } catch (error) {
+      item.error = error.message;
+      toast(`${item.relative}: ${error.message}`, true);
+    }
+    renderProgress();
+  }
+
+  function retryUpload(item) {
+    startUpload(item).then(() => {
+      if (!state.progress.some((candidate) => candidate.error)) {
+        load();
+        setTimeout(() => { els.progress.hidden = true; state.progress = []; renderProgress(); }, 700);
+      }
+    });
+  }
+
+  function uploadOne(item) {
     return new Promise((resolve, reject) => {
-      const url = apiUrl('write', { path: target, ...(existing?.version ? { expected_version: existing.version } : {}) });
+      const existing = state.entries.find((entry) => entry.relative === item.target && entry.kind === 'file');
+      const url = apiUrl('write', { path: item.target, ...(existing?.version ? { expected_version: existing.version } : {}) });
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', url);
-      xhr.setRequestHeader('Content-Type', guessType(file.name, file.type));
+      xhr.setRequestHeader('Content-Type', guessType(item.file.name, item.file.type));
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {
           item.progress = Math.round((event.loaded / event.total) * 100);
@@ -857,7 +962,6 @@
         if (xhr.status >= 200 && xhr.status < 300) {
           item.progress = 100;
           renderProgress();
-          toast(`Uploaded ${file.name}`);
           resolve();
         } else {
           let message = `${xhr.status} ${xhr.statusText}`;
@@ -866,7 +970,7 @@
         }
       };
       xhr.onerror = () => reject(new Error('network error'));
-      xhr.send(file);
+      xhr.send(item.file);
     });
   }
 
@@ -882,7 +986,7 @@
       const name = document.createElement('span');
       name.textContent = item.name;
       const percent = document.createElement('span');
-      percent.textContent = item.error ? 'error' : `${item.progress || 0}%`;
+      percent.textContent = item.error ? 'error' : item.done ? 'done' : `${item.progress || 0}%`;
       head.append(name, percent);
       const track = document.createElement('div');
       track.className = 'progress-track';
@@ -892,7 +996,238 @@
       if (item.error) bar.style.background = 'var(--danger)';
       track.append(bar);
       wrap.append(head, track);
+      if (item.error) {
+        const actions = document.createElement('div');
+        actions.className = 'progress-actions';
+        actions.append(actionButton('Retry', 'open', () => retryUpload(item)));
+        wrap.append(actions);
+      }
       els.progressItems.append(wrap);
+    }
+  }
+
+  async function runBatch(operations, { policy = 'fail', undoable = false, undoOperations = operations } = {}) {
+    const id = `files-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const result = await request('batch', {}, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, policy, operations }),
+    });
+    const receipt = result.receipt || {};
+    const results = Array.isArray(receipt.results) ? receipt.results : [];
+    const failed = results.filter((item) => !item.ok);
+    state.lastBatch = undoable && !failed.length ? { id, operations: undoOperations, receipt, undoable: true } : null;
+    return { id, receipt, results, failed };
+  }
+
+  function openTransfer(kind, entries) {
+    const files = entries.filter((entry) => entry.kind === 'file');
+    if (!files.length) {
+      toast('Folder move/copy is not enabled by this VFS slice.', true);
+      return;
+    }
+    if (files.length !== entries.length) {
+      toast('Only files can be moved or copied in this slice.', true);
+      return;
+    }
+    state.pendingTransfer = { kind, entries: files };
+    els.transferTitle.textContent = kind === 'move' ? 'Move files' : 'Copy files';
+    els.transferSummary.textContent = `${files.length} ${files.length === 1 ? 'file' : 'files'} in ${state.path || 'My files'}`;
+    els.transferDestination.value = state.path;
+    els.transferPolicy.value = 'fail';
+    els.transferHint.textContent = 'Source and destination are checked by the host inside this Desktop. Replace is not offered.';
+    els.transfer.showModal();
+    requestAnimationFrame(() => els.transferDestination.focus());
+  }
+
+  async function submitTransfer(event) {
+    event?.preventDefault();
+    const pending = state.pendingTransfer;
+    if (!pending) return;
+    const destination = String(els.transferDestination.value || '').replace(/^\/+|\/+$/g, '');
+    if (!destination) {
+      els.transferHint.textContent = 'A destination folder is required.';
+      return;
+    }
+    const operations = pending.entries.map((entry) => ({
+      kind: pending.kind,
+      from: entry.relative,
+      to: joinPath(destination, entry.name),
+    }));
+    els.transferSubmit.disabled = true;
+    try {
+      const result = await runBatch(operations, { policy: els.transferPolicy.value, undoable: pending.kind === 'move' });
+      els.transfer.close();
+      state.pendingTransfer = null;
+      clearChecked();
+      await load();
+      if (result.failed.length) {
+        toast(`${result.failed.length} of ${operations.length} operations failed; receipt ${result.id}`, true);
+      } else {
+        toast(`${pending.kind === 'move' ? 'Moved' : 'Copied'} ${operations.length} files · receipt ${result.id}`);
+      }
+    } catch (error) {
+      els.transferHint.textContent = error.message;
+    } finally {
+      els.transferSubmit.disabled = false;
+    }
+  }
+
+  async function undoLastBatch() {
+    if (!state.lastBatch?.undoable) return;
+    const operations = state.lastBatch.operations.map((operation) => ({
+      kind: 'move',
+      from: operation.to,
+      to: operation.from,
+    }));
+    const previous = state.lastBatch;
+    state.lastBatch = null;
+    try {
+      const result = await runBatch(operations, { policy: 'fail', undoable: false });
+      toast(`Undid move · receipt ${result.id}`);
+      await load();
+    } catch (error) {
+      state.lastBatch = previous;
+      toast(`Undo failed: ${error.message}`, true);
+    }
+    render();
+  }
+
+  const ORGANIZE_FOLDERS = {
+    image: 'Images', doc: 'Documents', pdf: 'Documents/PDFs', archive: 'Archives',
+    audio: 'Audio', video: 'Video', code: 'Code', file: 'Other',
+  };
+
+  function typeToken(token) {
+    const value = String(token || '').toLowerCase().replace(/^\./, '').replace(/s$/, '');
+    const aliases = { image: 'image', photo: 'image', picture: 'image', document: 'doc', doc: 'doc', pdf: 'pdf', archive: 'archive', zip: 'archive', audio: 'audio', video: 'video', code: 'code', file: 'file' };
+    return aliases[value] || value;
+  }
+
+  function matchesType(entry, token) {
+    const wanted = typeToken(token);
+    return categoryOf(entry) === wanted || extensionOf(entry) === wanted;
+  }
+
+  function parseOrganize(text, entries) {
+    const files = entries.filter((entry) => entry.kind === 'file');
+    const words = String(text || '').trim().replace(/\s+/g, ' ');
+    if (!words) throw new Error('Describe the organization request.');
+    if (/^(tidy|organize).*(by type|this folder|files)?$/i.test(words)) {
+      return files.map((entry) => ({
+        kind: 'move',
+        from: entry.relative,
+        to: joinPath(state.path, ORGANIZE_FOLDERS[categoryOf(entry)] || 'Other', entry.name),
+        reason: `tidy ${categoryOf(entry)} by type`,
+      }));
+    }
+    const move = words.match(/^(move|copy)\s+(?:all\s+)?(.+?)\s+files?\s+to\s+(.+)$/i);
+    if (!move) throw new Error('Try: move all pdfs to Documents/PDFs, or tidy by type.');
+    const [, action, token, destinationRaw] = move;
+    const destination = destinationRaw.trim().replace(/^\/+|\/+$/g, '');
+    if (!destination) throw new Error('A destination folder is required.');
+    const selected = files.filter((entry) => matchesType(entry, token));
+    if (!selected.length) throw new Error(`No ${token} files are visible in this folder.`);
+    return selected.map((entry) => ({
+      kind: action.toLowerCase(),
+      from: entry.relative,
+      to: joinPath(destination, entry.name),
+      reason: `${action.toLowerCase()} ${token} to ${destination}`,
+    }));
+  }
+
+  async function planOrganize() {
+    const requestText = els.organizeRequest.value;
+    els.organizeHint.textContent = 'Checking the folder and conflicts…';
+    els.organizeHint.style.color = '';
+    try {
+      const operations = parseOrganize(requestText, visibleEntries());
+      const moveTargets = new Set(operations.filter((operation) => operation.kind === 'move').map((operation) => operation.to));
+      const targetCache = new Map();
+      for (const operation of operations) {
+        const folder = parentOf(operation.to);
+        if (!targetCache.has(folder)) {
+          try {
+            const result = await request('list', { path: folder });
+            targetCache.set(folder, new Set(normalizeEntries(result.entries || [], folder).map((entry) => entry.relative)));
+          } catch {
+            targetCache.set(folder, new Set());
+          }
+        }
+        operation.conflict = targetCache.get(folder).has(operation.to) || Boolean(state.entries.find((entry) => entry.relative === operation.to));
+      }
+      const mkdirs = [...new Set(operations.map((operation) => parentOf(operation.to)).filter(Boolean))].map((folder) => ({
+        kind: 'mkdir', to: folder, reason: 'ensure destination folder',
+      }));
+      const plan = { request: requestText, operations: [...mkdirs, ...operations], moves: operations.filter((operation) => operation.kind === 'move') };
+      state.plan = plan;
+      els.organizeHint.textContent = `${operations.length} planned changes · ${operations.filter((operation) => operation.conflict).length} conflicts · Desktop ${state.desktopName}`;
+      els.organizeHint.style.color = '';
+      renderPlan(plan);
+    } catch (error) {
+      state.plan = null;
+      els.organizeHint.textContent = error.message;
+      els.organizeHint.style.color = 'var(--danger)';
+      els.organizePreview.hidden = true;
+      els.organizeApply.disabled = true;
+    }
+  }
+
+  function renderPlan(plan) {
+    els.organizePreview.replaceChildren();
+    els.organizePreview.hidden = false;
+    for (const operation of plan.operations) {
+      const row = document.createElement('div');
+      row.className = `organize-item${operation.conflict ? ' conflict' : ''}`;
+      const from = document.createElement('span');
+      from.className = 'from';
+      from.textContent = operation.from || operation.to;
+      const reason = document.createElement('span');
+      reason.className = 'reason';
+      reason.textContent = operation.kind + (operation.conflict ? ' · conflict' : '');
+      const to = document.createElement('span');
+      to.className = 'to';
+      to.textContent = operation.to || '';
+      row.append(from, reason, to);
+      row.title = operation.reason || '';
+      els.organizePreview.append(row);
+    }
+    els.organizeApply.disabled = plan.operations.length === 0;
+  }
+
+  function openOrganizer() {
+    state.plan = null;
+    els.organizeRequest.value = '';
+    els.organizeHint.textContent = 'A deterministic local planner shows the exact sources, destinations, conflicts and scope before anything moves. No deletion or sharing.';
+    els.organizeHint.style.color = '';
+    els.organizePreview.hidden = true;
+    els.organizeApply.disabled = true;
+    els.organizeDialog.showModal();
+    requestAnimationFrame(() => els.organizeRequest.focus());
+  }
+
+  async function applyOrganizer(event) {
+    event?.preventDefault();
+    if (!state.plan) return;
+    els.organizeApply.disabled = true;
+    try {
+      const moveOps = state.plan.operations.filter((operation) => operation.kind === 'move' || operation.kind === 'copy');
+      const result = await runBatch(state.plan.operations, {
+        policy: 'keep-both',
+        undoable: state.plan.moves.length === moveOps.length,
+        undoOperations: state.plan.moves,
+      });
+      els.organizeDialog.close();
+      state.plan = null;
+      clearChecked();
+      await load();
+      if (result.failed.length) toast(`${result.failed.length} operations failed; receipt ${result.id}`, true);
+      else toast(`Applied ${moveOps.length} changes · receipt ${result.id}`);
+    } catch (error) {
+      els.organizeHint.textContent = error.message;
+      els.organizeHint.style.color = 'var(--danger)';
+    } finally {
+      els.organizeApply.disabled = false;
     }
   }
 
@@ -923,6 +1258,19 @@
     els.navFiles.addEventListener('click', () => { navigate(''); closeSidebar(); });
     els.upload.addEventListener('click', () => els.fileInput.click());
     els.fileInput.addEventListener('change', () => { uploadFiles(els.fileInput.files); els.fileInput.value = ''; });
+    els.uploadFolder.addEventListener('click', () => els.folderInput.click());
+    els.folderInput.addEventListener('change', () => {
+      uploadFiles([...els.folderInput.files].map((file) => ({ file, relative: file.webkitRelativePath || file.name })));
+      els.folderInput.value = '';
+    });
+    els.organize.addEventListener('click', openOrganizer);
+    els.transferForm.addEventListener('submit', submitTransfer);
+    els.transferClose.addEventListener('click', () => els.transfer.close());
+    els.transferCancel.addEventListener('click', () => els.transfer.close());
+    els.organizeForm.addEventListener('submit', applyOrganizer);
+    els.organizePlan.addEventListener('click', planOrganize);
+    els.organizeClose.addEventListener('click', () => els.organizeDialog.close());
+    els.organizeCancel.addEventListener('click', () => els.organizeDialog.close());
     els.newFolder.addEventListener('click', newFolder);
     els.search.addEventListener('input', () => { state.query = els.search.value; render(); });
     els.refresh.addEventListener('click', load);
@@ -947,9 +1295,37 @@
     });
     window.addEventListener('dragover', (event) => { if (event.dataTransfer?.types?.includes('Files')) event.preventDefault(); });
     window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) els.drop.hidden = true; });
-    window.addEventListener('drop', (event) => {
+    window.addEventListener('drop', async (event) => {
       if (!event.dataTransfer?.files?.length) return;
-      event.preventDefault(); dragDepth = 0; els.drop.hidden = true; uploadFiles(event.dataTransfer.files);
+      event.preventDefault(); dragDepth = 0; els.drop.hidden = true;
+      const items = [...(event.dataTransfer.items || [])].filter((item) => item.kind === 'file');
+      const entries = items.map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+      if (!entries.length) {
+        uploadFiles(event.dataTransfer.files);
+        return;
+      }
+      const collected = [];
+      async function walk(entry, prefix = '') {
+        if (entry.isFile) {
+          const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+          collected.push({ file, relative: joinPath(prefix, file.name) });
+          return;
+        }
+        if (!entry.isDirectory) return;
+        const reader = entry.createReader();
+        const base = joinPath(prefix, entry.name);
+        while (true) {
+          const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+          if (!batch.length) break;
+          for (const child of batch) await walk(child, base);
+        }
+      }
+      try {
+        for (const entry of entries) await walk(entry);
+        uploadFiles(collected);
+      } catch (error) {
+        toast(`Could not read the dropped folder: ${error.message}`, true);
+      }
     });
     window.addEventListener('popstate', () => initFromLocation(true));
   }

@@ -41,7 +41,9 @@ All calls are relative to the current origin and carry `desktop`:
 | `/api/vfs/raw?path=` | GET | `soil:vfs` | download and image preview |
 | `/api/vfs/write?path=` | PUT | `soil:vfs-mut` | upload / create file |
 | `/api/vfs/mkdir?path=` | POST | `soil:vfs-mut` | create folder |
-| `/api/vfs/rename?from=&to=` | POST | `soil:vfs-mut` | rename or move a file |
+| `/api/vfs/rename?from=&to=` | POST | `soil:vfs-mut` | rename one file |
+| `/api/vfs/copy?from=&to=&policy=` | POST | `soil:vfs-mut` | copy one file under `fail` or `keep-both` |
+| `/api/vfs/batch` | POST JSON | `soil:vfs-mut` | idempotent move/copy/mkdir plan with a durable `.files-audit/<id>.json` receipt |
 
 `/api/vfs/list` collapses the native prefix query into immediate children in the
 host adapter. Explicit empty folders are included; directories sort first. The
@@ -50,8 +52,17 @@ page does not build a second index.
 ## Real actions and deliberate gaps
 
 Implemented: browse, breadcrumb, search within the open folder, sort, list/grid,
-selection, keyboard navigation, upload with progress, new folder, file rename,
-file move, text/image preview, download, and Desktop switching.
+single and checkbox multi-selection, keyboard navigation, multi-file and
+recursive directory upload with per-file progress/error/retry, new folder, file
+rename, single and bulk file move/copy with an explicit `fail` or `keep-both`
+policy, a deterministic natural-language organization preview with approve/apply,
+move undo, text/image preview, download, and Desktop switching.
+
+The batch endpoint writes a durable `fungos.files.audit.v1` receipt to
+`.files-audit/<id>.json` inside the selected Desktop. Repeating the same batch
+id returns that receipt instead of applying the operations again. The UI hides
+the receipt folder. Copy has no undo because undoing a copy would require a
+delete; move can be undone by the reverse batch.
 
 Not implemented because the current host semantics do not support them:
 
@@ -60,10 +71,15 @@ Not implemented because the current host semantics do not support them:
   history endpoint; this would be a separate read contract.
 - **Trash / restore** — `soil:vfs-mut.remove` unlinks and retains history; there
   is no trash object or restore operation.
-- **Folder rename / move / download** — `soil:vfs-mut.rename` is file-only and
-  folder download is not a VFS operation. The UI shows no fake buttons.
+- **Folder rename / move / copy / download** — `soil:vfs-mut.rename` is file-only
+  and folder download is not a VFS operation. The UI shows no fake buttons.
+- **Replace on bulk transfer** — `fail` and `keep-both` are deliberate; replace
+  is not offered, so a bulk action cannot silently overwrite.
 - **Recursive search** — search filters the open folder. `soil:index` is the
   proper contract for a recursive index and is not granted here.
+- **Cross-user authorization** — the host checks the selected Desktop and path
+  escape, but this static surface has no per-user identity; it is not a
+  substitute for Desktop/IdP authorization. Do not expose it publicly.
 - **Thumbnail generation** — images use the original `raw` bytes as thumbnails;
   there is no thumbnail service.
 

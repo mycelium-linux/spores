@@ -18,10 +18,10 @@ for (const ref of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => m
   const path = ref.startsWith('/') ? join(root, 'web', ref) : join(root, 'web', ref);
   require(existsSync(path), `missing static asset: ${ref}`);
 }
-for (const id of ['list-rows', 'grid-view', 'search', 'new-folder', 'upload-button', 'modal', 'preview-dialog']) {
+for (const id of ['list-rows', 'grid-view', 'search', 'new-folder', 'upload-button', 'upload-folder', 'folder-input', 'organize-button', 'modal', 'preview-dialog', 'transfer-dialog', 'organize-dialog', 'transfer-policy']) {
   require(html.includes(`id="${id}"`), `missing UI id: ${id}`);
 }
-for (const endpoint of ['desktops', 'list', 'read', 'raw', 'write', 'mkdir', 'rename']) {
+for (const endpoint of ['desktops', 'list', 'read', 'raw', 'write', 'mkdir', 'rename', 'batch']) {
   require(js.includes(`request('${endpoint}'`) || js.includes(`apiUrl('${endpoint}'`), `missing API endpoint: ${endpoint}`);
 }
 for (const unsupported of ['share', 'starred', 'trash', 'version history']) {
@@ -31,6 +31,13 @@ require(manifest.includes('entry = "web/drive.html"'), 'manifest does not point 
 require(manifest.includes('"soil:vfs-mut"'), 'manifest does not declare the required mutation grant');
 require(css.includes('prefers-reduced-motion'), 'missing reduced-motion handling');
 require(js.includes('upload.onprogress'), 'missing upload progress handling');
+require(js.includes('webkitGetAsEntry'), 'missing recursive directory drop handling');
+require(html.includes('webkitdirectory'), 'missing directory picker');
+require(js.includes('retryUpload'), 'missing per-file retry');
+require(js.includes('checkedEntries') && js.includes('row-check'), 'missing multi-select selection');
+require(js.includes('parseOrganize') && js.includes('runBatch'), 'missing organization planner/batch');
+require(js.includes("policy: 'keep-both'"), 'missing explicit keep-both conflict policy');
+require(js.includes('undoLastBatch'), 'missing move undo');
 require(js.includes("method: 'POST'") && js.includes("xhr.open('PUT'"), 'missing real mutation methods');
 if (problems.length) {
   console.error(problems.join('\n'));
