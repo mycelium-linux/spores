@@ -64,6 +64,15 @@ None.
 `fungos.ui`. The view draws no raw rectangle and names no colour; spacing and
 type come from the library and host theme.
 
+## Theme/config
+
+The view names ink roles, never colours: `text`, `muted`, `success`, `warning`,
+`danger` and `muted`. Type sizes and spacing come from the host theme's
+`title`, `heading`, `body`, `caption` and `micro` tokens through `fungos.ui`;
+the view's built-in defaults are only the authoring fallback when no theme is
+present. There is no app config, no runtime preference file and no second theme
+source.
+
 ## Stable ids
 
 - `yet-stat-1..3`
