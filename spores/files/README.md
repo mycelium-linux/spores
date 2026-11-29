@@ -25,6 +25,32 @@ in the picture is the preview rasterizer's; Canvas draws with its own.
   it in a browser, with click-through navigation. Nothing is redrawn when a poll
   comes back unchanged.
 
+### The Drive-shaped web surface
+
+`web/drive.html` is the browser surface served by Loam at `files.myc`. It is
+deliberately shaped like Drive/Dropbox rather than a raw namespace tree: a
+Desktop sidebar, breadcrumbs, list/grid, sorting, current-folder search, real
+file-type icons and image thumbnails, checkbox multi-selection, recursive folder
+upload with per-file progress/error/retry, new folder, file rename, single and
+bulk move/copy with an explicit `fail`/`keep-both` policy, deterministic
+organization preview/apply with audit receipts and move undo, preview, and
+download.
+
+It uses the same canonical VFS and Desktop scoping as the rest of this Spore.
+There is no second file store and no frontend framework. See
+[`docs/files-ui-contract.md`](docs/files-ui-contract.md) for the `?desktop=`
+and `?path=` contract, the host API, and the deliberately absent sharing,
+version-history, trash, folder-rename/move, recursive-search, and thumbnail
+semantics. The page does not render actions the host cannot actually perform.
+
+The existing `files-serve` page remains as the Canvas/legacy host path while the
+static web surface is the review UI. Verified screenshots from the synthetic
+Desktop are in [`docs/drive/desktop-root.png`](docs/drive/desktop-root.png),
+[`docs/drive/grid.png`](docs/drive/grid.png),
+[`docs/drive/text-preview.png`](docs/drive/text-preview.png),
+[`docs/drive/image-preview.png`](docs/drive/image-preview.png), and
+[`docs/drive/mobile.png`](docs/drive/mobile.png).
+
 ### The VFS, not the disk
 
 `files-serve` reads `<workspace>/.fungos/vfs.sqlite3` read-only. The default
@@ -210,8 +236,8 @@ The census is the half that has to be right before anything moves:
   census, the manifest and the host path are real; the guest build is pending.
 - **The scan is a full walk.** Fine at a hundred thousand entries, wrong at
   millions. `soil:index` is the derived structure that replaces it.
-- **No file open, no selection, no scroll.** The view windows the listing to the
-  rows a window holds and says how many it is showing.
+- **Canvas has no file open, selection, or scroll.** The Canvas census still
+  windows its listing; the web surface has selection, preview, and download.
 - **Roots are host paths today.** Under Soil they become workspace mounts; the
   snapshot already models them as named locations with independent totals.
 - **The page polls every five seconds.** Scans are cached for `--refresh`; a

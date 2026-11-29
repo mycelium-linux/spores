@@ -1,4 +1,5 @@
 //! Wasmtime host for the installed Spore launcher.
+#![allow(clippy::items_after_test_module)]
 
 use std::io::Write;
 use std::process::{Command, Stdio};
