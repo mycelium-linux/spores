@@ -5,5 +5,10 @@
 //! wasm, where `soil:records` exists.
 pub mod model;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod docs;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod server;
+
 #[cfg(target_family = "wasm")]
 mod spore;

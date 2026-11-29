@@ -163,3 +163,13 @@ every comparative multiple and the illustrative-mix label.
   currently publishes calc records but no links for `soil:graph` to traverse.
 - The export record stores whole workbook bytes; records page at 512 entries, so
   very large workbooks would need chunking.
+
+
+## Browser Docs slice
+
+`src/docs.rs`, `src/server.rs` and `web/` add a bounded browser surface over the
+same model and VFS: create a document, write heading/paragraph blocks, insert an
+editable sheet, evaluate the formulas through this crate's IronCalc path, and
+save/reopen both objects. It is single-editor with VFS content-id conflict
+fencing. See [docs/docs-browser.md](docs/docs-browser.md) for the demo route,
+tests, screenshot and honest limits. Nothing is production-deployed.
