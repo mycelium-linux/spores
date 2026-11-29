@@ -1,0 +1,47 @@
+# mycelium-yet: Are We Mycelium Yet?
+#
+# A Lua-only Spore. The host projects canonical Marbles tasks and existing
+# Marbles/Loam/VFS facts into one deterministic snapshot; the view paints it.
+schema = 1
+
+[spore]
+id = "dev.fungos.mycelium-yet"
+name = "mycelium-yet"
+title = "Are We Mycelium Yet?"
+version = "0.1.0"
+license = "MIT"
+summary = "Deterministic evidence/unknown/regression projection over canonical Marbles claims"
+description = "Answers the question with canonical task IDs, not vibes: evidence only when the task carries evidence, unknown when it does not, regression only from an explicit task state."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+man = "README.md"
+
+[engine]
+soil = ">=0.1"
+target = "soil"
+abi = { canvas = "1.0.0" }
+
+[deps]
+"fungos.ui" = "0.5.0"
+
+[ui]
+entry = "ui/yet.lua"
+jit = true
+hot_reload = true
+
+[launch]
+default = "canvas"
+surfaces = ["canvas", "web", "native"]
+
+[grants]
+"soil:canvas" = "present the claims surface"
+
+[denied]
+"soil:records.write" = ["the projection is read-only"]
+transport = ["socket", "quic", "iroh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "?"
+color = "#f5be50"

@@ -205,7 +205,11 @@ fn handle(mut stream: TcpStream, config: &Arc<Config>) -> Result<(), String> {
 
     let path = request.target.split('?').next().unwrap_or("/");
     match (request.method.as_str(), path) {
-        ("GET", "/") => {
+        // `readiness.myc/readiness/` is the historical URL for this surface.
+        // Keep it working when the route is served by this native host instead
+        // of the temporary static page. The page's own fetches are absolute
+        // (`/scene.json`), so only the shell needs the alias.
+        ("GET", "/") | ("GET", "/readiness") | ("GET", "/readiness/") => {
             let page = INDEX_HTML.replace("__TITLE__", &config.title);
             // The shell is 22 KB of HTML and JS that changes only when this
             // binary does. `no-store` made every reload fetch it again; an ETag

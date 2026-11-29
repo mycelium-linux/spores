@@ -2054,6 +2054,14 @@ name = "spore-markdown"
 version = "0.1.0"
 
 [[package]]
+name = "spore-mycelium-yet"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "spore-pulse"
 version = "0.1.0"
 dependencies = [
