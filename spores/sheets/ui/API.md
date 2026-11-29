@@ -4,7 +4,7 @@
 pure projection of a workbook tab plus a `fungos.sheet/calc@1` snapshot: the
 Spore calculates with IronCalc, the view only places the resulting values.
 
-## Input
+## Snapshot
 
 The host supplies a flat snapshot:
 
