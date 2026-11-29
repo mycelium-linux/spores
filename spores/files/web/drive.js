@@ -283,6 +283,10 @@
     else state.checked.delete(entry.relative);
     state.selected = checked ? entry : state.selected;
     render();
+    requestAnimationFrame(() => {
+      const row = $(`.row[data-relative="${cssEscape(entry.relative)}"]`);
+      if (row) row.focus({ preventScroll: true });
+    });
   }
 
   function clearChecked() {
@@ -545,10 +549,19 @@
   }
 
   function onRowKey(event, index, entries) {
+    if (event.target.closest('.row-check')) return;
     const current = entries[index];
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const next = event.key === 'ArrowDown' ? Math.min(entries.length - 1, index + 1) : Math.max(0, index - 1);
+      setSelected(entries[next]);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      setSelected(event.key === 'Home' ? entries[0] : entries[entries.length - 1]);
+    } else if (event.key === 'PageDown' || event.key === 'PageUp') {
+      event.preventDefault();
+      const step = 10;
+      const next = event.key === 'PageDown' ? Math.min(entries.length - 1, index + step) : Math.max(0, index - step);
       setSelected(entries[next]);
     } else if (event.key === 'Enter') {
       event.preventDefault();

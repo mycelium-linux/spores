@@ -38,6 +38,11 @@ require(js.includes('checkedEntries') && js.includes('row-check'), 'missing mult
 require(js.includes('parseOrganize') && js.includes('runBatch'), 'missing organization planner/batch');
 require(js.includes("policy: 'keep-both'"), 'missing explicit keep-both conflict policy');
 require(js.includes('undoLastBatch'), 'missing move undo');
+require(css.includes('grid-template-columns: 24px minmax(0, 1fr) 116px 124px 36px'), 'row and header must use the same five-column geometry');
+require(css.includes('min-height: 42px'), 'list rows must keep the compact 36-44px target');
+require(!css.includes('.row-check { width: 16px; height: 16px; margin: 0 .35rem'), 'row checkbox must not add a second horizontal offset');
+require(html.includes('class="head-check"') && html.includes('class="head-size"') && html.includes('class="head-date"'), 'header must expose the checkbox, size and modified columns');
+require(js.includes("event.target.closest('.row-check')"), 'row keyboard handling must not swallow checkbox Space');
 require(js.includes("method: 'POST'") && js.includes("xhr.open('PUT'"), 'missing real mutation methods');
 if (problems.length) {
   console.error(problems.join('\n'));
