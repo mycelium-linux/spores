@@ -45,6 +45,8 @@ struct Args {
     deep_model: String,
     deep_after_chars: usize,
     force: bool,
+    /// Bound one `watch` invocation to this many Unibus frames. 0 is unbounded.
+    limit: usize,
 }
 
 impl Default for Args {
@@ -66,6 +68,7 @@ impl Default for Args {
             deep_model: "beam-free".to_string(),
             deep_after_chars: 80_000,
             force: false,
+            limit: 0,
         }
     }
 }
@@ -119,9 +122,14 @@ impl Args {
                         .map_err(|_| "--deep-after-chars must be a number".to_string())?
                 }
                 "--force" => args.force = true,
+                "--limit" => {
+                    args.limit = value()?
+                        .parse()
+                        .map_err(|_| "--limit must be a number".to_string())?
+                }
                 "--help" | "-h" => {
                     return Err(
-                        "scribe commands: watch [--hold-ms N] [--once] | receive [--once] | enrich [--hold-ms N] [--once] | voiceprint --templates-json JSON | voiceprint --path PATH | voicefix --path PATH | names --path PATH | learn | ingest --event JSON [--model ALIAS] [--no-enrich]"
+                        "scribe commands: watch [--hold-ms N] [--once] [--limit N] | receive [--once] | enrich [--hold-ms N] [--once] | voiceprint --templates-json JSON | voiceprint --path PATH | voicefix --path PATH | names --path PATH | learn | ingest --event JSON [--model ALIAS] [--no-enrich]"
                             .into(),
                     )
                 }
@@ -231,10 +239,7 @@ fn receive_one(mut session: duplex::Session, args: &Args) -> Result<Value, Strin
         return Err("bad capture stream magic".into());
     }
     let mut event_bytes: Option<Vec<u8>> = None;
-    loop {
-        let Some(path_len) = reader.read_u16()? else {
-            break;
-        };
+    while let Some(path_len) = reader.read_u16()? {
         let path_len = path_len as usize;
         if path_len == 0 {
             break;
@@ -1304,8 +1309,8 @@ fn clean_capture(args: &Args, path: &str) -> Result<Value, String> {
     let vocabulary = read_text("scribe/vocabulary.txt").unwrap_or_default();
     let mut turns = Vec::new();
     let mut current: Option<(String, String, f64, f64, Vec<String>)> = None;
-    let mut push_turn = |turn: Option<(String, String, f64, f64, Vec<String>)>,
-                         turns: &mut Vec<Value>| {
+    let push_turn = |turn: Option<(String, String, f64, f64, Vec<String>)>,
+                     turns: &mut Vec<Value>| {
         if let Some((key, name, start, end, words)) = turn {
             if !words.is_empty() {
                 turns.push(json!({
@@ -1675,8 +1680,8 @@ fn merge_captures(paths: &[String], args: &Args) -> Result<Value, String> {
     let mut seen = std::collections::BTreeSet::new();
     let paths: Vec<String> = paths
         .iter()
+        .filter(|path| valid_capture_path(path) && seen.insert((*path).clone()))
         .cloned()
-        .filter(|path| valid_capture_path(path) && seen.insert(path.clone()))
         .collect();
     if paths.len() < 2 {
         return Err("merge needs at least two distinct capture paths".into());
@@ -2011,7 +2016,7 @@ fn merge_captures(paths: &[String], args: &Args) -> Result<Value, String> {
             "application/json",
         );
     }
-    let _ = index::refresh();
+    refresh_and_verify_index(&root, &[format!("{root}/transcript.json")])?;
     Ok(json!({"ok": true, "bundle": root, "captures": merged, "sources": paths}))
 }
 
@@ -2271,6 +2276,12 @@ fn merge_audio(sources: &[MergeSource], earliest: u64) -> Option<Vec<u8>> {
     Some(wav)
 }
 
+/// Whether one bounded `watch` run has consumed its frame budget. Zero means
+/// unbounded, which keeps the resident service's existing behaviour.
+fn limit_reached(limit: usize, seen: u64) -> bool {
+    limit > 0 && seen >= limit as u64
+}
+
 fn watch(args: Args) -> Result<(), String> {
     let started = now_ms()?;
     let mut cursor: Option<String> = None;
@@ -2281,6 +2292,9 @@ fn watch(args: Args) -> Result<(), String> {
         let page = bus::poll(&["omi.capture.v1".into()], cursor.as_deref(), 32)
             .map_err(|error| format!("unibus poll: {error:?}"))?;
         for frame in page.frames {
+            if limit_reached(args.limit, seen) {
+                break;
+            }
             seen += 1;
             let body: Value = match serde_json::from_slice(&frame.body) {
                 Ok(body) => body,
@@ -2306,7 +2320,10 @@ fn watch(args: Args) -> Result<(), String> {
             }
         }
         cursor = page.next;
-        if args.once || now_ms()?.saturating_sub(started) >= args.hold_ms {
+        if args.once
+            || limit_reached(args.limit, seen)
+            || now_ms()?.saturating_sub(started) >= args.hold_ms
+        {
             break;
         }
         let _ = time::tick(250);
@@ -2318,8 +2335,56 @@ fn watch(args: Args) -> Result<(), String> {
         "stored": stored,
         "failed": failed,
         "hold_ms": args.hold_ms,
+        "limit": args.limit,
     }));
     Ok(())
+}
+
+struct VerifiedIndex {
+    generation: u64,
+    entries: u64,
+    paths: Vec<String>,
+}
+
+/// Refresh once and prove the just-written bundle is in the derived index.
+///
+/// The record is not written until this succeeds, so a capture cannot claim to
+/// be stored while `soil:index` silently skipped its transcript. The refresh is
+/// host-owned and rebuildable; this function adds no index state of its own.
+fn refresh_and_verify_index(root: &str, required: &[String]) -> Result<VerifiedIndex, String> {
+    let state = index::refresh().map_err(|error| format!("index refresh: {error:?}"))?;
+    if !state.ready {
+        return Err(format!(
+            "index refresh returned not ready (generation {})",
+            state.generation
+        ));
+    }
+    let mut offset = 0_u64;
+    let mut present = std::collections::BTreeSet::new();
+    loop {
+        let page = index::browse(root, index::Order::Path, offset, 64)
+            .map_err(|error| format!("index browse {root}: {error:?}"))?;
+        for hit in page.hits {
+            present.insert(hit.path);
+        }
+        match page.next {
+            Some(next) if next > offset => offset = next,
+            _ => break,
+        }
+    }
+    for path in required {
+        if !present.contains(path) {
+            return Err(format!(
+                "index missing {path} after refresh (generation {})",
+                state.generation
+            ));
+        }
+    }
+    Ok(VerifiedIndex {
+        generation: state.generation,
+        entries: state.entries,
+        paths: required.to_vec(),
+    })
 }
 
 fn process_event(
@@ -2540,6 +2605,7 @@ fn process_event(
         })
         .unwrap_or(0);
     let speaker_count = speaker_count(&event.transcript);
+    let index = refresh_and_verify_index(&root, &[transcript.path.clone(), summary.path.clone()])?;
 
     let record = json!({
         "schema": "fungos.transcript/capture@1",
@@ -2591,6 +2657,12 @@ fn process_event(
             "status": enrichment_status,
             "model": enrichment_model,
         },
+        "index": {
+            "status": "verified",
+            "generation": index.generation,
+            "entries": index.entries,
+            "paths": index.paths,
+        },
         "scribe": SOURCE_SPORE,
     });
     upsert_record(
@@ -2598,7 +2670,6 @@ fn process_event(
         &format!("{source}:{}", event.capture_id),
         &record,
     )?;
-    let _ = index::refresh();
 
     if !event.checkpoint && publish_stored {
         let event_body = serde_json::to_vec(&json!({
@@ -2624,6 +2695,11 @@ fn process_event(
         "calendar_count": event.calendar.as_array().map(Vec::len).unwrap_or(0),
         "enrichment": enrichment_status,
         "model": enrichment_model,
+        "index": {
+            "status": "verified",
+            "generation": index.generation,
+            "entries": index.entries,
+        },
     }))
     .map_err(|error| format!("stored event JSON: {error}"))?;
         let _ = bus::publish(
@@ -2783,6 +2859,11 @@ fn process_event(
         "segments": segment_count,
         "speakers": speaker_count,
         "enrichment": enrichment_status,
+        "index": {
+            "status": "verified",
+            "generation": index.generation,
+            "entries": index.entries,
+        },
     }))
 }
 
@@ -3541,6 +3622,24 @@ mod tests {
         assert_eq!(split_chunks("hello", 100, 10), vec!["hello".to_string()]);
         let chunks = split_chunks(&"a".repeat(250), 100, 10);
         assert!(chunks.len() >= 3);
+    }
+
+    #[test]
+    fn watch_limit_is_parsed_and_zero_keeps_the_resident_default() {
+        let raw = vec!["watch".to_string(), "--limit".to_string(), "3".to_string()];
+        assert_eq!(Args::parse(&raw).unwrap().limit, 3);
+        let raw = vec!["watch".to_string()];
+        assert_eq!(Args::parse(&raw).unwrap().limit, 0);
+        let raw = vec!["watch".to_string(), "--limit".to_string()];
+        assert!(Args::parse(&raw).is_err());
+    }
+
+    #[test]
+    fn limit_reached_stops_at_the_frame_budget_only_when_positive() {
+        assert!(!limit_reached(0, u64::MAX));
+        assert!(!limit_reached(3, 2));
+        assert!(limit_reached(3, 3));
+        assert!(limit_reached(3, 4));
     }
 
     #[test]
