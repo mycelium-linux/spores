@@ -15,6 +15,10 @@
       <span id="doc-title-label" class="muted">Workspace</span>
     </div>
     <div class="actions">
+      <div class="mode-toggle" role="group" aria-label="Editor mode">
+        <button id="mode-write" class="quiet" type="button" aria-pressed="true">Write</button>
+        <button id="mode-markdown" class="quiet" type="button" aria-pressed="false">Markdown</button>
+      </div>
       <span id="status" class="status" role="status" aria-live="polite">Ready</span>
       <button id="reload" class="quiet" type="button">Reload</button>
       <button id="save" class="primary" type="button">Save</button>
@@ -59,6 +63,7 @@
           </div>
         </div>
         <div id="doc-title" class="doc-title" contenteditable="true" spellcheck="false"></div>
+        <textarea id="markdown-editor" class="markdown-editor" spellcheck="false" hidden aria-label="Markdown source"></textarea>
         <div id="blocks" class="blocks"></div>
         <p class="save-note">Single-editor slice: saves carry the VFS content id they were based on. A stale tab gets a conflict instead of silently replacing newer work.</p>
       </article>

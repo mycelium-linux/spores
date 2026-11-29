@@ -1,11 +1,15 @@
 (function () {
   "use strict";
 
+  const GRID_ROWS = 18;
+  const GRID_COLS = 8;
   const state = {
     desktop: "",
     current: null,
     saveTimer: null,
     sheetTimers: new Map(),
+    grid: null,
+    mode: "write",
   };
 
   const $ = (selector) => document.querySelector(selector);
@@ -85,6 +89,8 @@
     try {
       const doc = await api("/api/docs/" + encodeURIComponent(id));
       state.current = doc;
+      state.grid = null;
+      state.mode = "write";
       history.replaceState(null, "", "#" + encodeURIComponent(doc.id));
       renderDoc(doc);
       await loadList();
@@ -95,13 +101,41 @@
     }
   }
 
+  function setMode(mode) {
+    if (mode !== "write" && mode !== "markdown") return;
+    if (state.mode === "markdown" && mode === "write" && state.current) {
+      const parsed = markdownToBlocks($("#markdown-editor").value, state.current.blocks || []);
+      if (parsed) {
+        state.current.blocks = parsed;
+        scheduleDocSave();
+      }
+    }
+    state.mode = mode;
+    if (state.current) renderDoc(state.current);
+  }
+
+  function updateModeButtons() {
+    $("#mode-write").setAttribute("aria-pressed", state.mode === "write" ? "true" : "false");
+    $("#mode-markdown").setAttribute("aria-pressed", state.mode === "markdown" ? "true" : "false");
+  }
+
   function renderDoc(doc) {
     $("#empty").hidden = true;
     $("#doc").hidden = false;
     $("#doc-title").textContent = doc.title;
     $("#doc-title-label").textContent = doc.title || "Untitled";
     $("#doc-id").textContent = doc.id;
+    updateModeButtons();
+    const markdown = $("#markdown-editor");
     const blocks = $("#blocks");
+    if (state.mode === "markdown") {
+      blocks.hidden = true;
+      markdown.hidden = false;
+      markdown.value = docToMarkdown(doc);
+      return;
+    }
+    markdown.hidden = true;
+    blocks.hidden = false;
     blocks.replaceChildren();
     for (const block of doc.blocks || []) blocks.append(renderBlock(block));
     if (!doc.blocks || !doc.blocks.length) {
@@ -110,6 +144,10 @@
       note.textContent = "This document has no blocks yet.";
       blocks.append(note);
     }
+  }
+
+  function blockId(type) {
+    return type + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   }
 
   function renderBlock(block) {
@@ -164,10 +202,28 @@
       return wrapper;
     }
 
+    const tools = document.createElement("div");
+    tools.className = "sheet-tools";
+    const cellName = document.createElement("span");
+    cellName.className = "cell-name";
+    cellName.textContent = "A1";
+    const formula = document.createElement("input");
+    formula.className = "formula-input";
+    formula.type = "text";
+    formula.spellcheck = false;
+    formula.setAttribute("aria-label", "Formula bar");
+    formula.placeholder = "Select a cell to edit its value";
+    const hint = document.createElement("span");
+    hint.className = "sheet-hint";
+    hint.textContent = "⇧ click range · ⌘C/⌘V TSV · ⏎/Tab move";
+    tools.append(cellName, formula, hint);
+    wrapper._formula = formula;
+    wrapper._cellName = cellName;
+
     const cells = workbook.cells || {};
     const values = workbook.values || {};
-    let maxRow = 6;
-    let maxCol = 4;
+    let maxRow = GRID_ROWS;
+    let maxCol = GRID_COLS;
     for (const address of Object.keys(cells)) {
       const match = /^([A-Z]+)([0-9]+)$/.exec(address);
       if (!match) continue;
@@ -192,24 +248,44 @@
       for (let col = 1; col <= maxCol; col++) {
         const address = columnName(col) + row;
         const td = document.createElement("td");
+        td.dataset.address = address;
         const input = document.createElement("input");
         input.className = "cell-input";
         input.dataset.address = address;
+        input.dataset.sheetRef = block.sheet_ref;
         input.value = cells[address] || "";
         input.setAttribute("aria-label", address);
         input.spellcheck = false;
         const value = document.createElement("div");
         value.className = "cell-value" + (typeof values[address] === "string" ? " text" : "");
         value.dataset.valueFor = address;
+        value.dataset.sheetRef = block.sheet_ref;
         value.textContent = displayValue(values[address]);
         input.addEventListener("input", () => {
           workbook.cells[address] = input.value;
+          if (state.grid && state.grid.sheetRef === block.sheet_ref && state.grid.focus === address) {
+            formula.value = input.value;
+          }
           scheduleSheetSave(block.sheet_ref, workbook);
         });
-        input.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
+        input.addEventListener("focus", () => {
+          if (!state.grid || state.grid.sheetRef !== block.sheet_ref || state.grid.focus !== address) {
+            selectCell(wrapper, block.sheet_ref, address, false, false);
+          }
+        });
+        input.addEventListener("mousedown", (event) => {
+          if (event.shiftKey) {
             event.preventDefault();
-            input.blur();
+            selectCell(wrapper, block.sheet_ref, address, true, true);
+          }
+        });
+        input.addEventListener("keydown", (event) => onCellKeyDown(event, wrapper, block, workbook));
+        input.addEventListener("copy", (event) => onCellCopy(event, wrapper, workbook));
+        input.addEventListener("paste", (event) => onCellPaste(event, wrapper, block, workbook));
+        td.addEventListener("mousedown", (event) => {
+          if (event.target !== input) {
+            event.preventDefault();
+            selectCell(wrapper, block.sheet_ref, address, event.shiftKey, true);
           }
         });
         td.append(input, value);
@@ -221,8 +297,221 @@
     const scroll = document.createElement("div");
     scroll.className = "sheet-wrap";
     scroll.append(table);
-    wrapper.append(head, scroll);
+    wrapper.append(head, tools, scroll);
+
+    formula.addEventListener("input", () => {
+      if (!state.grid || state.grid.sheetRef !== block.sheet_ref) return;
+      const address = state.grid.focus;
+      workbook.cells[address] = formula.value;
+      const input = cellInput(wrapper, address);
+      if (input) input.value = formula.value;
+      scheduleSheetSave(block.sheet_ref, workbook);
+    });
+
+    if (state.grid && state.grid.sheetRef === block.sheet_ref) {
+      paintSelection(wrapper);
+      syncSheetTools(wrapper, workbook);
+    }
     return wrapper;
+  }
+
+  function cellInput(wrapper, address) {
+    return wrapper.querySelector('.cell-input[data-address="' + address + '"]');
+  }
+
+  function cellRect() {
+    const grid = state.grid;
+    if (!grid) return null;
+    const anchor = addressParts(grid.anchor);
+    const focus = addressParts(grid.focus);
+    if (!anchor || !focus) return null;
+    return {
+      top: Math.min(anchor.row, focus.row),
+      bottom: Math.max(anchor.row, focus.row),
+      left: Math.min(anchor.col, focus.col),
+      right: Math.max(anchor.col, focus.col),
+    };
+  }
+
+  function selectCell(wrapper, sheetRef, address, extend, focusInput) {
+    if (extend && state.grid && state.grid.sheetRef === sheetRef) {
+      state.grid.focus = address;
+    } else {
+      state.grid = { sheetRef, anchor: address, focus: address };
+    }
+    paintSelection(wrapper);
+    const workbook = state.current.sheets[sheetRef];
+    if (workbook) syncSheetTools(wrapper, workbook);
+    if (focusInput) {
+      const input = cellInput(wrapper, address);
+      if (input) input.focus();
+    }
+  }
+
+  function paintSelection(wrapper) {
+    const rect = cellRect();
+    const selectedSheet = state.grid && state.grid.sheetRef === wrapper.dataset.sheetRef;
+    for (const td of wrapper.querySelectorAll("td[data-address]")) {
+      const parts = addressParts(td.dataset.address);
+      const inRange = selectedSheet && rect && parts.row >= rect.top && parts.row <= rect.bottom && parts.col >= rect.left && parts.col <= rect.right;
+      td.classList.toggle("selected", Boolean(inRange));
+      td.classList.toggle("active", Boolean(selectedSheet && parts.row === addressParts(state.grid.focus).row && parts.col === addressParts(state.grid.focus).col));
+    }
+  }
+
+  function syncSheetTools(wrapper, workbook) {
+    if (!state.grid || state.grid.sheetRef !== wrapper.dataset.sheetRef) return;
+    const address = state.grid.focus;
+    wrapper._cellName.textContent = address;
+    wrapper._formula.value = (workbook.cells || {})[address] || "";
+  }
+
+  function moveSelection(wrapper, block, workbook, rowDelta, colDelta, extend) {
+    if (!state.grid || state.grid.sheetRef !== block.sheet_ref) return;
+    const current = addressParts(state.grid.focus);
+    if (!current) return;
+    const rows = wrapper.querySelectorAll("tbody tr").length;
+    const cols = wrapper.querySelectorAll("thead th").length - 1;
+    const row = Math.min(Math.max(current.row + rowDelta, 1), rows);
+    const col = Math.min(Math.max(current.col + colDelta, 1), cols);
+    const address = columnName(col) + row;
+    selectCell(wrapper, block.sheet_ref, address, extend, true);
+    const input = cellInput(wrapper, address);
+    if (input) input.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function onCellKeyDown(event, wrapper, block, workbook) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      moveSelection(wrapper, block, workbook, event.shiftKey ? -1 : 1, 0, false);
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      moveSelection(wrapper, block, workbook, 0, event.shiftKey ? -1 : 1, false);
+    } else if (event.altKey && event.key.startsWith("Arrow")) {
+      event.preventDefault();
+      const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+      const move = moves[event.key];
+      if (move) moveSelection(wrapper, block, workbook, move[0], move[1], event.shiftKey);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.target.blur();
+    }
+  }
+
+  function onCellCopy(event, wrapper, workbook) {
+    const rect = cellRect();
+    if (!rect || !state.grid || state.grid.sheetRef !== wrapper.dataset.sheetRef) return;
+    if (rect.top === rect.bottom && rect.left === rect.right) return;
+    const lines = [];
+    for (let row = rect.top; row <= rect.bottom; row++) {
+      const line = [];
+      for (let col = rect.left; col <= rect.right; col++) {
+        line.push((workbook.cells || {})[columnName(col) + row] || "");
+      }
+      lines.push(line.join("\t"));
+    }
+    event.preventDefault();
+    event.clipboardData.setData("text/plain", lines.join("\n"));
+    setStatus("Copied " + (rect.bottom - rect.top + 1) + "×" + (rect.right - rect.left + 1), "ok");
+  }
+
+  function onCellPaste(event, wrapper, block, workbook) {
+    const rect = cellRect();
+    if (!rect || !state.grid || state.grid.sheetRef !== block.sheet_ref) return;
+    const text = event.clipboardData.getData("text/plain");
+    if (!text.includes("\t") && !text.includes("\n")) return;
+    event.preventDefault();
+    const rows = text.replace(/\r\n/g, "\n").split("\n");
+    const start = { row: rect.top, col: rect.left };
+    const rowsCount = wrapper.querySelectorAll("tbody tr").length;
+    const colsCount = wrapper.querySelectorAll("thead th").length - 1;
+    for (let row = 0; row < rows.length; row++) {
+      const cells = rows[row].split("\t");
+      for (let col = 0; col < cells.length; col++) {
+        const targetRow = start.row + row;
+        const targetCol = start.col + col;
+        if (targetRow > rowsCount || targetCol > colsCount) continue;
+        const address = columnName(targetCol) + targetRow;
+        workbook.cells[address] = cells[col];
+        const input = cellInput(wrapper, address);
+        if (input) input.value = cells[col];
+      }
+    }
+    state.grid.anchor = columnName(start.col) + start.row;
+    state.grid.focus = columnName(Math.min(start.col + rows[0].split("\t").length - 1, colsCount)) + Math.min(start.row + rows.length - 1, rowsCount);
+    paintSelection(wrapper);
+    syncSheetTools(wrapper, workbook);
+    scheduleSheetSave(block.sheet_ref, workbook);
+    setStatus("Pasted TSV", "ok");
+  }
+
+  function addressParts(address) {
+    const match = /^([A-Z]+)([0-9]+)$/.exec(address || "");
+    if (!match) return null;
+    return { row: Number(match[2]), col: columnNumber(match[1]) };
+  }
+
+  function docToMarkdown(doc) {
+    return (doc.blocks || []).map((block) => {
+      if (block.type === "heading") {
+        return "#".repeat(Math.min(Math.max(block.level || 1, 1), 6)) + " " + (block.text || "").replace(/\s+/g, " ");
+      }
+      if (block.type === "sheet") {
+        return "```sheet\n" + JSON.stringify({ id: block.id, sheet_ref: block.sheet_ref, title: block.title || "" }) + "\n```";
+      }
+      return (block.text || "").split("\n").map((line) => /^[#`]/.test(line) ? "\\" + line : line).join("\n");
+    }).join("\n\n");
+  }
+
+  function markdownToBlocks(markdown, existing) {
+    const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
+    const blocks = [];
+    let paragraph = [];
+    let index = 0;
+    const previous = (type) => existing[index] && existing[index].type === type ? existing[index] : null;
+    const flush = () => {
+      if (!paragraph.length) return;
+      const text = paragraph.map((line) => line.replace(/^\\([#`])/, "$1")).join("\n").replace(/\s+$/, "");
+      const old = previous("paragraph");
+      blocks.push({ id: old ? old.id : blockId("paragraph"), type: "paragraph", text });
+      index += 1;
+      paragraph = [];
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.trim() === "```sheet") {
+        flush();
+        const body = [];
+        i += 1;
+        while (i < lines.length && lines[i].trim() !== "```") body.push(lines[i++]);
+        try {
+          const meta = JSON.parse(body.join("\n"));
+          if (!meta.sheet_ref) throw new Error("missing sheet_ref");
+          const old = existing[index] && existing[index].type === "sheet" ? existing[index] : null;
+          blocks.push({
+            id: meta.id || (old ? old.id : blockId("sheet")),
+            type: "sheet",
+            sheet_ref: meta.sheet_ref,
+            title: meta.title || "Sheet",
+          });
+          index += 1;
+        } catch (_) {
+          paragraph.push("```sheet", ...body, "```");
+        }
+      } else if (/^#{1,6}\s+/.test(line)) {
+        flush();
+        const match = /^(#{1,6})\s+(.*)$/.exec(line);
+        const old = previous("heading");
+        blocks.push({ id: old ? old.id : blockId("heading"), type: "heading", level: match[1].length, text: match[2] });
+        index += 1;
+      } else if (line.trim() === "") {
+        flush();
+      } else {
+        paragraph.push(line);
+      }
+    }
+    flush();
+    return blocks;
   }
 
   function th(text) {
@@ -313,7 +602,7 @@
         }
       );
       state.current.sheets[sheetRef] = saved;
-      for (const valueEl of document.querySelectorAll("[data-value-for]")) {
+      for (const valueEl of document.querySelectorAll('[data-value-for][data-sheet-ref="' + sheetRef + '"]')) {
         const address = valueEl.dataset.valueFor;
         const value = saved.values[address];
         valueEl.textContent = displayValue(value);
@@ -396,6 +685,16 @@
   $("#reload").addEventListener("click", () => {
     if (state.current) openDoc(state.current.id);
     else location.reload();
+  });
+  $("#mode-write").addEventListener("click", () => setMode("write"));
+  $("#mode-markdown").addEventListener("click", () => setMode("markdown"));
+  $("#markdown-editor").addEventListener("input", () => {
+    if (!state.current || state.mode !== "markdown") return;
+    const parsed = markdownToBlocks($("#markdown-editor").value, state.current.blocks || []);
+    if (parsed) {
+      state.current.blocks = parsed;
+      scheduleDocSave();
+    }
   });
   $("#add-sheet").addEventListener("click", addSheet);
   document.querySelectorAll("[data-add]").forEach((button) => {

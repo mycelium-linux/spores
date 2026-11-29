@@ -30,6 +30,9 @@ button:disabled { opacity: .5; cursor: default; }
 .brand .slash { color: var(--line-strong); }
 .muted { color: var(--muted); }
 .actions { display: flex; align-items: center; gap: 9px; }
+.mode-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.mode-toggle .quiet { border: 0; border-radius: 0; }
+.mode-toggle .quiet[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .status { font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); min-width: 96px; text-align: right; }
 .status.ok { color: var(--accent); }
 .status.err { color: var(--danger); }
@@ -85,16 +88,25 @@ button.sample:hover { border-color: #b5cabe; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; background: var(--sheet-head); border-bottom: 1px solid var(--line); }
 .sheet-title { font: 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 650; }
 .sheet-ref { font: 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
-.sheet-wrap { overflow: auto; }
+.sheet-tools { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: #fbf9f4; }
+.cell-name { min-width: 38px; text-align: center; font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); }
+.formula-input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: #fff; padding: 5px 7px; font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); outline: none; }
+.formula-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.sheet-hint { color: var(--muted); font: 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.sheet-wrap { overflow: auto; max-height: 68vh; }
 table.sheet { border-collapse: collapse; min-width: 100%; font: 12px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace; }
 table.sheet th { background: #e8e1d4; color: var(--muted); font-weight: 500; height: 25px; min-width: 112px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 table.sheet th.rowno { min-width: 34px; width: 34px; text-align: center; }
 table.sheet td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; vertical-align: top; min-width: 112px; }
 table.sheet td.rowno { min-width: 34px; width: 34px; text-align: center; color: var(--muted); background: #f1ece2; padding: 6px 3px; }
+table.sheet td.selected { background: #eef5f0; }
+table.sheet td.active { box-shadow: inset 0 0 0 2px var(--accent); background: #fff; }
 .cell-input { width: 100%; border: 0; background: transparent; padding: 6px 7px 2px; font: inherit; color: var(--ink); outline: none; }
 .cell-input:focus { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
 .cell-value { min-height: 15px; padding: 0 7px 5px; font-size: 10px; color: var(--accent); text-align: right; }
 .cell-value.text { color: var(--muted); text-align: left; }
+.markdown-editor { width: 100%; min-height: 52vh; margin: 14px 0 0; padding: 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fbf9f4; color: var(--ink); font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; outline: none; }
+.markdown-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .save-note { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font: 10px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
