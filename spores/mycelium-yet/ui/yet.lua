@@ -65,15 +65,32 @@ function M.render(snapshot)
 
   local stats = {}
   for index, item in ipairs(snapshot.counts or {}) do
-    stats[index] = ui.stat {
-      id = "yet-stat-" .. index,
-      label = item.label,
-      value = item.value,
-      unit = item.unit,
-      status = item.status,
-      status_ink = status_ink(item.status),
-      h = stats_h,
-    }
+    local ink = status_ink(item.status)
+    if ui.stat then
+      stats[index] = ui.stat {
+        id = "yet-stat-" .. index,
+        label = item.label,
+        value = item.value,
+        unit = item.unit,
+        status = item.status,
+        status_ink = ink,
+        h = stats_h,
+      }
+    else
+      -- Older SDK checkouts do not have the stat primitive. Keep the same
+      -- three cards with ordinary tree nodes so the view composes everywhere.
+      stats[index] = ui.column {
+        id = "yet-stat-" .. index,
+        h = stats_h,
+        gap = "none",
+        children = {
+          ui.text(tostring(item.label or ""), { style = "caption", ink = "muted" }),
+          ui.text(tostring(item.value or 0) .. " " .. tostring(item.unit or ""),
+            { style = "heading", ink = ink }),
+          ui.text(tostring(item.status or ""), { style = "caption", ink = ink }),
+        },
+      }
+    end
   end
 
   local verdict = snapshot.verdict or {}

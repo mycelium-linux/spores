@@ -63,6 +63,17 @@ for _, list in ipairs({ drawn.rects, drawn.texts }) do
   end
 end
 
+-- The checked-out SDK in CI can lag the repo SDK. The view must still compose
+-- without `ui.stat`; prove the fallback keeps the three canonical counts.
+local stat_primitive = ui.stat
+ui.stat = nil
+drawn.rects, drawn.texts, drawn.buttons = {}, {}, {}
+view.render(snapshot)
+assert(has_text("Evidence"), "fallback evidence stat missing")
+assert(has_text("Unknown"), "fallback unknown stat missing")
+assert(has_text("Regression"), "fallback regression stat missing")
+ui.stat = stat_primitive
+
 local function render_at(w, h)
   drawn.rects, drawn.texts, drawn.buttons = {}, {}, {}
   _G.module.viewport = { width = w, height = h }
