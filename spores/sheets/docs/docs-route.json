@@ -1,0 +1,7 @@
+{
+  "name": "docs",
+  "hosts": ["docs.myc"],
+  "upstream": "http://127.0.0.1:8814",
+  "service_kind": "docs",
+  "priority": 10
+}
