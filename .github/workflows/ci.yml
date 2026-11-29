@@ -69,7 +69,9 @@ jobs:
       - name: Mycelium Yet view
         working-directory: spores/mycelium-yet
         env:
-          FUNGOS_SDK: ${{ github.workspace }}/_sdk
+          # This view and its fixture compose the repo's `sdk/ui` tree; the
+          # external tooling checkout is a different, older Lua API.
+          FUNGOS_SDK: ${{ github.workspace }}
         run: |
           cargo run -q -p spore-mycelium-yet --bin mycelium-yet -- \
             --input examples/input.json --json > /tmp/yet.json
