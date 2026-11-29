@@ -104,19 +104,22 @@
   let session = new URLSearchParams(location.search).get('session') || '';
   async function ensureSession() {
     if (session) return session;
-    try {
-      const response = await fetch('/sessions');
-      const body = await response.json();
-      const list = body.sessions || [];
-      const live = list.find((item) => !item.exited) || list[0];
-      if (live) {
-        session = String(live.id);
-        const url = new URL(location.href);
-        url.searchParams.set('session', session);
-        history.replaceState(null, '', url);
-      }
-    } catch (error) {
-      // The picker will say what went wrong when it opens.
+    const result = await readJson('/sessions', 'sessions');
+    if (!result.ok) {
+      fail(`sessions ${result.state}: ${result.detail}`);
+      return session;
+    }
+    if (result.body.denied || result.body.authorized === false) {
+      fail('sessions access denied; this window is not authorized for the producer');
+      return session;
+    }
+    const list = Array.isArray(result.body.sessions) ? result.body.sessions : [];
+    const live = list.find((item) => !item.exited) || list[0];
+    if (live) {
+      session = String(live.id);
+      const url = new URL(location.href);
+      url.searchParams.set('session', session);
+      history.replaceState(null, '', url);
     }
     return session;
   }
@@ -135,6 +138,36 @@
     const text = p.toString();
     return text ? '?' + text : '';
   };
+
+  // A fetch failure, a non-2xx, a non-JSON body and a valid empty list are four
+  // different product states. Keep the status and body detail so the picker can
+  // say which one happened; never turn inaccessible sessions into "none open".
+  async function readJson(path, label) {
+    let response;
+    try {
+      response = await fetch(path + producerQs());
+    } catch (error) {
+      return { ok: false, state: 'offline', detail: `${label}: ${error.message || error}` };
+    }
+    let text = '';
+    try {
+      text = await response.text();
+    } catch (error) {
+      return { ok: false, state: 'degraded', detail: `${label}: ${error.message || error}` };
+    }
+    if (!response.ok) {
+      return {
+        ok: false,
+        state: response.status === 401 || response.status === 403 ? 'denied' : 'degraded',
+        detail: `${label} HTTP ${response.status}${text ? ': ' + text.slice(0, 180) : ''}`,
+      };
+    }
+    try {
+      return { ok: true, body: JSON.parse(text) };
+    } catch (error) {
+      return { ok: false, state: 'degraded', detail: `${label} returned non-JSON: ${error.message}` };
+    }
+  }
 
   // A terminal is sized in cells, not stretched to the window: pick a font size
   // and let the grid follow. The view fits that grid to the same surface, so the
@@ -333,36 +366,60 @@
     pickerOpen = true;
     picker.classList.add('open');
     picker.replaceChildren(Object.assign(document.createElement('h2'), { textContent: 'loading…' }));
-    try {
-      const [sessions, targets] = await Promise.all([
-        fetch('/sessions' + producerQs()).then((r) => r.json()),
-        fetch('/targets' + producerQs()).then((r) => r.json()),
-      ]);
-      const parts = [];
+    const [sessionsResult, targetsResult] = await Promise.all([
+      readJson('/sessions', 'sessions'),
+      readJson('/targets', 'devices'),
+    ]);
+    const parts = [];
 
-      const filter = document.createElement('input');
-      filter.placeholder = 'filter devices and sessions';
-      filter.autofocus = true;
-      parts.push(filter);
+    const filter = document.createElement('input');
+    filter.placeholder = 'filter devices and sessions';
+    filter.autofocus = true;
+    parts.push(filter);
 
-      const body = document.createElement('div');
-      parts.push(body);
+    const body = document.createElement('div');
+    parts.push(body);
 
-      const draw = (needle) => {
-        body.replaceChildren();
-        // Headings belong to the filtered list, not to the overlay: a heading
-        // appended once outside `draw` would survive every keystroke and stack up.
-        const heading = (text) => body.append(Object.assign(document.createElement('h2'), { textContent: text }));
-        const match = (item) => !needle ||
-          (item.label || '').toLowerCase().includes(needle) ||
-          (item.name || '').toLowerCase().includes(needle) ||
-          (item.detail || '').toLowerCase().includes(needle);
+    const stateLine = (title, result) => {
+      body.append(Object.assign(document.createElement('h2'), { textContent: title }));
+      body.append(Object.assign(document.createElement('div'), {
+        textContent: `${result.state}: ${result.detail}`,
+        className: 'meta',
+      }));
+    };
+    const retry = () => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Retry';
+      button.onclick = openPicker;
+      body.append(button);
+    };
 
-        heading('sessions');
-        const live = (sessions.sessions || []).filter(match);
+    const draw = (needle) => {
+      body.replaceChildren();
+      const heading = (text) => body.append(Object.assign(document.createElement('h2'), { textContent: text }));
+      const match = (item) => !needle ||
+        (item.label || '').toLowerCase().includes(needle) ||
+        (item.name || '').toLowerCase().includes(needle) ||
+        (item.detail || '').toLowerCase().includes(needle);
+
+      heading('sessions');
+      if (!sessionsResult.ok) {
+        stateLine('sessions unavailable', sessionsResult);
+        retry();
+      } else if (sessionsResult.body.denied || sessionsResult.body.authorized === false) {
+        body.append(Object.assign(document.createElement('div'), {
+          textContent: 'sessions access denied; this window is not authorized for the producer',
+          className: 'meta',
+        }));
+        retry();
+      } else {
+        const all = Array.isArray(sessionsResult.body.sessions) ? sessionsResult.body.sessions : [];
+        const live = all.filter(match);
         if (!live.length) {
           body.append(Object.assign(document.createElement('div'), {
-            textContent: 'none open', className: 'meta',
+            textContent: all.length ? 'no matching open sessions' : 'none open',
+            className: 'meta',
           }));
         }
         for (const item of live) {
@@ -380,38 +437,40 @@
           );
           body.append(row);
         }
+      }
 
-        for (const [kind, title] of GROUPS) {
-          const items = (targets.targets || []).filter((item) => item.kind === kind && match(item));
-          if (!items.length) continue;
-          heading(title);
-          for (const item of items) {
-            body.append(button(
-              `${item.label || item.name}<span class="meta">${item.detail || kind}</span>`,
-              async () => {
-                const response = await fetch('/sessions' + producerQs(), {
-                  method: 'POST',
-                  body: JSON.stringify({ target: item.name }),
-                });
-                if (response.ok) {
-                  const opened = await response.json();
-                  location.search = '?session=' + opened.id;
-                }
-              },
-            ));
-          }
+      if (!targetsResult.ok) {
+        stateLine('devices unavailable', targetsResult);
+        retry();
+        return;
+      }
+      const targetList = Array.isArray(targetsResult.body.targets) ? targetsResult.body.targets : [];
+      for (const [kind, title] of GROUPS) {
+        const items = targetList.filter((item) => item.kind === kind && match(item));
+        if (!items.length) continue;
+        heading(title);
+        for (const item of items) {
+          body.append(button(
+            `${item.label || item.name}<span class="meta">${item.detail || kind}</span>`,
+            async () => {
+              const response = await fetch('/sessions' + producerQs(), {
+                method: 'POST',
+                body: JSON.stringify({ target: item.name }),
+              });
+              if (response.ok) {
+                const opened = await response.json();
+                location.search = '?session=' + opened.id;
+              }
+            },
+          ));
         }
-      };
+      }
+    };
 
-      filter.addEventListener('input', () => draw(filter.value.trim().toLowerCase()));
-      // `parts` has to reach the overlay: without this the picker stays on the
-      // "loading…" heading forever while the lists sit in a detached div.
-      picker.replaceChildren(...parts);
-      draw('');
-      requestAnimationFrame(() => filter.focus());
-    } catch (error) {
-      picker.replaceChildren(Object.assign(document.createElement('h2'), { textContent: 'could not list sessions' }));
-    }
+    filter.addEventListener('input', () => draw(filter.value.trim().toLowerCase()));
+    picker.replaceChildren(...parts);
+    draw('');
+    requestAnimationFrame(() => filter.focus());
   }
 
   menu.addEventListener('click', (event) => {
