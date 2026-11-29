@@ -56,3 +56,41 @@ cargo test -p sheets-spore
 
 The formula parity tests are the semantic check; the UI file has no logic that
 can be tested without a Canvas host.
+
+## Entrypoint
+
+`ui/sheet.lua` exports `M.render(context) -> table`. It builds a `fungos.ui`
+tree; the Canvas host presents it. It does not call `ui.present` itself.
+
+## Actions
+
+None. The view is read-only. Recalculation and persistence are the Spore's
+`calc` command and record path, not a UI action.
+
+## Slots
+
+None. The sheet is a complete view, not a named region contributed into another
+window.
+
+## Components
+
+`fungos.ui` only: `ui.column`, `ui.row`, `ui.text`, `ui.rule`, `ui.push`.
+`ui.rule` and a `fill` token are the only non-text nodes; both are host styling,
+not content.
+
+## Theme/config
+
+The view names ink roles (`primary`, `text`, `muted`, `line`, `danger`) and fill
+roles (`surface`); it never names RGB. Type sizes and row heights are local
+authoring constants in the view, not a second host theme.
+
+## Stable ids
+
+The root is `sheet-root`; supporting ids are `sheet-header`, `sheet-grid`,
+`sheet-columns`, and per-row `row.id` plus `row.id-<column>`. A row id comes from
+the snapshot producer and must be stable across polls.
+
+## Authority
+
+No ambient authority: no filesystem, clock, network, environment, process, or
+action bus. The view reads only the snapshot it is handed and returns nodes.
