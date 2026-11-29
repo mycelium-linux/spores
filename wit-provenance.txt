@@ -182,6 +182,7 @@ spores/omi-decoder/wit/deps/soil-unibus.wit 1abdcc36d443ab522189ddf7218c4f732ca1
 spores/omi-decoder/wit/deps/soil-vfs-mut.wit c0e729a1e792db06cb603bba24aafb778935230f
 spores/scribe-ui/wit/deps/soil-vfs-mut.wit c0e729a1e792db06cb603bba24aafb778935230f
 spores/scribe/wit/deps/soil-records.wit 898cb3a58c473488e877a624e65f37c7fb194bcb
+spores/sheets/wit/deps/soil-records.wit 898cb3a58c473488e877a624e65f37c7fb194bcb
 spores/scribe/wit/deps/soil-unibus.wit 991e23853f7bf68bf6f5e63ad072369b0ded6209
 spores/scribe/wit/deps/soil-vfs-mut/package.wit c0e729a1e792db06cb603bba24aafb778935230f
 spores/factory-ui/wit/deps/soil-vfs-mut.wit c0e729a1e792db06cb603bba24aafb778935230f
