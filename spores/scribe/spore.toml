@@ -24,7 +24,7 @@ surfaces = ["native"]
 
 [grants]
 "soil:vfs" = "stat parent folders before creating a capture bundle"
-"soil:stream" = "accept one host-owned WSS capture bundle"
+"soil:streams" = "accept one host-owned WSS capture bundle"
 "soil:vfs-mut" = "write transcript.json, summary.md, actions.json, and the bundle manifest"
 "soil:index" = "refresh the derived index after a capture bundle lands"
 "soil:records" = "write the capture@1 and trigger@1 records"

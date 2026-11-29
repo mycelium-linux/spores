@@ -34,7 +34,7 @@ compatibility. `body` wrappers are unwrapped.
 ## Commands
 
 ```text
-scribe watch [--hold-ms N] [--once] [--model ALIAS] [--no-enrich]
+scribe watch [--hold-ms N] [--once] [--limit N] [--model ALIAS] [--no-enrich]
 scribe ingest --event '<json>' [--model ALIAS] [--no-enrich]
 scribe receive [--once] [--model ALIAS] [--no-enrich]
 scribe snapshot
@@ -43,7 +43,9 @@ scribe snapshot
 `receive` is the host-owned WSS transport: it accepts one bundle, writes the
 audio and event through VFS, then runs the same ingest/enrichment path.
 `watch` polls `omi.capture.v1`, processes each frame, and advances the Unibus
-cursor. `--once` processes one page and exits; this is the test/dev path.
+cursor. `--limit N` bounds one invocation to N frames; `0` (the default) keeps
+the resident service unbounded. `--once` processes one page and exits; this is
+the test/dev path.
 
 ## Output
 
@@ -62,7 +64,8 @@ captures/<source>/<date>/<capture_id>/
 
 The record is `capture/<source>:<capture_id>`, schema
 `fungos.transcript/capture@1`, holding content IDs, counts, bundle path,
-enrichment status, and the model that produced the summary.
+enrichment status, the model that produced the summary, and the verified index
+receipt (`generation`, `entries`, and the required paths).
 
 If inference is unavailable, the transcript is still stored and the record is
 `stored_enrichment_pending`; rerun enrichment later without losing the capture.
@@ -79,7 +82,10 @@ distinguish people present in the capture from people named as invitees. Scribe
 never sends an invite and never invents an email; unresolved attendees are left
 for the inbox to contact.
 
-After writing, Scribe calls `soil:index.refresh()` and publishes:
+After writing, Scribe calls `soil:index.refresh()`, verifies that
+`transcript.json` and `summary.md` are present in that generation, then writes
+the record. A failed refresh, a not-ready index, or a missing path fails the
+ingest before the record can claim success. It then publishes:
 
 - `scribe.capture.stored.v1` with the record key and content IDs.
 - `scribe.capture.enriched.v1` with summary/action content IDs, model,
