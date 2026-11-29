@@ -4,9 +4,10 @@
 // or for a shared desktop. One control plane, one record per agent -- what it
 // is doing, what it needs from a person, and the few things a person may do.
 //
-// An adapter is a host concern (Operator, Pi, another harness): it translates
-// native session events into these records and answers back. A Spore sees
-// facts, never a harness protocol, a credential, a process handle or a path.
+// An adapter is a Spore that exports its own WIT (Theseus, ACP, another
+// harness): it translates native session events into these records and answers
+// back. A view sees facts, never a harness protocol, a credential, a process
+// handle or a path.
 //
 // The contract carries facts, not moods. Anything a view derives from them
 // (a creature's energy, a wall's ordering, a pulse's colour) belongs to the
@@ -369,18 +370,6 @@ interface observe {
   /// Spore asks again with `before` while the person scrolls back.
   transcript: func(id: string, before: option<u64>, limit: u32) -> result<page, error>;
 
-  variant change {
-    upserted(agent),
-    removed(string),
-  }
-
-  resource subscription {
-    next: func(timeout-ms: u32) -> result<option<change>, error>;
-  }
-
-  /// One subscription per surface. Changes that happened before it opened are
-  /// not replayed: `agents` is the snapshot, the subscription is the delta.
-  subscribe: func() -> result<subscription, error>;
 }
 
 /// Control: the three things a person may do to an agent.
