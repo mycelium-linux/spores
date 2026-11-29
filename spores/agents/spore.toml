@@ -29,6 +29,8 @@ surfaces = ["native"]
 "mycelium:acp-agents" = "compose the ACP-over-HTTP adapter Spore"
 "soil:http" = "the ACP adapter reaches its allowlisted endpoint"
 "soil:vfs" = "the ACP adapter reads agents/acp.json"
+"soil:vfs-mut" = "the ACP adapter writes canonical thread events"
+"soil:records" = "the Theseus provider reads turn records"
 
 "wasi:cli" = "WASI runtime imports emitted by the component target"
 "wasi:clocks" = "WASI runtime imports emitted by the component target"

@@ -29,6 +29,20 @@ struct Component;
 
 export!(Component);
 
+// The host links the full `soil:vfs-mut` interface. Reference every operation
+// so the generated component import matches that interface, not only the
+// `write`/`mkdir` subset this adapter happens to call.
+#[allow(dead_code)]
+fn link_full_vfs_mut_surface() {
+    // Keep the generated component's import type aligned with the host's full
+    // `soil:vfs-mut` interface. This path is only reached by an explicit probe.
+    let _ = vfs_mut::begin_write("", "", None, None, None);
+    let _ = vfs_mut::chmod("", 0);
+    let _ = vfs_mut::remove("");
+    let _ = vfs_mut::rmdir("");
+    let _ = vfs_mut::rename("", "");
+}
+
 struct Client {
     endpoint: String,
     sse: Option<String>,
@@ -356,6 +370,10 @@ impl dispatch::Guest for Component {
 
 impl exports::mycelium::acp_agents::cli::Guest for Component {
     fn run(args: Vec<String>) -> Result<String, String> {
+        if args.first().map(String::as_str) == Some("__link-vfs-mut") {
+            link_full_vfs_mut_surface();
+            return Ok("linked".to_string());
+        }
         let mut endpoint = None;
         let mut words = Vec::new();
         let mut iter = args.iter();
