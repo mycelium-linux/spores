@@ -74,6 +74,23 @@ Browser proof used Playwright/Chromium against the same route:
 create document, type prose, insert sheet, enter `2`, `3`, `=SUM(A1:A2)`,
 change A2 to `8`, observe A3 `10`, save, reload.
 
+## Interaction increment
+
+The browser surface now has a real editing floor instead of a six-row preview:
+
+- **Sheets grid**: 18×8 default grid with horizontal/vertical scrolling, a
+  formula bar, active-cell and range selection, shift-click/keyboard range
+  extension, Tab/Enter/Shift-Tab/Shift-Enter/Alt-arrow navigation, and
+  `⌘C`/`⌘V` for tab-separated ranges. Pasted cells go through the same VFS save
+  and IronCalc recalculation path as typed cells.
+- **Docs Markdown mode**: a Write/Markdown toggle serializes the current block
+  model (heading, paragraph, sheet reference) and parses it back. The round trip
+  preserves block order, text, heading levels, sheet references and block ids for
+  unchanged blocks. It deliberately does not invent inline rich-text formatting
+  that the current block model cannot store.
+- **Persistence**: both modes use the existing document/workbook VFS writes and
+  content-id fencing. There is no second store.
+
 ## Honest limits
 
 - Single-editor only. `fungos-vfs` has character/block CRDT code but no
