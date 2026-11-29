@@ -90,10 +90,10 @@ a.button { text-decoration: none; }
 .skeleton { height: 44px; border-radius: 8px; background: linear-gradient(90deg, var(--panel), var(--panel-2), var(--panel)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .list-view { display: grid; gap: 1px; padding: 4px 0 16px; }
-.list-head, .row { display: grid; grid-template-columns: minmax(0, 1fr) 116px 124px 36px; align-items: center; gap: 10px; }
-.list-head { height: 32px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line-soft); color: var(--faint); font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }
-.list-head span:nth-child(2), .list-head span:nth-child(3) { text-align: right; }
-.row { min-height: 50px; border-radius: 8px; padding: 0 4px 0 8px; cursor: default; outline: none; position: relative; }
+.list-head, .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 116px 124px 36px; align-items: center; gap: 10px; }
+.list-head { position: sticky; top: 64px; z-index: 8; height: 32px; padding: 0 4px 0 8px; border-bottom: 1px solid var(--line-soft); background: var(--bg); color: var(--faint); font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }
+.list-head .head-size, .list-head .head-date { text-align: right; }
+.row { min-height: 42px; border-radius: 8px; padding: 0 4px 0 8px; cursor: default; outline: none; position: relative; }
 .row:hover, .row:focus-visible { background: var(--hover); }
 .row[aria-selected="true"] { background: rgba(130, 189, 175, .12); box-shadow: inset 2px 0 0 var(--accent); }
 .row-main { min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: inherit; text-align: left; padding: 4px; cursor: default; border-radius: 6px; }
@@ -113,7 +113,7 @@ a.button { text-decoration: none; }
 .row-menu { width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--faint); cursor: pointer; display: grid; place-items: center; }
 .row-menu:hover, .row-menu[aria-expanded="true"] { background: var(--panel-2); color: var(--text); }
 .row-menu svg { width: 16px; height: 16px; }
-.row-main { width: calc(100% - 4px); }
+.row-main { width: auto; }
 .row-main .row-name { display: block; }
 .grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; padding: 18px 2px 24px; }
 .card { position: relative; min-width: 0; border: 1px solid var(--line-soft); border-radius: 11px; background: var(--panel); overflow: hidden; }
@@ -171,7 +171,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
   .sidebar.open { transform: translateX(0); }
   .main { padding: 14px 14px 10px; }
   .list-head { display: none; }
-  .row { grid-template-columns: minmax(0, 1fr) 72px 34px; gap: 4px; }
+  .row { grid-template-columns: 24px minmax(0, 1fr) 72px 34px; gap: 8px; }
   .row-date { display: none; }
   .row-size { text-align: right; }
   .selection-bar { flex-wrap: wrap; }
@@ -183,6 +183,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
   .location-bar { align-items: flex-start; flex-direction: column; gap: 6px; }
   .view-controls { width: 100%; justify-content: flex-end; }
   .select-wrap { margin-right: auto; }
+  .row { grid-template-columns: 24px minmax(0, 1fr) 34px; }
+  .row-size { display: none; }
   .grid-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .status { align-items: flex-start; flex-direction: column; }
 }
@@ -191,9 +193,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 }
 
 /* Bulk selection and deterministic organization preview. */
-.row-check { width: 16px; height: 16px; margin: 0 .35rem 0 0; accent-color: var(--accent, #7fb2a8); flex: 0 0 auto; }
+.row-check { width: 16px; height: 16px; margin: 0; justify-self: center; accent-color: var(--accent, #7fb2a8); flex: 0 0 auto; }
 .row { align-items: center; }
-.row .row-main { flex: 1 1 auto; }
+.row .row-main { flex: 1 1 auto; width: auto; min-width: 0; }
+.row-menu { justify-self: end; }
+.row-size, .row-date { font-variant-numeric: tabular-nums; }
 .organize-preview { max-height: 38vh; overflow: auto; margin-top: .8rem; border-top: 1px solid var(--line, #30343b); }
 .organize-item { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line, #30343b); font-size: .82rem; }
 .organize-item .from, .organize-item .to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

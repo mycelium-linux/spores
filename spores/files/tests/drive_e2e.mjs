@@ -19,6 +19,18 @@ const click=async(css)=>{const el=await element(css); await cmd(`/element/${el['
 const goto=async(url)=>{await cmd('/url','POST',{url}); await sleep(700)};
 const assert=(ok,msg)=>{if(!ok) throw new Error(msg); console.log('ok -',msg)};
 
+const geometry = async () => exec(`
+  const rect = (el) => { const r = el.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,scrollW:el.scrollWidth,clientW:el.clientWidth}; };
+  const head = [...document.querySelectorAll('.list-head span')].filter((el) => el.offsetWidth || el.offsetHeight).map(rect);
+  const rows = [...document.querySelectorAll('#list-rows .row')].slice(0, 8).map((row) => ({
+    row: rect(row), check: rect(row.querySelector('.row-check')), main: rect(row.querySelector('.row-main')),
+    name: rect(row.querySelector('.row-name')), size: rect(row.querySelector('.row-size')),
+    date: rect(row.querySelector('.row-date')), menu: rect(row.querySelector('.row-menu')),
+    nameText: row.querySelector('.row-name')?.textContent, dateText: row.querySelector('.row-date')?.textContent
+  }));
+  return {bodyOverflow: document.documentElement.scrollWidth > innerWidth, head, rows};
+`);
+
 await cmd('/window/rect','POST',{width:1440,height:1000});
 await goto(page+'?desktop=personal');
 await waitFor("return document.querySelectorAll('#list-rows .row').length");
@@ -26,6 +38,21 @@ let body=await text();
 assert(body.includes('Documents') && body.includes('Photos') && body.includes('Projects'), 'root shows real folders');
 assert(!body.includes('desktop.json'), 'root metadata is hidden from the browser list');
 assert(body.includes('Personal Workspace') && body.includes('FPL'), 'desktop sidebar came from the VFS');
+let layout = await geometry();
+assert(!layout.bodyOverflow, 'wide Files page has no horizontal overflow');
+assert(layout.rows.length > 0 && layout.rows.every((r) => r.row.h >= 36 && r.row.h <= 44), 'wide rows stay in the 36-44px band');
+assert(layout.rows.every((r) => Math.abs(r.check.y + r.check.h / 2 - (r.row.y + r.row.h / 2)) < 2), 'checkbox is vertically centered on the row');
+assert(layout.rows.every((r) => Math.abs(r.menu.y + r.menu.h / 2 - (r.row.y + r.row.h / 2)) < 2 && r.menu.right <= r.row.right), 'overflow menu stays on the row at the right edge');
+assert(layout.rows.every((r) => r.main.x > r.check.right && r.main.x < r.size.x && r.size.x < r.date.x && r.date.x < r.menu.x), 'row columns run checkbox, name, size, modified, menu');
+assert(layout.rows.every((r) => r.name.scrollW <= r.name.clientW && r.date.scrollW <= r.date.clientW), 'wide rows do not clip names or dates');
+assert(layout.head.length === 5 && layout.head[1].x <= layout.rows[0].name.x && Math.abs(layout.head[2].x - layout.rows[0].size.x) < 2 && Math.abs(layout.head[3].x - layout.rows[0].date.x) < 2, 'size and modified headers align with their columns');
+if (await exec('return document.documentElement.scrollHeight > innerHeight')) {
+  await exec('window.scrollTo(0, 420)');
+  await sleep(150);
+  const stickyTop = await exec("return document.querySelector('.list-head').getBoundingClientRect().top");
+  assert(stickyTop >= 63 && stickyTop <= 65, 'list header stays sticky below the top bar');
+  await exec('window.scrollTo(0, 0)');
+}
 await shot('/tmp/files-ui-e2e-root.png');
 
 // Open a folder via the UI and use the breadcrumb.
@@ -173,6 +200,10 @@ assert(noDesktop.status === 400, 'missing Desktop is rejected');
 await cmd('/window/rect','POST',{width:390,height:844});
 await goto(page+'?desktop=personal&path=Projects');
 await waitFor("return document.querySelectorAll('#list-rows .row').length");
+layout = await geometry();
+assert(!layout.bodyOverflow, 'narrow Files page has no horizontal overflow');
+assert(layout.rows.every((r) => r.row.h >= 36 && r.row.h <= 44), 'narrow rows stay in the 36-44px band');
+assert(layout.rows.every((r) => r.menu.right <= r.row.right && r.menu.x > r.main.x), 'narrow overflow menu stays right of the name');
 await shot('/tmp/files-ui-e2e-mobile.png');
 assert((await exec("return getComputedStyle(document.querySelector('#sidebar')).position")) === 'fixed', 'mobile sidebar is off-canvas');
 
