@@ -1,6 +1,6 @@
 spore-lock 1
 spore dev.mycelium.acp-agents
 version 0.1.0
-file 2404b4b65a56dd0fb283553201c55e766aaf56d1b9aa255e8b5a31f7686b4a6f 329061 module.wasm
+file 3d4ba000d48092d7cdd6315ae23916b29c97c88bb09a6abf776c4eba4edc52e6 334933 module.wasm
 file f7440daccf22a7a77ec191c2f35954da695f31e1b7d7a90274d6e81b1755ceae 813 spore.toml
-digest aa5aa541a647068950f4b77febd6f5aab67cf8e847a46eaedb79137d90518123
+digest 1ab8def830b63b74f6b2b6643f67eda118aeef90280c604616aa71162e0cbec8
