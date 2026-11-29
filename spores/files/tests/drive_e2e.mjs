@@ -116,14 +116,35 @@ await click('#preview-close');
 await click('#list-rows .row[data-relative="renamed-upload.txt"] .row-menu');
 await waitFor("return !document.querySelector('#menu').hidden");
 await exec("[...document.querySelectorAll('#menu button')].find(b=>b.textContent.includes('Move'))?.click()");
-await waitFor("return document.querySelector('#modal').open");
-await exec("const i=document.querySelector('#modal-input'); i.value='Projects'; i.dispatchEvent(new Event('input',{bubbles:true}));");
-await click('#modal-submit');
+await waitFor("return document.querySelector('#transfer-dialog').open");
+await exec("const i=document.querySelector('#transfer-destination'); i.value='Projects'; i.dispatchEvent(new Event('input',{bubbles:true}));");
+await click('#transfer-submit');
 await waitFor("return ![...document.querySelectorAll('#list-rows .row-name')].some(n=>n.textContent==='renamed-upload.txt')");
 assert(true, 'file move removed the row from the source folder');
 await goto(page+'?desktop=personal&path=Projects');
 await waitFor("return [...document.querySelectorAll('#list-rows .row-name')].some(n=>n.textContent==='renamed-upload.txt')");
 assert(true, 'moved file is present in destination folder');
+
+// Multi-select and a bulk copy with keep-both conflict policy.
+await exec("for (const name of ['hello.txt','renamed-upload.txt']) { const row=document.querySelector(`#list-rows .row[data-relative=\"Projects/${name}\"]`); row?.querySelector('.row-check')?.click(); }");
+await waitFor("return document.querySelector('#selection-bar').innerText.includes('2 items selected')");
+await exec("[...document.querySelectorAll('#selection-actions button')].find(b=>b.textContent.includes('Copy'))?.click()");
+await waitFor("return document.querySelector('#transfer-dialog').open");
+await exec("const i=document.querySelector('#transfer-destination'); i.value='Documents'; i.dispatchEvent(new Event('input',{bubbles:true})); const p=document.querySelector('#transfer-policy'); p.value='keep-both'; p.dispatchEvent(new Event('change',{bubbles:true}));");
+await click('#transfer-submit');
+await waitFor("return !document.querySelector('#transfer-dialog').open");
+await goto(page+'?desktop=personal&path=Documents');
+await waitFor("return [...document.querySelectorAll('#list-rows .row-name')].some(n=>n.textContent==='hello.txt')");
+assert(true, 'bulk copy wrote through the batch endpoint');
+
+// The natural-language organizer must preview before it applies.
+await click('#organize-button');
+await waitFor("return document.querySelector('#organize-dialog').open");
+await exec("const i=document.querySelector('#organize-request'); i.value='tidy by type'; i.dispatchEvent(new Event('input',{bubbles:true}));");
+await click('#organize-plan');
+await waitFor("return !document.querySelector('#organize-preview').hidden && document.querySelectorAll('#organize-preview .organize-item').length > 0");
+assert((await exec("return document.querySelector('#organize-preview').innerText")).includes('Documents'), 'organizer preview names the destination');
+await click('#organize-close');
 
 // Photo preview and cross-Desktop switch.
 await goto(page+'?desktop=personal&path=Photos');
