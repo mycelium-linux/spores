@@ -19,10 +19,11 @@ cargo build -p spore-serve
 target/debug/spore-serve \
   --root spores/mycelium-yet \
   --view ui/yet.lua \
-  --snapshot examples/snapshot.lua \
+  --snapshot spores/mycelium-yet/examples/snapshot.lua \
   --sdk . \
   --bind 127.0.0.1:8806
 curl -fsS http://127.0.0.1:8806/health
+curl -fsS http://127.0.0.1:8806/readiness/ >/dev/null
 curl -fsS 'http://127.0.0.1:8806/scene.json?w=1200&h=900' | jq -e '.nodes | length > 0'
 ```
 

@@ -79,12 +79,12 @@ cargo build -p spore-serve
 target/debug/spore-serve \
   --root spores/mycelium-yet \
   --view ui/yet.lua \
-  --snapshot examples/snapshot.lua \
+  --snapshot spores/mycelium-yet/examples/snapshot.lua \
   --sdk . \
   --bind 127.0.0.1:8806
 ```
 
-Open `http://127.0.0.1:8806/`. This is a local internal smoke, not a gateway
+Open `http://127.0.0.1:8806/` (or `/readiness/`, the historical readiness.myc path). This is a local internal smoke, not a gateway
 route and not a public ingress. A `yet.myc` name needs a separate reviewed
 gateway route/access decision; do not add one as part of this artifact.
 
