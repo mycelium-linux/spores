@@ -66,6 +66,19 @@ jobs:
           cargo run -q -p spore-files --bin files-serve -- --root spore=. --once > /tmp/files.lua
           lua5.4 -e 'local t = assert(loadfile("/tmp/files.lua"))(); assert(t.title == "files"); assert(#t.roots == 1)'
 
+      - name: Mycelium Yet view
+        working-directory: spores/mycelium-yet
+        env:
+          FUNGOS_SDK: ${{ github.workspace }}/_sdk
+        run: |
+          cargo run -q -p spore-mycelium-yet --bin mycelium-yet -- \
+            --input examples/input.json --json > /tmp/yet.json
+          jq -e '.verdict.label == "NOT YET"' /tmp/yet.json
+          lua5.4 tests/ui_fixture.lua
+          lua5.4 ../../tools/shot.lua ui/yet.lua examples/snapshot.lua \
+            ../themes/graphite.lua /tmp/yet-scene.json 1200 900
+          jq -e '.nodes | length > 0' /tmp/yet-scene.json
+
       - name: Spore Lua API docs
         run: |
           lua5.4 _sdk/tools/tend.lua api-check \

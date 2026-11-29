@@ -1,0 +1,149 @@
+{
+  "title": "ARE WE MYCELIUM YET?",
+  "captured": "2026-11-29 05:09Z",
+  "claims": [
+    {
+      "claim": "Peers are observed and reachable",
+      "task": "shared-infra-223j",
+      "book": "fpl/avery/marbles",
+      "title": "Expose managed Headscale ingress and FPL DERP",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "A new machine can enroll with scoped identity",
+      "task": "shared-infra-4n9.3",
+      "book": "fpl/avery/marbles",
+      "title": "Resource-scoped FPL machine enrollment and connector sharing",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "Edge actor keys have a custody decision",
+      "task": "mycelium-ya35",
+      "book": "personal/avery/marbles",
+      "title": "Decide edge actor key custody for L4 ingress",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "CA recovery is backed up",
+      "task": "mycelium-a796",
+      "book": "personal/avery/marbles",
+      "title": "CA recovery phrase and Shamir backups",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "VFS stores and syncs canonical content",
+      "task": "SOIL-4aqx",
+      "book": "personal/avery/marbles",
+      "title": "VFS storage and sync",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "VFS durability is evidenced",
+      "task": "SOIL-szha",
+      "book": "personal/avery/marbles",
+      "title": "VFS durability: per-content replica receipts and Files restore signals",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "Marbles tracks project work",
+      "task": "SOIL-i55w",
+      "book": "personal/avery/marbles",
+      "title": "Marbles tracking",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "Theseus Director runs a bounded persistent loop",
+      "task": "theseus-on-loam-p1-director",
+      "book": "personal/avery/marbles",
+      "title": "P1: persistent Director loop with durable identity, capacity, and dedup",
+      "status": "review",
+      "evidence": [
+        {
+          "kind": "pr",
+          "value": "https://github.com/ajmwagar/theseus/pull/20"
+        },
+        {
+          "kind": "commit",
+          "value": "565289f"
+        }
+      ]
+    },
+    {
+      "claim": "Native VFS sync is verified across nodes",
+      "task": "fpl-vfs-native-sync-evidence",
+      "book": "fpl/avery/marbles",
+      "title": "Native VFS sync evidence: Agora -> Neo metadata -> Studio content -> Director",
+      "status": "review",
+      "evidence": []
+    },
+    {
+      "claim": "Soil inference provider exists",
+      "task": "theseus-on-loam-0037",
+      "book": "personal/avery/marbles",
+      "title": "Ship soil:inference provider",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "Soil process provider exists",
+      "task": "theseus-on-loam-0038",
+      "book": "personal/avery/marbles",
+      "title": "Ship soil:process provider",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "claim": "Deployment drift is checked",
+      "task": "shared-infra-9tn",
+      "book": "fpl/avery/marbles",
+      "title": "Add deployment drift checks for FPL host services",
+      "status": "open",
+      "evidence": []
+    }
+  ],
+  "systems": [
+    {
+      "name": "Marbles",
+      "state": "available",
+      "detail": "2 canonical books; 12 mapped claims; existing marbles.myc SSR view",
+      "source": "mb + marbles.myc",
+      "task": "SOIL-i55w"
+    },
+    {
+      "name": "Loam",
+      "state": "available",
+      "detail": "14 installs / 2 roots / 6 warm",
+      "source": "loam status --json",
+      "task": "theseus-on-loam-0035"
+    },
+    {
+      "name": "VFS",
+      "state": "available",
+      "detail": "7 roots; native sync evidence is tracked by fpl-vfs-native-sync-evidence",
+      "source": "mycelium-vfs roots --json",
+      "task": "SOIL-4aqx"
+    },
+    {
+      "name": "Fleet",
+      "state": "available",
+      "detail": "25 peers / 8 live at capture",
+      "source": "mycelium fleet status --json",
+      "task": "shared-infra-9tn"
+    }
+  ],
+  "sources": [
+    "fpl/avery/marbles",
+    "personal/avery/marbles",
+    "loam status --json",
+    "mycelium-vfs roots --json",
+    "mycelium fleet status --json",
+    "vfs://fpl/artifacts/are-we-mycelium-yet"
+  ]
+}
