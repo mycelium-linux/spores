@@ -25,6 +25,7 @@ mod types {
 }
 
 const TURNS: &str = "theseus:turns";
+const AGENTS: &str = "theseus:agents";
 const MAX_RECORDS: usize = 20_000;
 const MAX_ACTIVITY: usize = 32;
 const MAX_TRANSCRIPT: u32 = 200;
@@ -367,6 +368,102 @@ fn agent(conversation: &str, turns: &[Turn]) -> Option<types::Agent> {
     })
 }
 
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or_default()
+}
+
+fn agent_record(value: &Value, revision: u64) -> Option<types::Agent> {
+    let name = str_field(value, "name");
+    let task = str_field(value, "task");
+    let conversation = str_field(value, "conversation");
+    if name.is_empty() && conversation.is_empty() {
+        return None;
+    }
+    let id = if conversation.is_empty() {
+        format!("theseus:agent:{name}")
+    } else {
+        format!("theseus:{conversation}")
+    };
+    let phase = match str_field(value, "status") {
+        "retired" => types::Phase::Paused,
+        "failed" => types::Phase::Failed,
+        "done" | "finished" => types::Phase::Finished,
+        "queued" | "running" => types::Phase::Working,
+        _ => types::Phase::Idle,
+    };
+    let created = u64_field(value, "created");
+    let title = if task.trim().is_empty() {
+        if name.is_empty() {
+            format!("Theseus {conversation}")
+        } else {
+            name.to_string()
+        }
+    } else {
+        one_line(task, 80)
+    };
+    Some(types::Agent {
+        id,
+        harness: "theseus".to_string(),
+        title,
+        workspace: None,
+        model: None,
+        device: None,
+        avatar: None,
+        phase,
+        goal: if task.trim().is_empty() {
+            None
+        } else {
+            Some(types::Goal {
+                text: task.to_string(),
+                set_at_ms: created,
+            })
+        },
+        owner: None,
+        activity: Vec::new(),
+        prompts: Vec::new(),
+        usage: types::Usage {
+            context_tokens: 0,
+            context_window: 0,
+            input_tokens: 0,
+            output_tokens: 0,
+            turns: 0,
+            tool_calls: 0,
+            tool_errors: 0,
+            model_time_ms: 0,
+        },
+        revision,
+        started_at_ms: created,
+        updated_at_ms: created,
+    })
+}
+
+fn scan_agent_records() -> Result<Vec<(Value, u64)>, types::Error> {
+    let mut rows = Vec::new();
+    let mut cursor = None;
+    loop {
+        let page = records::scan(AGENTS, cursor.as_deref(), 4096).map_err(|_| types::Error::Io)?;
+        for entry in page.entries {
+            if entry.deleted {
+                continue;
+            }
+            if let Ok(value) = serde_json::from_slice::<Value>(&entry.body) {
+                rows.push((value, entry.revision));
+                if rows.len() >= MAX_RECORDS {
+                    return Ok(rows);
+                }
+            }
+        }
+        match page.next {
+            Some(next) if Some(next.as_str()) != cursor.as_deref() => cursor = Some(next),
+            _ => break,
+        }
+    }
+    Ok(rows)
+}
+
 fn load() -> Result<Loaded, types::Error> {
     let turns = scan_turns()?;
     let mut conversations: Vec<String> =
@@ -411,6 +508,15 @@ fn load() -> Result<Loaded, types::Error> {
         }
         rows.sort_by_key(|turn| turn.at_ms);
         transcripts.push((format!("theseus:{conversation}"), rows));
+    }
+    let mut seen: std::collections::HashSet<String> =
+        agents.iter().map(|agent| agent.id.clone()).collect();
+    for (value, revision) in scan_agent_records()? {
+        if let Some(agent) = agent_record(&value, revision) {
+            if seen.insert(agent.id.clone()) {
+                agents.push(agent);
+            }
+        }
     }
     agents.sort_by_key(|agent| {
         (
@@ -486,8 +592,7 @@ fn transcript_vfs(
         if !entry.name.ends_with(".json") {
             continue;
         }
-        let chunk = vfs::read(&entry.path, 0, 1_048_576)
-            .map_err(|_| types::Error::Io)?;
+        let chunk = vfs::read(&entry.path, 0, 1_048_576).map_err(|_| types::Error::Io)?;
         let Ok(value) = serde_json::from_slice::<Value>(&chunk.data) else {
             continue;
         };
@@ -644,7 +749,9 @@ impl observe::Guest for Component {
 }
 
 fn control_write(id: &str, kind: &str, text: &str) -> Result<(), control::Error> {
-    let conversation = id.strip_prefix("theseus:").ok_or(control::Error::NotFound)?;
+    let conversation = id
+        .strip_prefix("theseus:")
+        .ok_or(control::Error::NotFound)?;
     let dir = format!("agents/{conversation}/control");
     let _ = vfs_mut::mkdir(&dir);
     let mut count = 0u64;
@@ -669,7 +776,9 @@ fn control_write(id: &str, kind: &str, text: &str) -> Result<(), control::Error>
     });
     vfs_mut::write(
         &path,
-        serde_json::to_vec(&body).map_err(|_| control::Error::Io)?.as_slice(),
+        serde_json::to_vec(&body)
+            .map_err(|_| control::Error::Io)?
+            .as_slice(),
         "application/json",
         None,
         None,
@@ -730,38 +839,148 @@ impl metrics::Guest for Component {
 }
 
 impl dispatch::Guest for Component {
-    fn dispatch(_task: dispatch::Task) -> Result<dispatch::Started, dispatch::Error> {
-        Err(dispatch::Error::Unsupported)
+    fn dispatch(task: dispatch::Task) -> Result<dispatch::Started, dispatch::Error> {
+        let text = task.text.trim();
+        if text.is_empty() {
+            return Err(dispatch::Error::Invalid);
+        }
+        if !task.harness.is_empty() && task.harness != "theseus" {
+            return Err(dispatch::Error::Unsupported);
+        }
+        let now = now_ms();
+        let name = task
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("canary")
+            .to_string();
+        let conversation = format!("agent-{name}-{now}");
+        let body = serde_json::json!({
+            "name": name,
+            "task": text,
+            "status": "queued",
+            "conversation": conversation,
+            "created": now,
+            "triggers": null,
+        });
+        let body = serde_json::to_vec(&body).map_err(|_| dispatch::Error::Io)?;
+        records::upsert(&records::Entry {
+            key: records::Key {
+                collection: AGENTS.to_string(),
+                id: name.clone(),
+            },
+            schema: "theseus.agent.v1".to_string(),
+            revision: 0,
+            updated_at_ms: now,
+            origin: String::new(),
+            deleted: false,
+            body,
+        })
+        .map_err(|_| dispatch::Error::Io)?;
+        Ok(dispatch::Started {
+            agent_id: format!("theseus:{conversation}"),
+            conversation,
+        })
     }
+}
+
+fn retire(id: &str) -> Result<Value, String> {
+    let conversation = id.strip_prefix("theseus:").unwrap_or(id);
+    let mut found = None;
+    for (value, revision) in scan_agent_records().map_err(|error| format!("{error:?}"))? {
+        let name = str_field(&value, "name").to_string();
+        let recorded_conversation = str_field(&value, "conversation").to_string();
+        let recorded_id = if recorded_conversation.is_empty() {
+            format!("theseus:agent:{name}")
+        } else {
+            format!("theseus:{recorded_conversation}")
+        };
+        if recorded_id == id || recorded_conversation == conversation {
+            found = Some((name, value, revision));
+            break;
+        }
+    }
+    let Some((name, mut value, _revision)) = found else {
+        return Err("unknown agent".to_string());
+    };
+    let now = now_ms();
+    value["status"] = serde_json::json!("retired");
+    value["retired"] = serde_json::json!(now);
+    let body = serde_json::to_vec(&value).map_err(|error| format!("encode retire: {error}"))?;
+    records::upsert(&records::Entry {
+        key: records::Key {
+            collection: AGENTS.to_string(),
+            id: name,
+        },
+        schema: "theseus.agent.v1".to_string(),
+        revision: 0,
+        updated_at_ms: now,
+        origin: String::new(),
+        deleted: false,
+        body,
+    })
+    .map_err(|error| format!("retire: {error:?}"))?;
+    Ok(serde_json::json!({"id": id, "status": "retired", "retiredAt": now}))
+}
+
+fn agent_status(id: &str) -> Result<Value, String> {
+    for (value, revision) in scan_agent_records().map_err(|error| format!("{error:?}"))? {
+        let Some(agent) = agent_record(&value, revision) else {
+            continue;
+        };
+        if agent.id == id {
+            return Ok(serde_json::json!({
+                "id": agent.id,
+                "title": agent.title,
+                "phase": phase_name(agent.phase),
+                "goal": agent.goal.as_ref().map(|goal| goal.text.clone()),
+                "usage": {
+                    "input": agent.usage.input_tokens,
+                    "output": agent.usage.output_tokens,
+                    "turns": agent.usage.turns,
+                    "toolCalls": agent.usage.tool_calls,
+                    "toolErrors": agent.usage.tool_errors,
+                },
+                "activity": agent.activity.len(),
+            }));
+        }
+    }
+    Err("unknown agent".to_string())
 }
 
 impl exports::mycelium::theseus_agents::cli::Guest for Component {
     fn run(args: Vec<String>) -> Result<String, String> {
-        let loaded = load().map_err(|error| format!("{error:?}"))?;
+        let load_agents = || load().map_err(|error| format!("{error:?}"));
         let action = args.first().map(String::as_str).unwrap_or("agents");
         let value = match action {
-            "agents" => serde_json::to_value(
-                loaded
-                    .agents
-                    .iter()
-                    .map(|agent| {
-                        serde_json::json!({
-                            "id": agent.id,
-                            "title": agent.title,
-                            "phase": phase_name(agent.phase),
-                            "usage": {
-                                "input": agent.usage.input_tokens,
-                                "output": agent.usage.output_tokens,
-                                "turns": agent.usage.turns,
-                                "toolCalls": agent.usage.tool_calls,
-                                "toolErrors": agent.usage.tool_errors,
-                            },
-                            "activity": agent.activity.len(),
+            "agents" => {
+                let loaded = load_agents()?;
+                serde_json::to_value(
+                    loaded
+                        .agents
+                        .iter()
+                        .map(|agent| {
+                            serde_json::json!({
+                                "id": agent.id,
+                                "title": agent.title,
+                                "phase": phase_name(agent.phase),
+                                "usage": {
+                                    "input": agent.usage.input_tokens,
+                                    "output": agent.usage.output_tokens,
+                                    "turns": agent.usage.turns,
+                                    "toolCalls": agent.usage.tool_calls,
+                                    "toolErrors": agent.usage.tool_errors,
+                                },
+                                "activity": agent.activity.len(),
+                            })
                         })
-                    })
-                    .collect::<Vec<_>>(),
-            ),
+                        .collect::<Vec<_>>(),
+                )
+                .map_err(|error| error.to_string())
+            }
             "metrics" => {
+                let loaded = load_agents()?;
                 let report = metrics(&loaded);
                 Ok(serde_json::json!({
                     "agents": report.agents,
@@ -789,7 +1008,33 @@ impl exports::mycelium::theseus_agents::cli::Guest for Component {
                 control_write(id, "interrupt", "").map_err(|error| format!("{error:?}"))?;
                 Ok(serde_json::json!({"status": "queued"}))
             }
+            "dispatch" => {
+                let text = args.get(1).ok_or("dispatch needs task text")?;
+                let title = args.get(2).cloned();
+                let started = <Component as dispatch::Guest>::dispatch(dispatch::Task {
+                    text: text.to_string(),
+                    harness: "theseus".to_string(),
+                    environment: "synthetic-canary".to_string(),
+                    title,
+                    model: None,
+                })
+                .map_err(|error| format!("{error:?}"))?;
+                Ok(serde_json::json!({
+                    "agentId": started.agent_id,
+                    "conversation": started.conversation,
+                    "status": "queued",
+                }))
+            }
+            "retire" => {
+                let id = args.get(1).ok_or("retire needs an agent id")?;
+                retire(id)
+            }
+            "status" => {
+                let id = args.get(1).ok_or("status needs an agent id")?;
+                agent_status(id)
+            }
             "transcript" => {
+                let loaded = load_agents()?;
                 let id = args.get(1).ok_or("transcript needs an agent id")?;
                 let vfs_rows = id
                     .strip_prefix("theseus:")
