@@ -1,0 +1,31 @@
+--- /tmp/opendoc-orig/src/save_formats.mjs	2026-11-29 18:26:14
++++ /tmp/opendoc-web/src/save_formats.mjs	2026-11-29 18:23:51
+@@ -82,7 +82,27 @@
+  *
+  * @returns {string} the name the file was offered under.
+  */
+-export function downloadBytes(bytes, mimeType, name, view) {
++export async function downloadBytes(bytes, mimeType, name, view) {
++  // FPL host adapter: when opened from docs.myc's VFS route, Save writes through
++  // the existing fungOS VFS API with the version it opened, so a stale tab is
++  // rejected instead of overwriting newer content. The upstream editor remains
++  // the editor; this is the host save transport, not a second store.
++  const vfsPath = globalThis.__opendocVfsPath;
++  if (vfsPath) {
++    // The version this tab opened, not the current head: a stale tab must lose.
++    const expectedVersion = globalThis.__opendocVfsVersion;
++    if (!Number.isInteger(expectedVersion)) throw new Error("VFS opened version is missing");
++    const response = await fetch(
++      `/api/vfs/write?path=${encodeURIComponent(vfsPath)}&expected_version=${expectedVersion}`,
++      { method: "PUT", headers: { "Content-Type": mimeType }, body: bytes },
++    );
++    if (!response.ok) {
++      throw new Error(`VFS save failed: ${response.status} ${await response.text()}`);
++    }
++    const saved = await response.json();
++    globalThis.__opendocVfsVersion = saved.version;
++    return name;
++  }
+   const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+   const anchor = view.createElement("a");
+   anchor.href = url;

@@ -1,0 +1,10 @@
+html, body, #root { height: 100%; margin: 0; }
+body { font: 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; background: #fff; color: #222; }
+.host-shell { height: 100%; display: grid; grid-template-rows: 34px minmax(0, 1fr); }
+.host-bar { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #d8d8d8; background: #f7f7f7; }
+.host-brand { font-weight: 650; }
+.host-bar select { max-width: 260px; border: 1px solid #c8c8c8; background: #fff; padding: 2px 5px; }
+.host-bar button { margin-left: auto; border: 1px solid #1f5e4a; background: #1f5e4a; color: #fff; padding: 3px 10px; border-radius: 4px; }
+.host-status { color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-workbook { min-height: 0; overflow: hidden; }
+.host-loading { display: grid; place-items: center; height: 100%; color: #666; }

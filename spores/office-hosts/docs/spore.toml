@@ -1,0 +1,42 @@
+schema = 1
+[spore]
+id = "dev.fpl.opendoc-vfs"
+name = "docs"
+version = "0.1.0"
+license = "Apache-2.0"
+summary = "Actual OpenDoc editor over the fungOS VFS"
+homepage = "https://github.com/CasualOffice/opendoc"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[launch]
+default = "web"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "web"
+kind = "web"
+entry = "web/index.html"
+
+[web]
+vfs_root = "office/docs"
+
+[anycast]
+name = "docs"
+kind = "docs"
+alpns = ["soil/http/1"]
+ttl_secs = 240
+
+[grants]
+"soil:vfs" = "open DOCX documents from the host-approved docs root"
+"soil:vfs-mut" = "save DOCX documents with version-checked VFS writes"
+
+[denied]
+"soil:http" = ["the host shell has no network grant"]
+"wasi:filesystem" = ["the host owns the VFS root and paths"]
+
+[presentation]
+badge = "D"
+color = "#3355c4"
