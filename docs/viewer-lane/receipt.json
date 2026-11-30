@@ -14,12 +14,12 @@
     "spore_task_note": "spores-rakz under spores-7p92 (not locally resolvable)",
     "worktree": "~/src/spores/.worktrees/transmog-viewer",
     "branch": "pi/transmog-viewer",
-    "viewer_commit": "d6cf230",
-    "viewer_pr": "https://github.com/ajmwagar/spores/pull/1",
+    "viewer_commit": "ce7f8c7124e7d5366be8ac6bd357df08e1568ebd",
+    "viewer_pr": "https://github.com/mycelium-linux/spores/pull/77",
     "server_repo": "FuturePresentLabs/transmog",
     "server_worktree": "~/src/fpl/transmog/.worktrees/mesh-lod",
     "server_branch": "pi/mesh-lod",
-    "server_commit": "31041f2f",
+    "server_commit": "a69363b58dee7b7d1a8690e7617ddcd8d3a09f7f",
     "server_pr": "https://github.com/FuturePresentLabs/transmog/pull/38"
   },
   "source": {
@@ -442,5 +442,24 @@
     "no public route/hosting",
     "JS heap is not GPU memory",
     "old article demo does not consume tags; Spore viewer does"
-  ]
+  ],
+  "deployment": {
+    "mode": "per-node",
+    "studio": {
+      "installed": true,
+      "node": "2fd5bf85bb21f71baae31a02beb0b34adb09be50c375975c0bf721588dcd2e5f",
+      "mTLS": true
+    },
+    "neo": {
+      "installed": true,
+      "node": "3b993f1297314b3104517da1bcd10515162db0f5510986b333c722ae2717573a",
+      "mTLS": true
+    },
+    "shared_anycast": false,
+    "public_route": false,
+    "blockers": [
+      "studio duplicate web->x alias blocks derived route refresh",
+      "neo mycelium scan stalls before catalog refresh"
+    ]
+  }
 }

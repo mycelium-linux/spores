@@ -3,9 +3,9 @@
   "generated": "2026-11-30",
   "package": "spores/dfm-report",
   "source": {
-    "viewer_commit": "d6cf230",
-    "viewer_pr": "https://github.com/ajmwagar/spores/pull/1",
-    "server_commit": "31041f2f",
+    "viewer_commit": "ce7f8c7124e7d5366be8ac6bd357df08e1568ebd",
+    "viewer_pr": "https://github.com/mycelium-linux/spores/pull/77",
+    "server_commit": "a69363b58dee7b7d1a8690e7617ddcd8d3a09f7f",
     "server_pr": "https://github.com/FuturePresentLabs/transmog/pull/38",
     "local_viewer": "http://127.0.0.1:48913/spore/?part=sample-step-1&quality=auto",
     "local_files_viewer": "http://127.0.0.1:48912/?file=liftpin.json&version=1&desktop=personal"
@@ -94,7 +94,14 @@
     "web_entry": "web/index.html",
     "vfs_root": "transmog-viewer",
     "anycast_name": "viewer",
-    "route_installed": false
+    "route_installed": true,
+    "deployment": {
+      "mode": "per-node",
+      "studio": true,
+      "neo": true,
+      "shared_anycast": false,
+      "auth": "client-certificate"
+    }
   },
   "evidence": [
     {
