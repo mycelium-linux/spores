@@ -1,8 +1,8 @@
 # Transmog DFM viewer — execution receipt (progressive tagged LOD)
 
 **Date:** 2026-11-30  
-**Scope:** internal, read-only viewer lane. No public route, hosting, customer
-geometry, new agents, paid compute or duplicate renderer.
+**Scope:** internal viewer lane, now deployed per-node. No public route, public
+hosting, customer geometry, new agents, paid compute or duplicate renderer.
 
 ## Canonical linkage
 
@@ -93,14 +93,18 @@ the labels-only B-rep payload, and a real Files VFS open.
   `(file,version)` streaming conversion. This lane only proves the VFS scene
   path; it does not claim a Files STEP conversion yet.
 
-## Route / blockers
+## Route / deployment
 
-- `viewer.myc` is **not installed**. `mycelium frontdoor status` reports 13
-  routes; `~/.mycelium/frontdoor/routes.json` has no `viewer` route. The package
-  is served with `--no-publish-leases`.
-- No public `viewer.fpl.dev`, hosting, deployment or route lease was created.
-- Native Wry launched the same URL, but macOS Screen Recording denied a fresh
-  window capture. Browser screenshots are the visual receipts; the older
-  `native-wry.png` is prior-lane evidence, not this build.
+- The reviewed package is deployed per-node on Studio and Neo as `viewer.myc`;
+  see `DEPLOY.md` and `docs/native-spore-delivery.md`.
+- Studio: node `2fd5bf85…`, lease `service/.../application/viewer`, Loam
+  `127.0.0.1:8799`, client-cert required. Neo: node `3b993f12…`, LaunchAgent
+  `dev.fpl.viewer-loam`, lease and client-cert required.
+- Both nodes render actual scoped VFS STEP/mesh scenes through Files; missing
+  conversion is a typed refusal.
+- No public `viewer.fpl.dev`, public ingress or arbitrary proxy was created.
+- Shared native discovery/derived route remains blocked by the pre-existing
+  duplicate `web -> x` alias (Studio) and a scan stall (Neo); the canonical
+  platform gate `mycelium-xw9s` remains open.
 - Angular deflection remains fixed by the current OCCT tagged path (0.5 rad);
   this work varies chordal deflection and triangle budgets only.
