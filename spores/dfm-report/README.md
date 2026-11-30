@@ -83,3 +83,19 @@ cargo run -q -p soil-spore --bin soil-spore -- check spores/dfm-report
 The module imports nothing. The Spore has no filesystem, no network, and no say
 in the renderer: `soil:vfs` read access to the bundled scene is the only grant,
 and the 3D surface is opened by intent (`dfm.open_native`), not drawn by the UI.
+
+## Web/anycast surface
+
+The same package declares a `web` surface at `web/index.html` and an anycast
+claim named `viewer` (kind `viewer`, `ttl_secs = 240`). Loam serves it from the
+installed package and publishes the lease; the Mycelium frontdoor is the only
+TLS/identity boundary. Its declared `[web] vfs_root = "transmog-viewer"` bounds
+the browser's `/api/vfs/read` calls to one directory, so a Files launch can pass
+a Desktop-relative path only inside that root.
+
+A Files launch is `?file=<desktop-relative-path>&version=<n>&desktop=<id>`.
+A `.json` scene is read directly. A STEP/mesh source is rendered only from an
+authorized companion `<source>.scene.json` produced from that source; if the
+companion is absent the viewer refuses with a typed error rather than inventing
+geometry. The frontdoor route must require a verified client certificate; the
+loopback Loam listener is never exposed directly.

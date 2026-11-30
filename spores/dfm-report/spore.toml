@@ -30,8 +30,22 @@ jit = true
 hot_reload = true
 
 [launch]
-default = "canvas"
-surfaces = ["canvas", "native", "web"]
+default = "web"
+surfaces = ["web", "canvas", "native"]
+
+[[surfaces]]
+name = "web"
+kind = "web"
+entry = "web/index.html"
+
+[web]
+vfs_root = "transmog-viewer"
+
+[anycast]
+name = "viewer"
+kind = "viewer"
+alpns = ["soil/http/1"]
+ttl_secs = 240
 
 [assets]
 scene = { path = "model/data.json", media_type = "application/json" }

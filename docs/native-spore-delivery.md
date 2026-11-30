@@ -75,6 +75,26 @@ requires `SERVICE` and `REMOTE`; it has no local-only pass mode.
   accepted**. Local routes remain implementation detail, and public
   `docs.fpl.dev`/`sheets.fpl.dev` remain closed.
 
+## Viewer deployment evidence (2026-11-30)
+
+- Studio installed `dev.fungos.dfm` 0.2.0 under `~/.mycelium/spores`
+  (package digest `a9a11bc9…`), Loam `127.0.0.1:8799`; the `viewer` lease is
+  written and renewed for node `2fd5bf85…`.
+- Studio `https://viewer.myc/` returns `403` without a client certificate and
+  the real viewer with one. A Playwright mTLS browser rendered the actual
+  `personal/transmog-viewer/sample_step_1.stp` and Files double-click opened it.
+- Neo installed the same digest under `~/.mycelium/viewer-spores` with
+  LaunchAgent `dev.fpl.viewer-loam` on `127.0.0.1:8799`; its viewer lease is
+  written and renewed for node `3b993f12…`. `curl` mTLS returns 200, no-cert
+  returns 403, and the LaunchAgent restart recovered.
+- Both routes are **per-node** and use a local Loam upstream with
+  `require_client_cert`. They are not a shared anycast tunnel.
+- Native discovery is still blocked: Studio's `service_aliases` maps kind `web`
+  to `x`, so two fresh web leases claim `x.myc` and the frontdoor rejects the
+  whole refresh. Neo's `mycelium scan` stalls before refreshing the local
+  catalog. No `derived_routes` are claimed.
+- No public `viewer.fpl.dev`, public ingress, or arbitrary proxy was added.
+
 ## Preserve
 
 Both Docs editors (`docs.myc` OpenDoc and `docs-legacy.myc` Notion-style block

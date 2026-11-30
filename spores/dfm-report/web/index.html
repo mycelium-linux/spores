@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DFM annotations — spore</title>
+<script>
+(function () {
+  const box = document.createElement('pre');
+  box.id = 'diag';
+  box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45%;overflow:auto;' +
+    'margin:0;padding:8px 10px;background:#2a0d0d;color:#ff9d9d;font:11px ui-monospace,Menlo,monospace;' +
+    'white-space:pre-wrap;z-index:99;display:none';
+  const show = (msg) => { box.style.display = 'block'; box.textContent += msg + '\n'; };
+  addEventListener('error', (e) => show(`ERROR ${e.message} (${e.filename}:${e.lineno}:${e.colno})`));
+  addEventListener('unhandledrejection', (e) =>
+    show(`REJECT ${(e.reason && (e.reason.stack || e.reason.message)) || e.reason}`));
+  addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
+})();
+</script>
+<style>
+  :root {
+    --bg: #0d1013;
+    --panel: #14181d;
+    --panel2: #171c22;
+    --line: #262d35;
+    --ink: #e7edf3;
+    --muted: #8b97a5;
+    --warn: #f0a32c;
+    --note: #6aa9ff;
+    --block: #e5484d;
+    --ok: #4ec98a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 13px/1.45 ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; min-height: 0; }
+  #stage { position: relative; overflow: hidden; min-width: 0; min-height: 0; background: #0d1013; }
+  canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+
+  #hud { position: absolute; left: 16px; top: 14px; max-width: min(560px, calc(100% - 32px));
+    pointer-events: none; }
+  #hud .crumbs { font-size: 11px; margin-bottom: 5px; }
+  #hud a { color: #6aa9ff; text-decoration: none; pointer-events: auto; }
+  #hud h1 { margin: 0 0 2px; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+  #hud p { margin: 0; color: var(--muted); font-size: 12px; }
+  #hint { position: absolute; left: 16px; bottom: 12px; color: #5d6a78; font-size: 11px;
+    pointer-events: none; }
+
+  .controls { position: absolute; right: 14px; top: 14px; display: flex; gap: 7px;
+    align-items: center; pointer-events: auto; }
+  .controls select, .controls button { background: rgba(20,24,29,.92); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font: inherit;
+    font-size: 11px; cursor: pointer; }
+  .controls button:hover, .controls select:hover { border-color: #3a4654; }
+
+  #status { position: absolute; left: 16px; bottom: 38px; display: flex; gap: 9px;
+    align-items: center; color: var(--muted); font-size: 11px; pointer-events: none;
+    background: rgba(13,16,19,.72); border: 1px solid transparent; border-radius: 6px;
+    padding: 3px 6px; }
+  #status .bar { width: 82px; height: 3px; background: #252d36; border-radius: 2px; overflow: hidden; }
+  #status .bar i { display: block; width: 0%; height: 100%; background: var(--ok);
+    transition: width .18s ease; }
+  #status.error { color: #ff9d9d; }
+  #status.error .bar i { background: var(--block); }
+  #status.ready .bar i { background: var(--ok); }
+
+  .marker { position: absolute; transform: translate(-50%, -50%); cursor: pointer;
+    pointer-events: auto; z-index: 2; }
+  .marker .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #0d1013;
+    display: flex; align-items: center; justify-content: center;
+    font: 9px ui-monospace, Menlo, monospace; color: #0d1013;
+    box-shadow: 0 0 0 1px currentColor, 0 4px 14px rgba(0,0,0,.55); background: currentColor; }
+  .marker.warning { color: var(--warn); }
+  .marker.note { color: var(--note); }
+  .marker.blocker { color: var(--block); }
+  .marker::after { content: ""; position: absolute; inset: -9px; border-radius: 50%;
+    border: 1px solid currentColor; opacity: 0; }
+  .marker.active::after { animation: pulse 1.8s ease-out infinite; }
+  @keyframes pulse { 0% { opacity: .5; transform: scale(.75); } 100% { opacity: 0; transform: scale(1.45); } }
+  .marker .tag { position: absolute; left: 21px; top: -4px; white-space: nowrap; font-size: 11px;
+    color: var(--ink); background: rgba(13,16,19,.88); border: 1px solid var(--line);
+    padding: 2px 7px; border-radius: 999px; opacity: 0; transition: opacity .12s; }
+  .marker .tag i { font-style: normal; color: var(--muted); margin-left: 7px; }
+  .marker.active .tag { opacity: 1; }
+
+  #card { position: absolute; width: min(340px, calc(100% - 28px)); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px; pointer-events: auto;
+    display: none; box-shadow: 0 18px 50px rgba(0,0,0,.6); z-index: 3; }
+  #card.on { display: block; }
+  #card .sev { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; font-weight: 700; }
+  #card .rule { font-size: 13px; font-weight: 600; margin: 3px 0 8px; }
+  #card .msg { color: #c4cfdb; margin-bottom: 10px; }
+  #card dl { display: grid; grid-template-columns: 78px 1fr; gap: 3px 10px; margin: 0 0 10px; }
+  #card dt { color: var(--muted); }
+  #card dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #card .geo { font-size: 11px; color: #7f8c9a; border-top: 1px solid var(--line);
+    padding-top: 8px; margin-bottom: 10px; }
+  #card textarea { width: 100%; min-height: 54px; resize: vertical; background: #0f1317;
+    color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px;
+    font: inherit; font-size: 12px; }
+  #card .noteRow { display: flex; justify-content: space-between; align-items: center;
+    margin: 8px 0 4px; color: var(--muted); font-size: 11px; }
+  #card .saved { color: var(--ok); opacity: 0; transition: opacity .2s; }
+  #card .saved.on { opacity: 1; }
+
+  #side { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto;
+    display: flex; flex-direction: column; min-height: 0; }
+  #side header { padding: 15px 16px 11px; border-bottom: 1px solid var(--line); }
+  #side h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .counts { display: flex; gap: 12px; color: var(--muted); font-size: 11px; flex-wrap: wrap; }
+  .counts b { color: var(--ink); font-weight: 600; }
+  #list { padding: 8px; }
+  .item, .face-item { display: block; width: 100%; text-align: left; background: var(--panel2);
+    color: inherit; border: 1px solid var(--line); border-left-width: 3px; border-radius: 8px;
+    padding: 9px 10px; margin-bottom: 7px; cursor: pointer; font: inherit; }
+  .item:hover, .face-item:hover { background: #1b2229; }
+  .item.sel, .face-item.sel { background: #1e262e; border-color: #33404d; }
+  .item.warning { border-left-color: var(--warn); }
+  .item.note { border-left-color: var(--note); }
+  .item.blocker { border-left-color: var(--block); }
+  .item .t { font-weight: 600; margin-bottom: 3px; }
+  .item .m { color: var(--muted); font-size: 11.5px; }
+  .item .pills { margin-top: 6px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); }
+  .pill.without { border-style: dashed; }
+  .face-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; }
+  .face-item .t { font-size: 12px; }
+  .face-item .m { color: var(--muted); font-size: 10.5px; }
+  .face-item .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 10.5px; }
+  #side footer { margin-top: auto; padding: 11px 16px; border-top: 1px solid var(--line);
+    color: #5d6a78; font-size: 11px; }
+  #bench { display: none; }
+
+  @media (max-width: 820px) {
+    #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(220px, 42%); }
+    #side { border-left: 0; border-top: 1px solid var(--line); }
+    .controls { top: 10px; right: 10px; }
+    #hud { top: 10px; left: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="hud">
+      <div class="crumbs"><a href="./parts.html">← All parts</a></div>
+      <h1 id="part">—</h1>
+      <p id="sub">—</p>
+    </div>
+    <div class="controls">
+      <label for="quality" style="display:none">quality</label>
+      <select id="quality" aria-label="Tessellation quality">
+        <option value="auto">Auto</option>
+        <option value="high">High</option>
+        <option value="base">Base</option>
+      </select>
+      <button id="fit" type="button" title="Fit part">Fit</button>
+    </div>
+    <div id="status" class="ready"><span class="bar"><i id="progress"></i></span><span id="statusText">loading…</span></div>
+    <div id="hint">drag to orbit · right-drag or shift-drag to pan · scroll to zoom · Esc to clear</div>
+    <div id="card"></div>
+  </div>
+  <aside id="side">
+    <header>
+      <h2 id="sideTitle">DFM findings</h2>
+      <div class="counts" id="counts"></div>
+    </header>
+    <div id="list"></div>
+    <footer id="foot"></footer>
+  </aside>
+</div>
+<pre id="bench" aria-hidden="true"></pre>
+
+<div id="fatal" style="display:none;position:fixed;inset:0;z-index:99;background:#1a0d0d;
+  color:#ffd9d9;font:13px/1.5 ui-monospace,Menlo,monospace;padding:28px;white-space:pre-wrap"></div>
+<script>
+  function showFatal(what, err) {
+    const box = document.getElementById('fatal');
+    if (box.style.display === 'block') return;
+    box.style.display = 'block';
+    const detail = err ? (err.stack || err.message || JSON.stringify(err)) : '';
+    box.textContent = `DFM spore failed to start\n\n${what}\n\n` + detail;
+    const status = document.getElementById('status');
+    if (status) { status.className = 'error'; }
+  }
+  addEventListener('error', e => showFatal('uncaught error', e.error || e.message));
+  addEventListener('unhandledrejection', e => showFatal('unhandled rejection', e.reason));
+  addEventListener('DOMContentLoaded', () => {
+    if (!window.WebGLRenderingContext) showFatal('WebGL is not available in this browser', '');
+  });
+</script>
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+
+const params = new URLSearchParams(location.search);
+const requestedData = params.get('data');
+const requestedPart = params.get('part');
+// `file` is the viewer contract; `path` is the Files/Spore spelling used by the
+// current Files integration. Both are a scoped VFS path, never a URL.
+const requestedFile = params.get('file') || params.get('path');
+const expectedVersion = params.get('version');
+const desktop = params.get('desktop') || '';
+const VFS_ROOT = 'transmog-viewer';
+const QUALITY_TESS = {
+  auto: { ratio: 0.00035, min: 0.010, max: 0.250 },
+  high: { ratio: 0.00012, min: 0.005, max: 0.080 },
+};
+const MAX_TRIANGLES = 1_500_000;
+const CACHE_BYTES = 48 * 1024 * 1024;
+const TESSELLATOR_VERSION = 'transmog-display-tagged-v1';
+const CREASE_DEGREES = 60;
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+const progressEl = document.getElementById('progress');
+const metrics = {
+  started_at: new Date().toISOString(),
+  first_frame_ms: null,
+  first_ready_ms: null,
+  refine_ms: null,
+  coarse_triangles: null,
+  fine_triangles: null,
+  source_kind: null,
+  source_sha256: null,
+  quality: null,
+  deflection_mm: null,
+  frame_ms: null,
+  fps: null,
+  memory: null,
+  renderer: null,
+};
+window.__viewerMetrics = metrics;
+const marks = {};
+function mark(name) { marks[name] = performance.now(); }
+function status(text, state = 'ready', pct = null) {
+  statusText.textContent = text;
+  statusEl.className = state;
+  if (pct != null) progressEl.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+}
+function bytesOf(payload) {
+  if (!payload) return 0;
+  return (payload.positions?.length || 0) * 4 +
+    (payload.indices?.length || 0) * 4 +
+    (payload.face_of_triangle?.length || 0) * 4 +
+    (payload.assign?.length || 0) * 4;
+}
+const meshCache = new Map();
+const inflight = new Map();
+let cacheBytes = 0;
+function cacheKey(sha, deflection, version) {
+  return `${sha || 'unknown'}|${Number(deflection).toFixed(5)}|${version || TESSELLATOR_VERSION}`;
+}
+function remember(key, payload) {
+  const size = bytesOf(payload);
+  if (meshCache.has(key)) return;
+  meshCache.set(key, { payload, size, at: performance.now() });
+  cacheBytes += size;
+  while (cacheBytes > CACHE_BYTES && meshCache.size > 1) {
+    const first = meshCache.keys().next().value;
+    cacheBytes -= meshCache.get(first).size;
+    meshCache.delete(first);
+  }
+}
+
+function scopedVfsPath(value) {
+  let path = String(value || '').replace(/^\/+/, '');
+  if (path === VFS_ROOT) path = '';
+  else if (path.startsWith(`${VFS_ROOT}/`)) path = path.slice(VFS_ROOT.length + 1);
+  if (!path || path.split('/').some((part) => !part || part === '.' || part === '..')) {
+    throw new Error(`VFS path is outside the ${VFS_ROOT} scope`);
+  }
+  return path;
+}
+
+async function readVfs(path, expectVersion = expectedVersion) {
+  const relative = scopedVfsPath(path);
+  const query = new URLSearchParams({ path: relative });
+  if (desktop) query.set('desktop', desktop);
+  const res = await fetch(`/api/vfs/read?${query}`, { cache: 'no-store' });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status} reading VFS ${relative}`);
+  if (expectVersion && String(body.version) !== String(expectVersion)) {
+    throw new Error(`VFS version changed: requested ${expectVersion}, got ${body.version}`);
+  }
+  const scene = JSON.parse(body.text);
+  scene.__vfs = { path: body.path, version: body.version };
+  return scene;
+}
+
+async function readVfsScene(path) {
+  const relative = scopedVfsPath(path);
+  if (/\.json$/i.test(relative)) return readVfs(relative);
+  // A CAD source is rendered only from a companion scene produced by the
+  // existing Transmog tagged tessellator. If there is no authorized companion,
+  // refuse explicitly instead of drawing a made-up mesh.
+  const sidecar = `${relative}.scene.json`;
+  let scene;
+  try {
+    scene = await readVfs(sidecar, null);
+  } catch (error) {
+    throw new Error(
+      `No authorized converted scene for ${relative}. ` +
+      `Expected ${sidecar} produced from this exact VFS source; ` +
+      `on-demand CAD conversion is not available in this viewer build.`
+    );
+  }
+  const sourcePath = scene.__source_path ? scopedVfsPath(scene.__source_path) : relative;
+  if (sourcePath !== relative) {
+    throw new Error(`Scene belongs to ${scene.__source_path}, not ${relative}`);
+  }
+  if (expectedVersion && scene.__source_version != null &&
+      String(scene.__source_version) !== String(expectedVersion)) {
+    throw new Error(`VFS source version changed: requested ${expectedVersion}, scene is for ${scene.__source_version}`);
+  }
+  scene.__vfs = { path: relative, version: scene.__source_version ?? expectedVersion };
+  return scene;
+}
+
+async function loadScene() {
+  if (requestedPart) {
+    const manifestRes = await fetch('./parts.json', { cache: 'no-store' });
+    if (!manifestRes.ok) throw new Error(`HTTP ${manifestRes.status} loading ./parts.json`);
+    const manifest = await manifestRes.json();
+    const entry = (manifest.parts || []).find(p => p.id === requestedPart);
+    if (!entry) throw new Error(`unknown part ${requestedPart}`);
+    if (!entry.ready || !entry.data) throw new Error(`part ${requestedPart} has no ready scene`);
+    const dataRes = await fetch(`./${entry.data}`, { cache: 'no-store' });
+    if (!dataRes.ok) throw new Error(`HTTP ${dataRes.status} loading ${entry.data}`);
+    const scene = await dataRes.json();
+    scene.__entry = entry;
+    return scene;
+  }
+  if (requestedFile) {
+    // A Files/Spore launch handle is a path inside the Spore's declared VFS
+    // root, plus the version the Files surface observed. It is never a URL and
+    // never leaves that root; the viewer host enforces the scope.
+    return await readVfsScene(requestedFile);
+  }
+  if (requestedData) {
+    const res = await fetch(`./${requestedData}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${requestedData}`);
+    return await res.json();
+  }
+  try {
+    return await readVfs('liftpin.json');
+  } catch (error) {
+    const res = await fetch('./scene.json', { cache: 'no-store' });
+    if (!res.ok) throw error;
+    return await res.json();
+  }
+}
+
+function normalizeMesh(payload) {
+  if (!payload || !Array.isArray(payload.positions) || !Array.isArray(payload.indices)) {
+    throw new Error('scene has no mesh positions/indices');
+  }
+  const triangleCount = Math.floor(payload.indices.length / 3);
+  const tags = Array.isArray(payload.face_of_triangle) ? payload.face_of_triangle : null;
+  if (tags && tags.length !== triangleCount) {
+    throw new Error(`face tag count ${tags.length} does not match ${triangleCount} triangles`);
+  }
+  return {
+    positions: payload.positions,
+    indices: payload.indices,
+    face_of_triangle: tags,
+    assign: Array.isArray(payload.assign) ? payload.assign : null,
+    triangleCount,
+    source_kind: payload.source_kind || (tags ? 'brep' : 'mesh'),
+    source_sha256: payload.source_sha256 || null,
+    tessellator_version: payload.tessellator_version || TESSELLATOR_VERSION,
+    deflection_mm: payload.deflection_mm ?? null,
+  };
+}
+
+function weld(positions, indices) {
+  const box = new THREE.Box3();
+  for (let i = 0; i < positions.length; i += 3) {
+    box.expandByPoint(new THREE.Vector3(positions[i], positions[i + 1], positions[i + 2]));
+  }
+  const diag = box.isEmpty() ? 1 : box.getSize(new THREE.Vector3()).length();
+  const q = Math.max(diag * 1e-6, 1e-9);
+  const map = new Map();
+  const remap = new Uint32Array(positions.length / 3);
+  const out = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+    const key = `${Math.round(x / q)},${Math.round(y / q)},${Math.round(z / q)}`;
+    let id = map.get(key);
+    if (id === undefined) {
+      id = out.length / 3;
+      map.set(key, id);
+      out.push(x, y, z);
+    }
+    remap[i / 3] = id;
+  }
+  return { positions: out, remap, diag };
+}
+
+// Weld positions without dropping or reordering triangles, then split normals
+// only across edges sharper than the crease angle. The triangle array is the
+// same length and order as the source, so face_of_triangle[i] still describes
+// triangle i after the weld.
+function shadeMesh(mesh) {
+  const welded = weld(mesh.positions, mesh.indices);
+  const pos = welded.positions;
+  const remap = welded.remap;
+  const tcount = mesh.triangleCount;
+  const faceN = new Float32Array(tcount * 3);
+  const incident = Array.from({ length: pos.length / 3 }, () => []);
+  const remapped = new Uint32Array(tcount * 3);
+  for (let t = 0; t < tcount; t++) {
+    const a = remap[mesh.indices[t * 3]];
+    const b = remap[mesh.indices[t * 3 + 1]];
+    const c = remap[mesh.indices[t * 3 + 2]];
+    remapped[t * 3] = a; remapped[t * 3 + 1] = b; remapped[t * 3 + 2] = c;
+    const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+    const bx = pos[b * 3] - ax, by = pos[b * 3 + 1] - ay, bz = pos[b * 3 + 2] - az;
+    const cx = pos[c * 3] - ax, cy = pos[c * 3 + 1] - ay, cz = pos[c * 3 + 2] - az;
+    let nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx;
+    const len = Math.hypot(nx, ny, nz);
+    if (len > 1e-12) { nx /= len; ny /= len; nz /= len; } else { nx = 0; ny = 0; nz = 0; }
+    faceN[t * 3] = nx; faceN[t * 3 + 1] = ny; faceN[t * 3 + 2] = nz;
+    incident[a].push(t); incident[b].push(t); incident[c].push(t);
+  }
+  // Group normals by the exact B-rep face, not by an arbitrary angle. Within
+  // one face the surface is smooth; between two faces a crease is real. This
+  // avoids the self-intersecting "streak" clusters an angle heuristic produces
+  // on a tessellated cylinder while still keeping a box edge sharp.
+  const vertexCount = pos.length / 3;
+  const groups = Array.from({ length: vertexCount }, () => new Map());
+  for (let t = 0; t < tcount; t++) {
+    const group = mesh.face_of_triangle ? mesh.face_of_triangle[t] : 0;
+    const nx = faceN[t * 3], ny = faceN[t * 3 + 1], nz = faceN[t * 3 + 2];
+    for (let k = 0; k < 3; k++) {
+      const v = remapped[t * 3 + k];
+      const entry = groups[v].get(group) || { nx: 0, ny: 0, nz: 0 };
+      entry.nx += nx; entry.ny += ny; entry.nz += nz;
+      groups[v].set(group, entry);
+    }
+  }
+  const outPos = [];
+  const outN = [];
+  const outIndices = new Uint32Array(tcount * 3);
+  const indexFor = new Map();
+  for (let t = 0; t < tcount; t++) {
+    const group = mesh.face_of_triangle ? mesh.face_of_triangle[t] : 0;
+    for (let k = 0; k < 3; k++) {
+      const v = remapped[t * 3 + k];
+      const key = `${v}:${group}`;
+      let index = indexFor.get(key);
+      if (index === undefined) {
+        index = outPos.length / 3;
+        indexFor.set(key, index);
+        outPos.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+        const n = groups[v].get(group);
+        const len = Math.hypot(n.nx, n.ny, n.nz) || 1;
+        outN.push(n.nx / len, n.ny / len, n.nz / len);
+      }
+      outIndices[t * 3 + k] = index;
+    }
+  }
+  return {
+    positions: new Float32Array(outPos),
+    normals: new Float32Array(outN),
+    indices: outIndices,
+    diag: welded.diag,
+    remap,
+    face_of_triangle: mesh.face_of_triangle,
+    assign: mesh.assign,
+    triangleCount: tcount,
+  };
+}
+
+function fullGeometry(shaded) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(shaded.positions, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(shaded.normals, 3));
+  g.setIndex(new THREE.BufferAttribute(shaded.indices, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+function subsetGeometry(shaded, triangles) {
+  if (!triangles.length) return null;
+  const p = new Float32Array(triangles.length * 9);
+  const n = new Float32Array(triangles.length * 9);
+  const idx = new Uint32Array(triangles.length * 3);
+  const map = new Uint32Array(triangles.length);
+  let v = 0;
+  triangles.forEach((t, j) => {
+    map[j] = t;
+    for (let k = 0; k < 3; k++) {
+      const src = t * 3 + k;
+      p[v * 3] = shaded.positions[src * 3];
+      p[v * 3 + 1] = shaded.positions[src * 3 + 1];
+      p[v * 3 + 2] = shaded.positions[src * 3 + 2];
+      n[v * 3] = shaded.normals[src * 3];
+      n[v * 3 + 1] = shaded.normals[src * 3 + 1];
+      n[v * 3 + 2] = shaded.normals[src * 3 + 2];
+      idx[v] = v;
+      v++;
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeBoundingSphere();
+  return { geometry: g, map };
+}
+
+async function boot() {
+  mark('boot');
+  const data = await loadScene();
+  mark('scene_loaded');
+  const mesh = normalizeMesh(data.mesh);
+  const findings = Array.isArray(data.findings) ? data.findings : [];
+  metrics.source_kind = mesh.source_kind;
+  metrics.source_sha256 = data.source_sha256 || mesh.source_sha256 || null;
+  metrics.coarse_triangles = mesh.triangleCount;
+  metrics.source = data.source || data.__entry?.source || data.__vfs?.path || null;
+  metrics.scene_version = data.__vfs?.version ?? null;
+
+  const stage = document.getElementById('stage');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (err) {
+    document.getElementById('fatal').style.display = 'block';
+    document.getElementById('fatal').textContent =
+      'three.js could not create a WebGL context.\n\n' + (err?.message ?? err);
+    throw err;
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0x0d1013, 1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  stage.appendChild(renderer.domElement);
+  metrics.renderer = renderer.getContext().getParameter(renderer.getContext().VERSION);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0d1013);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20000);
+
+  function studioEnvironment() {
+    const size = 32;
+    const px = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      const down = 1 - y / (size - 1);
+      for (let x = 0; x < size; x++) {
+        const index = (y * size + x) * 4;
+        const band = 0.6 + 0.4 * Math.cos((x / size) * Math.PI * 2);
+        px[index] = Math.round(30 + 150 * down * band);
+        px[index + 1] = Math.round(36 + 160 * down * band);
+        px[index + 2] = Math.round(46 + 180 * down * band);
+        px[index + 3] = 255;
+      }
+    }
+    const texture = new THREE.DataTexture(px, size, size, THREE.RGBAFormat);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.needsUpdate = true;
+    return texture;
+  }
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromEquirectangular(studioEnvironment()).texture;
+    scene.environmentIntensity = 0.85;
+  } catch (error) {
+    console.warn('environment map unavailable:', error.message);
+  }
+  scene.add(new THREE.AmbientLight(0x9fb3c8, 0.16));
+  scene.add(new THREE.HemisphereLight(0xdfe9f5, 0x121820, 0.42));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8);
+  key.position.set(1, 1.4, 0.9);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x8fb6e8, 0.55);
+  fill.position.set(-1.2, 0.2, -0.8);
+  scene.add(fill);
+
+  const group = new THREE.Group();
+  scene.add(group);
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0xb8c2cc, metalness: 0.22, roughness: 0.42, envMapIntensity: 1.0,
+    side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  });
+  const hotMat = new THREE.MeshStandardMaterial({
+    color: 0xffb020, emissive: 0xff8a00, emissiveIntensity: 0.55,
+    metalness: 0.15, roughness: 0.38,
+    polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0,
+  });
+  const selMat = new THREE.MeshStandardMaterial({
+    color: 0xff6a3d, emissive: 0xff3d00, emissiveIntensity: 0.75,
+    metalness: 0.12, roughness: 0.35,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  const edgeMat = new THREE.LineBasicMaterial({
+    color: 0x8fa0b0, transparent: true, opacity: 0.44, depthWrite: false,
+  });
+
+  let view = null;
+  let base = null;
+  let hot = null;
+  let sel = null;
+  let edges = null;
+  let hotMap = null;
+  let selMap = null;
+  let centre = new THREE.Vector3();
+  let radius = 1;
+  let fitted = false;
+  let selectedFinding = null;
+  let selectedFace = null;
+  let locked = null;
+
+  const idSpace = findings.some(f => (f.geometry?.face_ids || []).length) || mesh.source_kind === 'brep'
+    ? 'brep' : 'mesh';
+  const idsOf = f => idSpace === 'mesh'
+    ? (f.patch_ids || [])
+    : ((f.geometry && f.geometry.face_ids) || []);
+  let hotIds = new Set(findings.flatMap(idsOf));
+  const faceIds = view => view?.face_of_triangle ? [...new Set(view.face_of_triangle)] : [];
+  const allFaceIds = () => faceIds(view).sort((a, b) => a - b);
+  const triangleIds = view => {
+    if (!view) return [];
+    if (idSpace === 'mesh') return view.assign || [];
+    return view.face_of_triangle || [];
+  };
+
+  const anchorOf = new Map();
+  function rebuildAnchors() {
+    anchorOf.clear();
+    for (const [i, f] of findings.entries()) {
+      if (!Array.isArray(f.anchor)) continue;
+      anchorOf.set(i, new THREE.Vector3(
+        f.anchor[0] - centre.x, f.anchor[1] - centre.y, f.anchor[2] - centre.z));
+    }
+  }
+
+  const fmt = v => (typeof v === 'number' ? v.toFixed(v % 1 ? 3 : 0) : v ?? '—');
+  const label = f => String(f.rule || 'finding').replace(/-/g, ' ');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function disposeObject(obj) {
+    if (!obj) return;
+    group.remove(obj);
+    if (obj.geometry) obj.geometry.dispose();
+  }
+  function clearMeshObjects() {
+    disposeObject(edges); edges = null;
+    disposeObject(sel); sel = null; selMap = null;
+    disposeObject(hot); hot = null; hotMap = null;
+    disposeObject(base); base = null;
+  }
+
+  function makeEdgeOverlay() {
+    if (!base || !base.geometry) return;
+    if (view.triangleCount > 350_000) return;
+    try {
+      const geo = new THREE.EdgesGeometry(base.geometry, CREASE_DEGREES);
+      if (!geo.attributes.position || geo.attributes.position.count === 0) { geo.dispose(); return; }
+      edges = new THREE.LineSegments(geo, edgeMat);
+      edges.renderOrder = 4;
+      group.add(edges);
+      metrics.edge_segments = geo.attributes.position.count / 2;
+    } catch (error) {
+      console.warn('edge overlay skipped:', error.message);
+    }
+  }
+
+  function buildHot() {
+    if (hot) { disposeObject(hot); hot = null; hotMap = null; }
+    if (!view || !hotIds.size) return;
+    const tags = triangleIds(view);
+    if (!tags.length) return;
+    const tris = [];
+    for (let t = 0; t < tags.length; t++) if (hotIds.has(tags[t])) tris.push(t);
+    if (!tris.length) return;
+    const sub = subsetGeometry(view, tris);
+    if (!sub) return;
+    hot = new THREE.Mesh(sub.geometry, hotMat);
+    hot.renderOrder = 2;
+    hotMap = sub.map;
+    group.add(hot);
+  }
+
+  function buildSelection() {
+    if (sel) { disposeObject(sel); sel = null; selMap = null; }
+    if (!view) return;
+    const tags = triangleIds(view);
+    if (!tags.length) return;
+    let ids = new Set();
+    if (selectedFinding != null && findings[selectedFinding]) {
+      ids = new Set(idsOf(findings[selectedFinding]));
+    } else if (selectedFace != null) {
+      ids = new Set([selectedFace]);
+    }
+    if (!ids.size) return;
+    const tris = [];
+    for (let t = 0; t < tags.length; t++) if (ids.has(tags[t])) tris.push(t);
+    if (!tris.length) return;
+    const sub = subsetGeometry(view, tris);
+    if (!sub) return;
+    sel = new THREE.Mesh(sub.geometry, selMat);
+    sel.renderOrder = 3;
+    selMap = sub.map;
+    group.add(sel);
+  }
+
+  function applyMesh(raw, { initial = false } = {}) {
+    const normalized = normalizeMesh(raw);
+    const shaded = shadeMesh(normalized);
+    if (initial || !view) {
+      const box = new THREE.Box3().setFromBufferAttribute(
+        new THREE.BufferAttribute(shaded.positions, 3));
+      centre = box.getCenter(new THREE.Vector3());
+      radius = Math.max(box.getSize(new THREE.Vector3()).length() * 0.5, 1e-6);
+      group.position.copy(centre).multiplyScalar(-1);
+      fitted = false;
+    }
+    clearMeshObjects();
+    view = shaded;
+    base = new THREE.Mesh(fullGeometry(shaded), baseMat);
+    base.renderOrder = 1;
+    group.add(base);
+    buildHot();
+    buildSelection();
+    makeEdgeOverlay();
+    if (initial) rebuildAnchors();
+    updateSidebar();
+    updateSub();
+    updateCard();
+    if (initial) {
+      fitCamera();
+      fitted = true;
+      mark('first_ready');
+      metrics.first_ready_ms = Math.round(marks.first_ready - marks.boot);
+      status('ready · coarse frame', 'ready', 100);
+      setTimeout(() => requestRefine({ reason: 'idle' }), 180);
+    }
+  }
+
+  // ---------------------------------------------------------------- camera
+  let yaw = 0.62, pitch = 0.34, dist = 1;
+  const target = new THREE.Vector3();
+  function fitCamera() {
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    const vertical = radius / Math.sin(fov / 2);
+    const horizontal = radius / Math.sin(Math.atan(Math.tan(fov / 2) * Math.max(camera.aspect, 0.1)));
+    dist = Math.max(vertical, horizontal) * 1.25;
+    target.set(0, 0, 0);
+    metrics.bbox = {
+      centre: centre.toArray(), radius, aspect: camera.aspect,
+      fov: camera.fov, dist, vertical, horizontal,
+    };
+    applyCamera();
+  }
+  function applyCamera() {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    camera.position.set(
+      target.x + dist * cp * Math.sin(yaw),
+      target.y + dist * sp,
+      target.z + dist * cp * Math.cos(yaw));
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+  }
+  function resetCamera() { yaw = 0.62; pitch = 0.34; fitCamera(); }
+
+  let dragging = false, panning = false, lastX = 0, lastY = 0;
+  const canvas = renderer.domElement;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    panning = e.button === 2 || e.shiftKey;
+    lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup', e => {
+    dragging = false; panning = false;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointercancel', () => { dragging = false; panning = false; });
+  canvas.addEventListener('lostpointercapture', () => { dragging = false; panning = false; });
+  canvas.addEventListener('pointermove', e => {
+    if (dragging) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (panning) {
+        const scale = dist * 0.0012;
+        target.x += -dx * scale;
+        target.y += dy * scale;
+      } else {
+        yaw -= dx * 0.008;
+        pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.008));
+      }
+    }
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    dist = Math.max(radius * 0.35, Math.min(radius * 14, dist * (1 + Math.sign(e.deltaY) * 0.1)));
+    scheduleZoomRefine();
+  }, { passive: false });
+  canvas.addEventListener('dblclick', resetCamera);
+  document.getElementById('fit').addEventListener('click', resetCamera);
+
+  // ---------------------------------------------------------------- markers
+  const markerEls = findings.map((f, i) => {
+    const el = document.createElement('div');
+    el.className = `marker ${f.severity}` + (f.anchor ? '' : ' unanchored');
+    el.innerHTML = `<div class="dot"><span>${i + 1}</span></div>` +
+      `<div class="tag">${esc(label(f))}` +
+      (typeof f.measured === 'number' ? `<i>${fmt(f.measured)} vs ${fmt(f.limit)}</i>` : '') +
+      `</div>`;
+    el.dataset.i = i;
+    if (!f.anchor) el.style.display = 'none';
+    stage.appendChild(el);
+    el.addEventListener('pointerenter', () => selectFinding(i, { keep: true }));
+    el.addEventListener('pointerleave', () => hoverOut(i));
+    el.addEventListener('click', () => selectFinding(i, { lock: true }));
+    return el;
+  });
+  const projected = new THREE.Vector3();
+  function layoutMarkers() {
+    for (const [i, world] of anchorOf) {
+      const el = markerEls[i];
+      if (!el) continue;
+      projected.copy(world).project(camera);
+      el.style.left = `${(projected.x * 0.5 + 0.5) * stage.clientWidth}px`;
+      el.style.top = `${(-projected.y * 0.5 + 0.5) * stage.clientHeight}px`;
+      el.style.display = projected.z > 1 ? 'none' : '';
+    }
+  }
+
+  // ---------------------------------------------------------------- selection/card
+  const card = document.getElementById('card');
+  function noteKey(rule) { return `dfm-note:${data.part || data.__entry?.id || 'scene'}:${rule}`; }
+  function placeCard() {
+    const el = selectedFinding != null ? markerEls[selectedFinding] : null;
+    if (!el || el.style.display === 'none') {
+      card.style.left = '16px';
+      card.style.top = '78px';
+      return;
+    }
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+    const w = card.offsetWidth || 330, pad = 12;
+    let left = x + 26;
+    if (left + w > stage.clientWidth - pad) left = x - w - 26;
+    let top = y - 18;
+    const h = card.offsetHeight || 280;
+    top = Math.max(pad, Math.min(stage.clientHeight - h - pad, top));
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+  }
+  function renderFindingCard(i) {
+    const f = findings[i];
+    const saved = localStorage.getItem(noteKey(f.rule)) ?? '';
+    const ids = idsOf(f);
+    const idLabel = idSpace === 'mesh' ? 'mesh patch' : 'exact B-rep face';
+    const mapLabel = triangleIds(view).length ? 'triangle map present' : 'labels only · no triangle map in this payload';
+    const geo = ids.length ? `${idLabel}(s) ${ids.join(', ')}` : 'no geometry mapping';
+    card.innerHTML = `
+      <div class="sev" style="color:var(--${f.severity === 'blocker' ? 'block' : f.severity})">${esc(f.severity)}</div>
+      <div class="rule">${esc(label(f))}</div>
+      <div class="msg">${esc(f.message)}</div>
+      <dl>
+        <dt>measured</dt><dd>${esc(fmt(f.measured))}</dd>
+        <dt>limit</dt><dd>${esc(fmt(f.limit))}</dd>
+        ${f.basis ? `<dt>basis</dt><dd>${esc(f.basis)}</dd>` : ''}
+      </dl>
+      <div class="geo">${esc(f.anchor_reason || '')}${f.anchor_reason ? ' · ' : ''}${esc(geo)}<br>${esc(mapLabel)}</div>
+      <div class="noteRow"><span>leave a note</span><span class="saved" id="saved">saved</span></div>
+      <textarea id="note" placeholder="e.g. quote a 13.0 mm drill, or call out interpolation"></textarea>`;
+    const ta = card.querySelector('#note');
+    ta.value = saved;
+    ta.addEventListener('input', () => {
+      localStorage.setItem(noteKey(f.rule), ta.value);
+      const savedEl = card.querySelector('#saved');
+      savedEl.classList.add('on');
+      clearTimeout(ta._t);
+      ta._t = setTimeout(() => savedEl.classList.remove('on'), 900);
+      updateSidebar();
+    });
+    card.classList.add('on');
+    placeCard();
+  }
+  function renderFaceCard(face) {
+    const tags = view?.face_of_triangle || [];
+    const count = tags.reduce((n, tag) => n + (tag === face ? 1 : 0), 0);
+    card.innerHTML = `
+      <div class="sev" style="color:var(--note)">exact B-rep face</div>
+      <div class="rule">Face ${face}</div>
+      <div class="msg">This ordinal comes from the tagged tessellation. It is a B-rep face id, not a mesh patch id and not a synthetic label.</div>
+      <dl><dt>triangles</dt><dd>${count.toLocaleString()}</dd>
+      <dt>source</dt><dd>${esc(metrics.source || '—')}</dd>
+      <dt>LOD</dt><dd>${view ? view.triangleCount.toLocaleString() : '—'} tris</dd></dl>
+      <div class="geo">Triangle highlight is computed from face_of_triangle, so it survives a finer LOD rebuild.</div>`;
+    card.classList.add('on');
+    placeCard();
+  }
+  function updateCard() {
+    if (selectedFinding != null) renderFindingCard(selectedFinding);
+    else if (selectedFace != null) renderFaceCard(selectedFace);
+    else card.classList.remove('on');
+  }
+  function selectFinding(i, opts = {}) {
+    if (locked !== null && opts.keep && locked !== i) return;
+    selectedFinding = i;
+    selectedFace = null;
+    markerEls.forEach((el, j) => el.classList.toggle('active', j === i));
+    buildSelection();
+    updateCard();
+    updateSidebar();
+    if (locked === null && opts.lock) locked = i;
+  }
+  function selectFace(face) {
+    selectedFace = face;
+    selectedFinding = null;
+    markerEls.forEach(el => el.classList.remove('active'));
+    buildSelection();
+    renderFaceCard(face);
+    updateSidebar();
+    locked = null;
+  }
+  function clearSelection() {
+    selectedFinding = null;
+    selectedFace = null;
+    locked = null;
+    card.classList.remove('on');
+    markerEls.forEach(el => el.classList.remove('active'));
+    buildSelection();
+    updateSidebar();
+  }
+  function hoverOut(i) {
+    if (locked !== null) return;
+    if (selectedFinding === i) clearSelection();
+  }
+  addEventListener('keydown', e => { if (e.key === 'Escape') clearSelection(); });
+
+  // ---------------------------------------------------------------- picking
+  const ray = new THREE.Raycaster();
+  function triangleToSelection(hit) {
+    if (!view) return;
+    let map = null;
+    if (hit.object === base) map = null;
+    else if (hit.object === hot) map = hotMap;
+    else if (hit.object === sel) map = selMap;
+    const triangle = map ? map[hit.faceIndex] : hit.faceIndex;
+    if (triangle == null) return;
+    const tags = triangleIds(view);
+    const id = tags[triangle];
+    if (id === undefined) return;
+    if (idSpace === 'mesh') {
+      const i = findings.findIndex(f => idsOf(f).includes(id));
+      if (i >= 0) selectFinding(i);
+    } else {
+      const i = findings.findIndex(f => idsOf(f).includes(id));
+      if (i >= 0) selectFinding(i);
+      else selectFace(id);
+    }
+  }
+  canvas.addEventListener('pointermove', e => {
+    if (dragging) return;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(
+      ((e.clientX - r.left) / r.width) * 2 - 1,
+      -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const pickables = [base, hot, sel].filter(Boolean);
+    const hits = ray.intersectObjects(pickables, false);
+    let hit = false;
+    if (hits.length) {
+      const tags = triangleIds(view);
+      const tri = hits[0].object === base ? hits[0].faceIndex
+        : (hits[0].object === hot ? hotMap[hits[0].faceIndex] : selMap[hits[0].faceIndex]);
+      hit = tri != null && tags[tri] !== undefined;
+    }
+    canvas.style.cursor = hit ? 'pointer' : (dragging ? 'grabbing' : 'grab');
+    if (hits.length && locked === null && selectedFinding == null && selectedFace == null) {
+      triangleToSelection(hits[0]);
+    }
+  });
+  canvas.addEventListener('click', e => {
+    if (dragging) return;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(
+      ((e.clientX - r.left) / r.width) * 2 - 1,
+      -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const pickables = [base, hot, sel].filter(Boolean);
+    const hits = ray.intersectObjects(pickables, false);
+    if (hits.length) triangleToSelection(hits[0]);
+  });
+
+  // ---------------------------------------------------------------- sidebar
+  const list = document.getElementById('list');
+  const counts = document.getElementById('counts');
+  const sideTitle = document.getElementById('sideTitle');
+  function updateSidebar() {
+    const s = data.summary ?? {};
+    const faces = allFaceIds();
+    if (findings.length) {
+      sideTitle.textContent = 'DFM findings';
+      counts.innerHTML = `<span><b>${s.warnings ?? 0}</b> warnings</span>
+        <span><b>${s.notes ?? 0}</b> notes</span>
+        <span><b>${s.blockers ?? 0}</b> blocking</span>
+        <span><b>${faces.length}</b> B-rep faces</span>`;
+    } else {
+      sideTitle.textContent = 'Exact B-rep face map';
+      counts.innerHTML = `<span><b>${faces.length}</b> faces</span>
+        <span><b>${view ? view.triangleCount.toLocaleString() : 0}</b> triangles</span>`;
+    }
+    list.innerHTML = '';
+    if (findings.length) {
+      findings.forEach((f, i) => {
+        const b = document.createElement('button');
+        b.className = `item ${f.severity}` + (selectedFinding === i ? ' sel' : '');
+        const note = localStorage.getItem(noteKey(f.rule));
+        b.innerHTML = `<div class="t">${i + 1}. ${esc(label(f))}</div>
+          <div class="m">${esc(String(f.message || '').slice(0, 132))}${(f.message || '').length > 132 ? '…' : ''}</div>
+          <div class="pills">
+            <span class="pill">${esc(fmt(f.measured))} vs ${esc(fmt(f.limit))}</span>
+            ${f.anchor ? '<span class="pill">pinned in 3D</span>' : '<span class="pill without">no geometry</span>'}
+            ${note ? '<span class="pill">note</span>' : ''}
+          </div>`;
+        b.addEventListener('click', () => { locked = i; selectFinding(i); });
+        b.addEventListener('pointerenter', () => { if (locked === null) selectFinding(i); });
+        list.appendChild(b);
+      });
+    } else if (faces.length) {
+      const tags = view.face_of_triangle;
+      const countsByFace = new Map();
+      for (const tag of tags) countsByFace.set(tag, (countsByFace.get(tag) || 0) + 1);
+      for (const face of faces) {
+        const b = document.createElement('button');
+        b.className = `face-item` + (selectedFace === face ? ' sel' : '');
+        b.innerHTML = `<span class="t">Face ${face}</span><span class="n">${countsByFace.get(face).toLocaleString()} tris</span>
+          <span class="m">exact B-rep ordinal · click to highlight</span>`;
+        b.addEventListener('click', () => selectFace(face));
+        list.appendChild(b);
+      }
+    } else {
+      const p = document.createElement('p');
+      p.className = 'item';
+      p.textContent = 'No findings and no B-rep face tags in this payload.';
+      list.appendChild(p);
+    }
+  }
+
+  function updateSub() {
+    document.getElementById('part').textContent =
+      data.label || data.part || data.__entry?.label || 'part';
+    document.getElementById('sub').textContent =
+      `${(data.process && (data.process.applied || data.process)) || 'inspection'} · ` +
+      `${findings.length} finding(s) · ${allFaceIds().length} exact B-rep face(s) · ` +
+      `${idSpace === 'mesh' ? 'mesh patch IDs' : 'B-rep face tags'} · ` +
+      `${view ? view.triangleCount.toLocaleString() : 0} tris`;
+  }
+  document.getElementById('foot').textContent =
+    `source: ${metrics.source || 'bundled scene'}${metrics.scene_version != null ? ` v${metrics.scene_version}` : ''}. ` +
+    'notes are stored in this browser only (localStorage). ' +
+    (idSpace === 'mesh'
+      ? 'Mesh inputs do not gain CAD detail from a smaller deflection.'
+      : 'Face highlights use exact face_of_triangle tags; no synthetic face id is painted.');
+
+  // ---------------------------------------------------------------- resize/loop
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (!fitted) fitCamera();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+
+  // ---------------------------------------------------------------- refinement
+  const qualitySelect = document.getElementById('quality');
+  qualitySelect.value = params.get('quality') || 'auto';
+  metrics.quality = qualitySelect.value;
+  let refineGeneration = 0;
+  let refineAbort = null;
+  let refineTimer = null;
+  let zoomRefines = 0;
+  let lastDeflection = null;
+  function targetDeflection() {
+    const q = qualitySelect.value;
+    if (q === 'base') return null;
+    const conf = QUALITY_TESS[q] || QUALITY_TESS.auto;
+    const mm = radius * 2 * conf.ratio;
+    return Math.max(conf.min, Math.min(conf.max, mm));
+  }
+  function scheduleZoomRefine() {
+    if (qualitySelect.value !== 'auto' || zoomRefines >= 1) return;
+    clearTimeout(refineTimer);
+    refineTimer = setTimeout(() => {
+      const target = targetDeflection();
+      if (target && lastDeflection && target < lastDeflection * 0.98) {
+        zoomRefines++;
+        requestRefine({ reason: 'zoom', deflection: Math.max(QUALITY_TESS.auto.min, target * 0.5) });
+      }
+    }, 320);
+  }
+  async function requestRefine({ reason = 'quality', deflection = null } = {}) {
+    if (mesh.source_kind !== 'brep') {
+      status('mesh input · base resolution only (no CAD subdivision)', 'ready', 100);
+      return;
+    }
+    if (!requestedPart) {
+      status('base resolution · Files launch has no tessellation part id yet', 'ready', 100);
+      return;
+    }
+    const target = deflection ?? targetDeflection();
+    if (target == null) {
+      status('base resolution', 'ready', 100);
+      return;
+    }
+    const sha = metrics.source_sha256 || 'unknown';
+    const key = cacheKey(sha, target, mesh.tessellator_version);
+    if (meshCache.has(key)) {
+      const cached = meshCache.get(key).payload;
+      applyMesh(cached, { initial: false });
+      lastDeflection = target;
+      metrics.fine_triangles = cached.triangles;
+      metrics.deflection_mm = target;
+      status(`refined · ${cached.triangles.toLocaleString()} tris · cached`, 'ready', 100);
+      return;
+    }
+    if (inflight.has(key)) {
+      try { await inflight.get(key); } catch (_) { /* reported by owner */ }
+      return;
+    }
+    refineGeneration++;
+    const generation = refineGeneration;
+    if (refineAbort) refineAbort.abort();
+    refineAbort = new AbortController();
+    const signal = refineAbort.signal;
+    const timer = setTimeout(() => refineAbort.abort(), 15000);
+    status(`refining · ${reason}`, 'ready', 55);
+    const start = performance.now();
+    const url = new URL('/api/mesh', location.origin);
+    url.searchParams.set('part', requestedPart);
+    url.searchParams.set('deflection', String(target));
+    url.searchParams.set('max_triangles', String(MAX_TRIANGLES));
+    const task = (async () => {
+      let res;
+      try {
+        res = await fetch(url, { cache: 'no-store', signal });
+      } catch (error) {
+        if (signal.aborted) throw new Error('cancelled');
+        throw error;
+      }
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status} from /api/mesh`);
+      if (generation !== refineGeneration) return;
+      const fine = normalizeMesh(body);
+      if (fine.triangleCount > MAX_TRIANGLES) throw new Error('response exceeded triangle budget');
+      if (mesh.source_kind === 'brep' && !fine.face_of_triangle) {
+        throw new Error('tessellator returned no face tags; refusing to lose annotation mapping');
+      }
+      if (fine.triangleCount <= (view?.triangleCount || 0)) {
+        status('base resolution · no finer triangles returned', 'ready', 100);
+        return;
+      }
+      remember(key, body);
+      applyMesh(body, { initial: false });
+      lastDeflection = target;
+      metrics.fine_triangles = fine.triangleCount;
+      metrics.deflection_mm = target;
+      metrics.refine_ms = Math.round(performance.now() - start);
+      status(`refined · ${fine.triangleCount.toLocaleString()} tris · ${metrics.refine_ms} ms`, 'ready', 100);
+    })();
+    inflight.set(key, task);
+    try {
+      await task;
+    } catch (error) {
+      if (generation === refineGeneration && !String(error.message).includes('cancelled')) {
+        status(`base resolution · ${error.message}`, 'error', 100);
+        console.warn('refine skipped:', error.message);
+      }
+    } finally {
+      clearTimeout(timer);
+      if (inflight.get(key) === task) inflight.delete(key);
+    }
+  }
+  qualitySelect.addEventListener('change', () => {
+    metrics.quality = qualitySelect.value;
+    lastDeflection = view?.deflection_mm ?? null;
+    if (qualitySelect.value === 'base') {
+      refineGeneration++;
+      if (refineAbort) refineAbort.abort();
+      status('base resolution', 'ready', 100);
+    } else {
+      requestRefine({ reason: 'quality' });
+    }
+  });
+
+  // ---------------------------------------------------------------- frame loop / metrics
+  const bench = params.get('bench') === '1';
+  const frameTimes = [];
+  let frames = 0;
+  let firstFrame = true;
+  function frame() {
+    const now = performance.now();
+    resizeIfNeeded();
+    applyCamera();
+    layoutMarkers();
+    if (selectedFinding != null || selectedFace != null) placeCard();
+    renderer.render(scene, camera);
+    if (firstFrame) {
+      firstFrame = false;
+      metrics.first_frame_ms = Math.round(now - marks.boot);
+      mark('first_frame');
+    }
+    if (bench && view) {
+      frames++;
+      if (frames > 10) frameTimes.push(now - frame.last);
+      frame.last = now;
+      if (frameTimes.length >= 120) finishBench();
+    }
+    requestAnimationFrame(frame);
+  }
+  let resizeQueued = false;
+  function resizeIfNeeded() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w !== renderer.domElement.clientWidth || h !== renderer.domElement.clientHeight) {
+      if (!resizeQueued) { resizeQueued = true; requestAnimationFrame(() => { resizeQueued = false; resize(); }); }
+    }
+  }
+  function finishBench() {
+    if (metrics.frame_ms != null) return;
+    if (!frameTimes.length) {
+      metrics.frame_ms = { avg: null, p50: null, p95: null, samples: 0 };
+      metrics.fps = null;
+      return;
+    }
+    const sorted = frameTimes.slice().sort((a, b) => a - b);
+    const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+    metrics.frame_ms = {
+      avg: Number(avg.toFixed(2)),
+      p50: Number(sorted[Math.floor(sorted.length * 0.5)].toFixed(2)),
+      p95: Number(sorted[Math.floor(sorted.length * 0.95)].toFixed(2)),
+      samples: sorted.length,
+    };
+    metrics.fps = Number((1000 / avg).toFixed(1));
+    if (performance.memory) {
+      metrics.memory = {
+        used_js_heap_mb: Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)),
+        total_js_heap_mb: Number((performance.memory.totalJSHeapSize / 1048576).toFixed(1)),
+      };
+    }
+    const out = document.getElementById('bench');
+    out.textContent = JSON.stringify(metrics);
+    out.style.display = 'block';
+    out.style.position = 'fixed';
+    out.style.left = '-9999px';
+  }
+
+  // Initial mesh: coarse payload is on screen before any endpoint is touched.
+  try {
+    applyMesh(mesh, { initial: true });
+  } catch (error) {
+    showFatal('build coarse mesh', error);
+    return;
+  }
+  const selectParam = params.get('select');
+  const initialSelect = selectParam == null ? null : Number(selectParam);
+  if (Number.isInteger(initialSelect) && initialSelect >= 0 && initialSelect < findings.length) {
+    selectFinding(initialSelect, { lock: true });
+  } else if (findings.length) {
+    selectFinding(0, { lock: true });
+  } else {
+    const faceParam = params.get('face');
+    const initialFace = faceParam == null ? null : Number(faceParam);
+    if (Number.isInteger(initialFace) && allFaceIds().includes(initialFace)) selectFace(initialFace);
+  }
+  requestAnimationFrame(frame);
+  if (bench) {
+    setTimeout(() => { if (metrics.frame_ms == null) finishBench(); }, 6000);
+  }
+}
+await boot().catch(e => showFatal('startup failed', e));
+</script>
+</body>
+</html>

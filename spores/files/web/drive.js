@@ -3,6 +3,20 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  // A click that re-renders replaces the row under the pointer, so the native
+  // `dblclick` event never lands on the same element twice. Track activation by
+  // relative path instead; two clicks inside the window are one open intent.
+  let lastActivation = { relative: '', at: 0 };
+  function isDoubleActivation(entry) {
+    const now = performance.now();
+    if (lastActivation.relative === entry.relative && now - lastActivation.at < 700) {
+      lastActivation = { relative: '', at: 0 };
+      return true;
+    }
+    lastActivation = { relative: entry.relative, at: now };
+    return false;
+  }
+
   const state = {
     desktop: '',
     desktopName: 'Personal',
@@ -185,10 +199,11 @@
   function modelViewerUrl(entry) {
     const base = window.__FILES_MODEL_VIEWER || 'https://viewer.myc/';
     const url = new URL(base, location.origin);
-    // The viewer must resolve a scoped VFS object, never a host path or
-    // client credential. Prefer the canonical content id when the host lists it.
+    // The viewer resolves a Desktop-relative VFS path under its declared
+    // `transmog-viewer` root. A content id is provenance only; the viewer never
+    // receives a host path, URL, or client credential.
+    url.searchParams.set('file', entry.relative);
     if (entry.content_id) url.searchParams.set('object', entry.content_id);
-    else url.searchParams.set('path', entry.relative);
     if (entry.version !== undefined && entry.version !== null) url.searchParams.set('version', String(entry.version));
     if (state.desktop) url.searchParams.set('desktop', state.desktop);
     url.searchParams.set('select', '0');
@@ -346,6 +361,9 @@
     return state.entries
       .filter((entry) => entry.name !== '.files-audit')
       .filter((entry) => !(state.path === '' && entry.kind === 'file' && ['desktop.json', '.keep'].includes(entry.name)))
+      // Viewer sidecars stay in state.entries so thumbnails can resolve, but
+      // they are implementation details of the model, not files to browse.
+      .filter((entry) => needle || !(entry.name.endsWith('.thumb.png') || entry.name.endsWith('.scene.json')))
       .filter((entry) => !needle || entry.name.toLowerCase().includes(needle))
       .sort(compareEntries);
   }
@@ -538,7 +556,12 @@
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(selected || checked));
       row.tabIndex = 0;
-      row.addEventListener('click', (event) => { if (!event.target.closest('.row-check')) { clearChecked(); setSelected(entry); } });
+      row.addEventListener('click', (event) => {
+        if (event.target.closest('.row-check')) return;
+        if (isDoubleActivation(entry)) { openEntry(entry); return; }
+        clearChecked();
+        setSelected(entry);
+      });
       const check = document.createElement('input');
       check.type = 'checkbox';
       check.className = 'row-check';
@@ -546,13 +569,12 @@
       check.setAttribute('aria-label', `Select ${entry.name}`);
       check.addEventListener('click', (event) => event.stopPropagation());
       check.addEventListener('change', () => toggleChecked(entry, check.checked));
-      row.addEventListener('dblclick', () => openEntry(entry));
       row.addEventListener('keydown', (event) => onRowKey(event, index, entries));
       const main = document.createElement('button');
       main.type = 'button';
       main.className = 'row-main';
       main.tabIndex = -1;
-      main.append(iconFor(entry));
+      main.append(categoryOf(entry) === 'model' ? thumbFor(entry) : iconFor(entry));
       const nameWrap = document.createElement('span');
       nameWrap.style.minWidth = '0';
       const name = document.createElement('span');
@@ -563,8 +585,11 @@
       sub.textContent = entry.kind === 'directory' ? fileMeta(entry).split(' · ')[0] : (entry.media_type || 'File');
       nameWrap.append(name, sub);
       main.append(nameWrap);
-      main.addEventListener('click', (event) => { event.stopPropagation(); setSelected(entry); });
-      main.addEventListener('dblclick', () => openEntry(entry));
+      main.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (isDoubleActivation(entry)) { openEntry(entry); return; }
+        setSelected(entry);
+      });
       const size = document.createElement('span');
       size.className = 'row-size';
       size.textContent = entry.kind === 'directory' ? '—' : formatSize(entry.size);
@@ -592,13 +617,14 @@
       card.setAttribute('aria-selected', String(selected || checked));
       card.tabIndex = 0;
       card.addEventListener('click', (event) => { if (!event.target.closest('.row-check')) { clearChecked(); setSelected(entry); } });
-      card.addEventListener('dblclick', () => openEntry(entry));
       card.addEventListener('keydown', (event) => onRowKey(event, index, entries));
       const cardMain = document.createElement('button');
       cardMain.type = 'button';
       cardMain.className = 'card-main';
-      cardMain.addEventListener('click', () => setSelected(entry));
-      cardMain.addEventListener('dblclick', () => openEntry(entry));
+      cardMain.addEventListener('click', () => {
+        if (isDoubleActivation(entry)) { openEntry(entry); return; }
+        setSelected(entry);
+      });
       const preview = document.createElement('span');
       preview.className = 'card-preview';
       preview.append(thumbFor(entry));

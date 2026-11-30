@@ -61,8 +61,7 @@ no cached thumbnail exists. It never paints placeholder geometry.
 The viewer launch contract is:
 
 ```text
-https://viewer.myc/?object=<content-id>&version=<version>&desktop=<desktop>
-                   or ?path=<desktop-relative-path>...
+https://viewer.myc/?file=<desktop-relative-path>&object=<content-id>&version=<version>&desktop=<desktop>
 ```
 
 The viewer must resolve only the scoped VFS object, enforce the same Desktop
