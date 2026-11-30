@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "test:formula": "node test/formula-roundtrip.mjs"
   },
   "dependencies": {
     "@ironcalc/workbook": "0.9.1",
