@@ -79,3 +79,33 @@ curl -k --cert <client.pem> --key <client-key.pem> \
   'https://viewer.myc/?file=transmog-viewer/liftpin.json&version=1&desktop=personal'
 curl -k -o /dev/null -w '%{http_code}\n' https://viewer.myc/   # 403
 ```
+
+## Current deployment (2026-11-30)
+
+| Node | Identity | Install | Listener | Lease | Authentication | Exact URL |
+|---|---|---|---|---|---|---|
+| Studio | `2fd5bf85bb21f71baae31a02beb0b34adb09be50c375975c0bf721588dcd2e5f` | `~/.mycelium/spores` | `loamd` `127.0.0.1:8799` | `service/.../application/viewer`, TTL 240, renewed | frontdoor client cert (403 without) | `https://viewer.myc/?file=...&version=...&desktop=...` |
+| Neo | `3b993f1297314b3104517da1bcd10515162db0f5510986b333c722ae2717573a` | `~/.mycelium/viewer-spores` via LaunchAgent `dev.fpl.viewer-loam` | `loamd` `127.0.0.1:8799` | `service/.../application/viewer`, TTL 240, renewed | frontdoor client cert (403 without) | `https://viewer.myc/?file=...&version=...&desktop=...` |
+
+Both nodes use the reviewed package digest
+`a9a11bc91361cd23948ad1a1a4149cabc339debec62cfba26f901f75c3276a96`.
+Studio uses the existing general `dev.mycelium.loamd`; Neo uses a dedicated
+per-node LaunchAgent so the viewer does not require a cross-node tunnel. This is
+per-node delivery, not a shared anycast endpoint.
+
+Studio's frontdoor refresh is blocked by the duplicate `web -> x` alias
+described above, so the Studio route pins the local Loam listener. Neo's
+`mycelium scan` also stalls before refreshing the local service catalog, so its
+route uses the same local listener pin. The native lease file is written and
+renewed on both nodes; the persisted route is an auth/upstream policy overlay,
+not a public proxy.
+
+Verified:
+
+```text
+Studio: 403 no cert; 200 with client cert; 200 docs.myc with client cert
+Studio: Playwright mTLS rendered sample_step_1.stp; Files double-click opened it
+Neo:    403 no cert; 200 with client cert
+Neo:    headless Chrome rendered sample_step_1.stp from the local listener
+Neo:    LaunchAgent restart pid 44917 -> 79730; mTLS still 200
+```
