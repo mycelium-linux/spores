@@ -13,6 +13,10 @@
     <string>--log-dir</string><string>@CANARY@/loam-office/logs</string>
     <string>--no-publish-leases</string>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>MYCELIUM_VFS_ROOT</key><string>@CANARY@/vfs</string>
+  </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardOutPath</key><string>@CANARY@/loam-office/loamd.log</string>
