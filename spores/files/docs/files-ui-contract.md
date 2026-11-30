@@ -52,7 +52,9 @@ page does not build a second index.
 ## Real actions and deliberate gaps
 
 Implemented: browse, breadcrumb, search within the open folder, sort, list/grid,
-single and checkbox multi-selection, keyboard navigation, multi-file and
+single and checkbox multi-selection, keyboard navigation, Scribe
+`transcript.json` rich preview with speaker/time turns and an explicit
+open-in-Scribe link, multi-file and
 recursive directory upload with per-file progress/error/retry, new folder, file
 rename, single and bulk file move/copy with an explicit `fail` or `keep-both`
 policy, a deterministic natural-language organization preview with approve/apply,
@@ -76,7 +78,9 @@ Not implemented because the current host semantics do not support them:
 - **Replace on bulk transfer** — `fail` and `keep-both` are deliberate; replace
   is not offered, so a bulk action cannot silently overwrite.
 - **Recursive search** — search filters the open folder. `soil:index` is the
-  proper contract for a recursive index and is not granted here.
+  proper contract for a recursive index and is not granted to this static
+  surface. Scribe search provides transcript full-text/semantic retrieval;
+  a global Files `/api/vfs/search` belongs to the Loam host owner.
 - **Cross-user authorization** — the host checks the selected Desktop and path
   escape, but this static surface has no per-user identity; it is not a
   substitute for Desktop/IdP authorization. Do not expose it publicly.

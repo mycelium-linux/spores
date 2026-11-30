@@ -118,6 +118,18 @@ cp target/wasm32-wasip2/release/scribe_spore.wasm module.wasm
 The default model alias is `scribe/summarize`. Map it in the host/Bifrost catalog
 to the 9B for routine captures and add `scribe/deep` for the 65B escalation.
 
+## Transcript retrieval
+
+Scribe UI searches the existing `soil:index`; it does not build a second
+transcript index. Search results carry the exact capture bundle, transcript
+content id, index generation and up to three speaker/timestamp matches with a
+bounded quote. `mode=semantic` asks the host for embedding retrieval; if the
+host has no embedding provider the response says so and falls back to
+full-text. A result opens the transcript at the matching turn and highlights
+it. The static Files surface previews the same `transcript.json` as
+speaker/time turns and links to the Scribe capture. Desktop scoping is still
+the ACL boundary; no per-user web ACL is claimed.
+
 The pure event/path/count/transcript mapping is unit-tested. End-to-end execution needs a
 host composition that links VFS, VFS mutation, index, records, and Unibus;
 `soil-dev-host` currently links records and Unibus but not VFS.
