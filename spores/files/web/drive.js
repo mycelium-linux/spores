@@ -202,7 +202,7 @@
       return;
     }
     try { popup.opener = null; } catch (_) {}
-    toast(`Opened ${entry.name} in the model viewer`);
+    toast(`Opening ${entry.name} in the model viewer`);
   }
 
   function renderModelPreview(entry) {
