@@ -22,8 +22,10 @@ in the picture is the preview rasterizer's; Canvas draws with its own.
   class with a legend, the largest files, and an honest footer: entries scanned,
   whether a budget cut the walk short, and how many folders could not be read.
 - **files.myc.** `files-serve` renders the same Lua view Canvas runs and serves
-  it in a browser, with click-through navigation. Nothing is redrawn when a poll
-  comes back unchanged.
+  it in a browser, with click-through navigation. Model files show cached VFS
+  thumbnails when present and an explicit native `viewer.myc` open action; no
+  placeholder geometry is drawn. Nothing is redrawn when a poll comes back
+  unchanged.
 
 ### The Drive-shaped web surface
 

@@ -33,6 +33,7 @@
     audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>',
     archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M10 4.5v5h4v-5M10 12h4"/></svg>',
+    model: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>',
     code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>',
     file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20z"/><path d="M14 3.5v4h4"/></svg>',
     open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
@@ -142,6 +143,7 @@
     if (type === 'application/pdf' || ext === 'pdf') return 'pdf';
     if (type.startsWith('audio/') || ['mp3','m4a','wav','ogg','flac'].includes(ext)) return 'audio';
     if (type.startsWith('video/') || ['mp4','mov','webm','m4v'].includes(ext)) return 'video';
+    if (['step','stp','iges','igs','brep','stl','obj','glb','gltf','3mf','ply','sc','solidcraft'].includes(ext)) return 'model';
     if (type.startsWith('text/') || ['md','txt','json','js','ts','tsx','jsx','css','html','xml','yaml','yml','toml','rs','go','py','sh','sql','csv'].includes(ext)) return 'doc';
     if (['zip','tar','gz','tgz','7z','rar','bz2','xz'].includes(ext) || type.includes('zip') || type.includes('tar')) return 'archive';
     if (['js','ts','tsx','jsx','css','html','rs','go','py','sh','sql'].includes(ext)) return 'code';
@@ -150,7 +152,7 @@
 
   function isPreviewable(entry) {
     const category = categoryOf(entry);
-    return category === 'image' || category === 'doc';
+    return category === 'image' || category === 'doc' || category === 'model';
   }
 
   function iconFor(entry) {
@@ -162,11 +164,96 @@
     return span;
   }
 
+  const MODEL_FORMATS = new Set(['step','stp','iges','igs','brep','stl','obj','glb','gltf','3mf','ply','sc','solidcraft']);
+
+  function modelFormat(entry) {
+    const ext = extensionOf(entry);
+    return MODEL_FORMATS.has(ext) ? ext : '';
+  }
+
+  function modelThumbnail(entry) {
+    if (entry.thumbnail) return entry.thumbnail;
+    const candidates = [
+      `${entry.relative}.thumb.png`,
+      `${entry.relative}.thumbnail.png`,
+      entry.relative.replace(/\.[^./]+$/, '.thumb.png'),
+    ];
+    const match = state.entries.find((candidate) => candidate.kind === 'file' && candidates.includes(candidate.relative));
+    return match ? match.relative : '';
+  }
+
+  function modelViewerUrl(entry) {
+    const base = window.__FILES_MODEL_VIEWER || 'https://viewer.myc/';
+    const url = new URL(base, location.origin);
+    // The viewer must resolve a scoped VFS object, never a host path or
+    // client credential. Prefer the canonical content id when the host lists it.
+    if (entry.content_id) url.searchParams.set('object', entry.content_id);
+    else url.searchParams.set('path', entry.relative);
+    if (entry.version !== undefined && entry.version !== null) url.searchParams.set('version', String(entry.version));
+    if (state.desktop) url.searchParams.set('desktop', state.desktop);
+    url.searchParams.set('select', '0');
+    return url.toString();
+  }
+
+  function openModelViewer(entry) {
+    const popup = window.open(modelViewerUrl(entry), '_blank');
+    if (!popup) {
+      toast('The model viewer was blocked. Allow pop-ups for Files and retry.', true);
+      return;
+    }
+    try { popup.opener = null; } catch (_) {}
+    toast(`Opened ${entry.name} in the model viewer`);
+  }
+
+  function renderModelPreview(entry) {
+    const card = document.createElement('div');
+    card.className = 'model-preview';
+    const thumb = modelThumbnail(entry);
+    if (thumb) {
+      const img = document.createElement('img');
+      img.className = 'model-thumb-large';
+      img.alt = `${entry.name} cached thumbnail`;
+      img.src = apiUrl('raw', { path: thumb }).toString();
+      card.append(img);
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'model-empty';
+      empty.innerHTML = ICONS.model;
+      const label = document.createElement('span');
+      label.textContent = `${modelFormat(entry).toUpperCase() || 'CAD'} model`;
+      empty.append(label);
+      card.append(empty);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'model-meta';
+    meta.textContent = `${modelFormat(entry).toUpperCase() || 'MODEL'} · ${formatSize(entry.size)} · version ${entry.version ?? '—'}`;
+    const note = document.createElement('p');
+    note.className = 'preview-note';
+    note.textContent = thumb
+      ? 'Cached thumbnail from the VFS. Open the native model viewer for the actual geometry.'
+      : 'No cached thumbnail. The Files surface does not fabricate geometry; open the model viewer for the actual model.';
+    const button = actionButton('Open in Model Viewer', 'model', () => openModelViewer(entry), true);
+    card.append(meta, note, button);
+    return card;
+  }
+
   function thumbFor(entry) {
     const span = document.createElement('span');
     span.className = `file-icon is-${categoryOf(entry)}`;
     span.setAttribute('aria-hidden', 'true');
-    if (categoryOf(entry) === 'image') {
+    if (categoryOf(entry) === 'model') {
+      const thumb = modelThumbnail(entry);
+      if (thumb) {
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = '';
+        img.src = apiUrl('raw', { path: thumb }).toString();
+        img.addEventListener('error', () => { img.remove(); span.innerHTML = ICONS.model; });
+        span.append(img);
+      } else {
+        span.innerHTML = ICONS.model;
+      }
+    } else if (categoryOf(entry) === 'image') {
       const img = document.createElement('img');
       img.loading = 'lazy';
       img.alt = '';
@@ -378,6 +465,7 @@
       const count = Number(entry.items) || 0;
       return `${count ? `${count} item${count === 1 ? '' : 's'}` : 'Folder'} · ${formatDate(entry.updated_at_ms)}`;
     }
+    if (categoryOf(entry) === 'model') return `${modelFormat(entry).toUpperCase() || 'Model'} · ${formatSize(entry.size)} · ${formatDate(entry.updated_at_ms)}`;
     return `${formatSize(entry.size)} · ${formatDate(entry.updated_at_ms)}`;
   }
 
@@ -422,7 +510,8 @@
       if (entry.kind === 'directory') {
         els.selectionActions.append(actionButton('Open', 'open', () => navigate(entry.relative), true));
       } else {
-        if (isPreviewable(entry)) els.selectionActions.append(actionButton('Preview', 'open', () => preview(entry), true));
+        if (categoryOf(entry) === 'model') els.selectionActions.append(actionButton('Open in Model Viewer', 'model', () => openModelViewer(entry), true));
+        if (isPreviewable(entry)) els.selectionActions.append(actionButton('Preview', 'open', () => preview(entry), categoryOf(entry) !== 'model'));
         els.selectionActions.append(actionButton('Download', 'download', () => download(entry)));
         els.selectionActions.append(actionButton('Copy', 'download', () => openTransfer('copy', [entry])));
         els.selectionActions.append(actionButton('Rename', 'edit', () => renameEntry(entry)));
@@ -683,6 +772,7 @@
 
   function openEntry(entry) {
     if (entry.kind === 'directory') navigate(entry.relative);
+    else if (categoryOf(entry) === 'model') openModelViewer(entry);
     else if (isPreviewable(entry)) preview(entry);
     else {
       download(entry);
@@ -772,6 +862,11 @@
     els.previewDownload.download = entry.name;
     els.previewBody.replaceChildren();
     const category = categoryOf(entry);
+    if (category === 'model') {
+      els.previewBody.append(renderModelPreview(entry));
+      if (!els.preview.open) els.preview.showModal();
+      return;
+    }
     if (category === 'image') {
       const img = document.createElement('img');
       img.alt = entry.name;
@@ -853,6 +948,7 @@
     if (entry.kind === 'directory') {
       add('Open', 'open', () => navigate(entry.relative));
     } else {
+      if (categoryOf(entry) === 'model') add('Open in Model Viewer', 'model', () => openModelViewer(entry));
       if (isPreviewable(entry)) add('Preview', 'open', () => preview(entry));
       add('Download', 'download', () => download(entry));
       add('Rename', 'edit', () => renameEntry(entry));
