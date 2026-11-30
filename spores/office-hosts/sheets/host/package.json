@@ -1,0 +1,22 @@
+{
+  "name": "fpl-ironcalc-vfs-shell",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ironcalc/workbook": "0.9.1",
+    "@ironcalc/wasm": "npm:@ironcalc/wasm-xlsx@0.9.1",
+    "i18next": "26.4.2",
+    "lucide-react": "1.75.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-i18next": "17.0.15"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.0.1",
+    "vite": "8.3.1"
+  }
+}
