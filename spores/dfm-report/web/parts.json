@@ -1,0 +1,27 @@
+{
+  "parts": [
+    {
+      "id": "liftpin",
+      "label": "Lift pin",
+      "ready": true,
+      "data": "parts/liftpin.json",
+      "kind": "mesh"
+    },
+    {
+      "id": "sample-step-1",
+      "label": "Sample STEP 1 \u2014 curved / filleted",
+      "ready": true,
+      "data": "parts/sample-step-1.json",
+      "source": "web/samples/sample_step_1.stp",
+      "kind": "brep"
+    },
+    {
+      "id": "sample-step-2",
+      "label": "Sample STEP 2 \u2014 larger fixture",
+      "ready": true,
+      "data": "parts/sample-step-2.json",
+      "source": "web/samples/sample_step_2.stp",
+      "kind": "brep"
+    }
+  ]
+}

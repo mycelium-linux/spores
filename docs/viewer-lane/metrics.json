@@ -1,0 +1,183 @@
+{
+  "schema": "fpl.viewer.metrics.v1",
+  "captured_at": "2026-11-30T07:07Z",
+  "hardware": {
+    "host": "Averys-MacBook-Neo.local",
+    "name": "Avery\u2019s MacBook Neo",
+    "model": "Mac17,5",
+    "chip": "Apple A18 Pro",
+    "memory_gb": 8,
+    "os": "macOS 26"
+  },
+  "browser": {
+    "binary": "Google Chrome for Testing 158.0.8127.18",
+    "mode": "headless=new, hardware GPU (no SwiftShader flags)",
+    "viewport": "1600x1000 (stage 1240x1000 after 360px side panel)",
+    "renderer": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "method": {
+    "first_frame": "performance.now() from module boot to first renderer.render()",
+    "refine": "fetch /api/mesh + weld + normals + buffers + first render of new LOD; local loopback; debug server build",
+    "fps": "120 requestAnimationFrame samples after settle; avg/p50/p95 are frame intervals; 60.3 is the display cadence, not a synthetic cap",
+    "memory": "performance.memory.usedJSHeapSize only; GPU/driver memory is not exposed",
+    "same_camera": "same fixed yaw 0.62, pitch 0.34, fit distance; Base/Auto/High differ only in LOD"
+  },
+  "runs": [
+    {
+      "id": "sample-step-1-base",
+      "scene": "sample-step-1",
+      "source": "web/samples/sample_step_1.stp",
+      "quality": "Base",
+      "coarse_triangles": 1292,
+      "fine_triangles": null,
+      "deflection_mm": null,
+      "first_frame_ms": 202,
+      "refine_ms": null,
+      "frame_avg_ms": null,
+      "fps": null,
+      "js_heap_mb": null,
+      "edge_segments": 506
+    },
+    {
+      "id": "sample-step-1-auto",
+      "scene": "sample-step-1",
+      "source": "web/samples/sample_step_1.stp",
+      "quality": "Auto",
+      "coarse_triangles": 1292,
+      "fine_triangles": 4632,
+      "deflection_mm": 0.01294342385385944,
+      "first_frame_ms": 143,
+      "refine_ms": 39,
+      "frame_avg_ms": 16.81,
+      "p50_ms": 16.6,
+      "p95_ms": 18.5,
+      "fps": 59.5,
+      "js_heap_mb": 10.7,
+      "edge_segments": 971
+    },
+    {
+      "id": "sample-step-1-high",
+      "scene": "sample-step-1",
+      "source": "web/samples/sample_step_1.stp",
+      "quality": "High",
+      "coarse_triangles": 1292,
+      "fine_triangles": 15726,
+      "deflection_mm": 0.005,
+      "first_frame_ms": 191,
+      "refine_ms": 93,
+      "frame_avg_ms": 17.09,
+      "p50_ms": 16.7,
+      "p95_ms": 18.5,
+      "fps": 58.5,
+      "js_heap_mb": 10.1,
+      "edge_segments": 1557
+    },
+    {
+      "id": "sample-step-2-auto",
+      "scene": "sample-step-2",
+      "source": "web/samples/sample_step_2.stp",
+      "quality": "Auto",
+      "coarse_triangles": 2170,
+      "fine_triangles": 3888,
+      "deflection_mm": 0.05020751653800377,
+      "first_frame_ms": 168,
+      "refine_ms": 49,
+      "frame_avg_ms": 16.67,
+      "p50_ms": 16.7,
+      "p95_ms": 18.5,
+      "fps": 60.0,
+      "js_heap_mb": 8.0,
+      "edge_segments": 1485
+    },
+    {
+      "id": "liftpin-mesh",
+      "scene": "liftpin",
+      "source": "web/parts/liftpin.json (OBJ-derived mesh)",
+      "quality": "Base",
+      "coarse_triangles": 2396,
+      "fine_triangles": null,
+      "deflection_mm": null,
+      "first_frame_ms": 128,
+      "refine_ms": null,
+      "frame_avg_ms": null,
+      "fps": null,
+      "js_heap_mb": null,
+      "edge_segments": 372
+    },
+    {
+      "id": "files-open",
+      "scene": "Files VFS personal/transmog-viewer/liftpin.json",
+      "source": "files.myc VFS v1",
+      "quality": "Base",
+      "coarse_triangles": 2396,
+      "fine_triangles": null,
+      "deflection_mm": null,
+      "first_frame_ms": 212,
+      "refine_ms": null,
+      "frame_avg_ms": 16.67,
+      "p50_ms": 16.7,
+      "p95_ms": 18.1,
+      "fps": 60.0,
+      "js_heap_mb": 6.3,
+      "edge_segments": 372
+    }
+  ],
+  "server_warm_requests": [
+    {
+      "part": "sample-step-1",
+      "deflection_mm": 0.2,
+      "bytes": 82088,
+      "wall_ms": null,
+      "note": "initial curl after server start; response 1292 tris"
+    },
+    {
+      "part": "sample-step-1",
+      "deflection_mm": 0.05,
+      "bytes": 112007,
+      "wall_ms": 57.9,
+      "triangles": 1882
+    },
+    {
+      "part": "sample-step-1",
+      "deflection_mm": 0.01,
+      "bytes": 316780,
+      "wall_ms": 114.2,
+      "triangles": 5832
+    },
+    {
+      "part": "sample-step-1",
+      "deflection_mm": 0.005,
+      "bytes": 774425,
+      "wall_ms": 239.3,
+      "triangles": 15726
+    },
+    {
+      "part": "sample-step-2",
+      "deflection_mm": 0.05,
+      "bytes": 268388,
+      "wall_ms": 173.1,
+      "triangles": 3902
+    },
+    {
+      "part": "sample-step-2",
+      "deflection_mm": 0.01,
+      "bytes": 620046,
+      "wall_ms": 255.8,
+      "triangles": 9890
+    },
+    {
+      "part": "sample-step-2",
+      "deflection_mm": 0.005,
+      "bytes": 936275,
+      "wall_ms": 336.2,
+      "triangles": 15266
+    }
+  ],
+  "limitations": [
+    "Headless Chrome on one MacBook Neo; not a matrix across GPUs or browsers.",
+    "JS heap is not GPU/driver memory; no native memory profiler was used for the WebGL path.",
+    "The server is a debug build in this measurement; release timings would differ.",
+    "20k-triangle samples only; no claim for parts above the 1.5M budget.",
+    "The native Wry window was launched and rendered, but macOS Screen Recording denied a fresh window capture; the browser screenshots are the visual receipts."
+  ]
+}

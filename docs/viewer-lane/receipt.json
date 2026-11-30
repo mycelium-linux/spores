@@ -1,0 +1,446 @@
+{
+  "schema": "fpl.viewer.spore.execution_receipt.v2",
+  "generated": "2026-11-30",
+  "scope": {
+    "internal": true,
+    "public_route": false,
+    "customer_geometry": false,
+    "new_agents": false,
+    "paid_compute": false,
+    "new_renderer": false
+  },
+  "canonical": {
+    "transmog_task": "transmog-yjbh",
+    "spore_task_note": "spores-rakz under spores-7p92 (not locally resolvable)",
+    "worktree": "~/src/spores/.worktrees/transmog-viewer",
+    "branch": "pi/transmog-viewer",
+    "viewer_commit": "d6cf230",
+    "viewer_pr": "https://github.com/ajmwagar/spores/pull/1",
+    "server_repo": "FuturePresentLabs/transmog",
+    "server_worktree": "~/src/fpl/transmog/.worktrees/mesh-lod",
+    "server_branch": "pi/mesh-lod",
+    "server_commit": "31041f2f",
+    "server_pr": "https://github.com/FuturePresentLabs/transmog/pull/38"
+  },
+  "source": {
+    "article_demo": "web/spores/dfm @ e61f4a88; flow.json \"Part flow \u2014 Article demo\"; history 6c1204aa, 3667f209",
+    "tessellator": "transmog_occt::StepModel::tessellate_tagged (same pass as DFM)",
+    "samples": [
+      "web/samples/sample_step_1.stp",
+      "web/samples/sample_step_2.stp"
+    ],
+    "sample_hashes": {
+      "sample_step_1.stp": "37b2b6e872de018c3f62d9f6036e42f2d8913c815cc6f5f164881fb988b9fc0c",
+      "sample_step_2.stp": "4b49d006dc7b21843343f257edbebe183d7e24b2ad49845b0d9d6f7e67c2ef39"
+    }
+  },
+  "package": {
+    "path": "spores/dfm-report",
+    "lock_digest": "54f436b69aa8a6b4000def4a01e142b32488990ab2d47de8363029cc55985652",
+    "lock_files": 15,
+    "web_entry": "web/index.html",
+    "vfs_root": "transmog-viewer",
+    "anycast_name": "viewer",
+    "index_sha256": "c7c5cdd1f929f43f5fbadbcf5d5cf6aec1177351436f4e92e4c124021b317f83",
+    "files": [
+      {
+        "path": "model/data.json",
+        "sha256": "8c4869f1e69e8bcc1f16808abfad84982e0aaf262d3955000bda5e217e875b86",
+        "bytes": 65246
+      },
+      {
+        "path": "module.wasm",
+        "sha256": "5a6e622ae1d083a750f08d921689245f3ea4010af90a34aa38b8f672073b0e8d",
+        "bytes": 79177
+      },
+      {
+        "path": "spore.toml",
+        "sha256": "cbf5f36ac933f5526bb225f294ef823dd7be8bf1d09428adc06cc2536baaa426",
+        "bytes": 871
+      },
+      {
+        "path": "ui/report.lua",
+        "sha256": "cddb2f25ebd25adcc56b36dd8ddffd9f303692d277f9da76838265cfba591c49",
+        "bytes": 5904
+      },
+      {
+        "path": "web/brep-scene.json",
+        "sha256": "07dc8439df66934a1c2f3794d4d7dd0353bc54fa6d0b00da668779d99337a7cf",
+        "bytes": 159879
+      },
+      {
+        "path": "web/index.html",
+        "sha256": "c7c5cdd1f929f43f5fbadbcf5d5cf6aec1177351436f4e92e4c124021b317f83",
+        "bytes": 51821
+      },
+      {
+        "path": "web/parts.json",
+        "sha256": "02b1e94f0f6ac8733b149e5a793b0d62720b333048c723882a68dfa6cf23b212",
+        "bytes": 622
+      },
+      {
+        "path": "web/parts/liftpin.json",
+        "sha256": "8c4869f1e69e8bcc1f16808abfad84982e0aaf262d3955000bda5e217e875b86",
+        "bytes": 65246
+      },
+      {
+        "path": "web/parts/sample-step-1.json",
+        "sha256": "7c907835f69d3a92c3e9ca88fc9eb33085bb69171b78b2482e098c683f05ebc8",
+        "bytes": 82298
+      },
+      {
+        "path": "web/parts/sample-step-2.json",
+        "sha256": "bbe9e5bde0c6c7c0afb336b077ade8c87ee11d669783cbfddb7c136372ab58a4",
+        "bytes": 158768
+      },
+      {
+        "path": "web/samples/sample_step_1.stp",
+        "sha256": "37b2b6e872de018c3f62d9f6036e42f2d8913c815cc6f5f164881fb988b9fc0c",
+        "bytes": 74000
+      },
+      {
+        "path": "web/samples/sample_step_2.stp",
+        "sha256": "4b49d006dc7b21843343f257edbebe183d7e24b2ad49845b0d9d6f7e67c2ef39",
+        "bytes": 551054
+      },
+      {
+        "path": "web/scene.json",
+        "sha256": "8c4869f1e69e8bcc1f16808abfad84982e0aaf262d3955000bda5e217e875b86",
+        "bytes": 65246
+      },
+      {
+        "path": "web/vendor/three.core.js",
+        "sha256": "9edde002b066a9a05676a6127f67735b62baf399bdea529f2f7e31657da769e6",
+        "bytes": 1458113
+      },
+      {
+        "path": "web/vendor/three.module.js",
+        "sha256": "9052042d676cb0fdc1ddfefe193053f34b7ac0513a616fdac4535d49987812ea",
+        "bytes": 662772
+      }
+    ]
+  },
+  "api": {
+    "endpoint": "/api/mesh (and /api/dfm/mesh alias)",
+    "fields": [
+      "positions",
+      "indices",
+      "triangles",
+      "deflection_mm",
+      "face_of_triangle",
+      "source_sha256",
+      "source_kind",
+      "tessellator_version",
+      "unit_scale_mm"
+    ],
+    "max_triangles": "refused, not truncated",
+    "cache": "source_sha256 + deflection + tessellator_version (server)",
+    "client_cache": "source_sha256 + deflection + tessellator_version, 48 MB cap"
+  },
+  "viewer": {
+    "quality": [
+      "Base",
+      "Auto",
+      "High"
+    ],
+    "auto": {
+      "ratio": 0.00035,
+      "min_mm": 0.01,
+      "max_mm": 0.25
+    },
+    "high": {
+      "ratio": 0.00012,
+      "min_mm": 0.005,
+      "max_mm": 0.08
+    },
+    "budgets": {
+      "max_triangles": 1500000,
+      "client_cache_bytes": 50331648,
+      "request_timeout_ms": 15000
+    },
+    "normals": "per exact B-rep face; edge overlay at 60\u00b0; no angle-cluster streaks",
+    "annotations": "rebuilt from face_of_triangle/assign on every LOD; mesh inputs base-resolution only",
+    "files_launch": "?file=<scoped VFS path>&version=<n>&desktop=<id>; same-origin /api/vfs/read; no arbitrary URL"
+  },
+  "tests": [
+    {
+      "command": "cargo test -p transmog-pipeline display::tests",
+      "result": "2 passed"
+    },
+    {
+      "command": "cargo check -p transmog-cli",
+      "result": "ok"
+    },
+    {
+      "command": "cd tools/converter-api && cargo check",
+      "result": "ok"
+    },
+    {
+      "command": "./docs/viewer-lane/verify.sh",
+      "result": "viewer evidence ok: tagged B-rep tags + budget refusal + exact face highlight + labels-only + Files VFS open"
+    },
+    {
+      "command": "loam plugin pack spores/dfm-report",
+      "result": "lock digest 673fa8e913725e0f35fe2b9a369420329c256e9528e4026032bb82fc3a37fae9"
+    }
+  ],
+  "metrics": {
+    "schema": "fpl.viewer.metrics.v1",
+    "captured_at": "2026-11-30T07:07Z",
+    "hardware": {
+      "host": "Averys-MacBook-Neo.local",
+      "name": "Avery\u2019s MacBook Neo",
+      "model": "Mac17,5",
+      "chip": "Apple A18 Pro",
+      "memory_gb": 8,
+      "os": "macOS 26"
+    },
+    "browser": {
+      "binary": "Google Chrome for Testing 158.0.8127.18",
+      "mode": "headless=new, hardware GPU (no SwiftShader flags)",
+      "viewport": "1600x1000 (stage 1240x1000 after 360px side panel)",
+      "renderer": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "method": {
+      "first_frame": "performance.now() from module boot to first renderer.render()",
+      "refine": "fetch /api/mesh + weld + normals + buffers + first render of new LOD; local loopback; debug server build",
+      "fps": "120 requestAnimationFrame samples after settle; avg/p50/p95 are frame intervals; 60.3 is the display cadence, not a synthetic cap",
+      "memory": "performance.memory.usedJSHeapSize only; GPU/driver memory is not exposed",
+      "same_camera": "same fixed yaw 0.62, pitch 0.34, fit distance; Base/Auto/High differ only in LOD"
+    },
+    "runs": [
+      {
+        "id": "sample-step-1-base",
+        "scene": "sample-step-1",
+        "source": "web/samples/sample_step_1.stp",
+        "quality": "Base",
+        "coarse_triangles": 1292,
+        "fine_triangles": null,
+        "deflection_mm": null,
+        "first_frame_ms": 202,
+        "refine_ms": null,
+        "frame_avg_ms": null,
+        "fps": null,
+        "js_heap_mb": null,
+        "edge_segments": 506
+      },
+      {
+        "id": "sample-step-1-auto",
+        "scene": "sample-step-1",
+        "source": "web/samples/sample_step_1.stp",
+        "quality": "Auto",
+        "coarse_triangles": 1292,
+        "fine_triangles": 4632,
+        "deflection_mm": 0.01294342385385944,
+        "first_frame_ms": 143,
+        "refine_ms": 39,
+        "frame_avg_ms": 16.81,
+        "p50_ms": 16.6,
+        "p95_ms": 18.5,
+        "fps": 59.5,
+        "js_heap_mb": 10.7,
+        "edge_segments": 971
+      },
+      {
+        "id": "sample-step-1-high",
+        "scene": "sample-step-1",
+        "source": "web/samples/sample_step_1.stp",
+        "quality": "High",
+        "coarse_triangles": 1292,
+        "fine_triangles": 15726,
+        "deflection_mm": 0.005,
+        "first_frame_ms": 191,
+        "refine_ms": 93,
+        "frame_avg_ms": 17.09,
+        "p50_ms": 16.7,
+        "p95_ms": 18.5,
+        "fps": 58.5,
+        "js_heap_mb": 10.1,
+        "edge_segments": 1557
+      },
+      {
+        "id": "sample-step-2-auto",
+        "scene": "sample-step-2",
+        "source": "web/samples/sample_step_2.stp",
+        "quality": "Auto",
+        "coarse_triangles": 2170,
+        "fine_triangles": 3888,
+        "deflection_mm": 0.05020751653800377,
+        "first_frame_ms": 168,
+        "refine_ms": 49,
+        "frame_avg_ms": 16.67,
+        "p50_ms": 16.7,
+        "p95_ms": 18.5,
+        "fps": 60.0,
+        "js_heap_mb": 8.0,
+        "edge_segments": 1485
+      },
+      {
+        "id": "liftpin-mesh",
+        "scene": "liftpin",
+        "source": "web/parts/liftpin.json (OBJ-derived mesh)",
+        "quality": "Base",
+        "coarse_triangles": 2396,
+        "fine_triangles": null,
+        "deflection_mm": null,
+        "first_frame_ms": 128,
+        "refine_ms": null,
+        "frame_avg_ms": null,
+        "fps": null,
+        "js_heap_mb": null,
+        "edge_segments": 372
+      },
+      {
+        "id": "files-open",
+        "scene": "Files VFS personal/transmog-viewer/liftpin.json",
+        "source": "files.myc VFS v1",
+        "quality": "Base",
+        "coarse_triangles": 2396,
+        "fine_triangles": null,
+        "deflection_mm": null,
+        "first_frame_ms": 212,
+        "refine_ms": null,
+        "frame_avg_ms": 16.67,
+        "p50_ms": 16.7,
+        "p95_ms": 18.1,
+        "fps": 60.0,
+        "js_heap_mb": 6.3,
+        "edge_segments": 372
+      }
+    ],
+    "server_warm_requests": [
+      {
+        "part": "sample-step-1",
+        "deflection_mm": 0.2,
+        "bytes": 82088,
+        "wall_ms": null,
+        "note": "initial curl after server start; response 1292 tris"
+      },
+      {
+        "part": "sample-step-1",
+        "deflection_mm": 0.05,
+        "bytes": 112007,
+        "wall_ms": 57.9,
+        "triangles": 1882
+      },
+      {
+        "part": "sample-step-1",
+        "deflection_mm": 0.01,
+        "bytes": 316780,
+        "wall_ms": 114.2,
+        "triangles": 5832
+      },
+      {
+        "part": "sample-step-1",
+        "deflection_mm": 0.005,
+        "bytes": 774425,
+        "wall_ms": 239.3,
+        "triangles": 15726
+      },
+      {
+        "part": "sample-step-2",
+        "deflection_mm": 0.05,
+        "bytes": 268388,
+        "wall_ms": 173.1,
+        "triangles": 3902
+      },
+      {
+        "part": "sample-step-2",
+        "deflection_mm": 0.01,
+        "bytes": 620046,
+        "wall_ms": 255.8,
+        "triangles": 9890
+      },
+      {
+        "part": "sample-step-2",
+        "deflection_mm": 0.005,
+        "bytes": 936275,
+        "wall_ms": 336.2,
+        "triangles": 15266
+      }
+    ],
+    "limitations": [
+      "Headless Chrome on one MacBook Neo; not a matrix across GPUs or browsers.",
+      "JS heap is not GPU/driver memory; no native memory profiler was used for the WebGL path.",
+      "The server is a debug build in this measurement; release timings would differ.",
+      "20k-triangle samples only; no claim for parts above the 1.5M budget.",
+      "The native Wry window was launched and rendered, but macOS Screen Recording denied a fresh window capture; the browser screenshots are the visual receipts."
+    ]
+  },
+  "evidence": [
+    {
+      "path": "docs/viewer-lane/evidence/brep-labels-only.png",
+      "sha256": "7b13f3762590aade38146cde639615c8763257061a6720107d5ba9d4cf476c3e",
+      "bytes": 242719
+    },
+    {
+      "path": "docs/viewer-lane/evidence/files-open-liftpin.png",
+      "sha256": "defbe2643f5abd63abb994d93687b96631232d400c636c6f3fdffccf59a328f8",
+      "bytes": 166242
+    },
+    {
+      "path": "docs/viewer-lane/evidence/liftpin-mesh-highlight.png",
+      "sha256": "1cfaf2ccefe3807ca8842894292c94f0de182703257c05c2210a57acea6f04ec",
+      "bytes": 165113
+    },
+    {
+      "path": "docs/viewer-lane/evidence/sample-step-1-auto.png",
+      "sha256": "7228510fa2da30bd3573dd2206324cce195ebaa0e4bacba250d2d5723a59d548",
+      "bytes": 184469
+    },
+    {
+      "path": "docs/viewer-lane/evidence/sample-step-1-base.png",
+      "sha256": "9b08242b55d791247ac26209ae27b9cb33602752ef57f3e926b4c7e220fdd70f",
+      "bytes": 183651
+    },
+    {
+      "path": "docs/viewer-lane/evidence/sample-step-1-face3-highlight.png",
+      "sha256": "da75a1d2a6da546e3597fdaa689eed0c78a74e8090c819181e09f2ba57405d29",
+      "bytes": 205164
+    },
+    {
+      "path": "docs/viewer-lane/evidence/sample-step-1-high.png",
+      "sha256": "dcff39003a80292e169bcefd30d086aa97fbbf3c688410b3e2b2b7c8eaac7181",
+      "bytes": 184961
+    },
+    {
+      "path": "docs/viewer-lane/evidence/sample-step-2-auto.png",
+      "sha256": "85afc3cde9f479e524cfc05b7323170dfb847ca8a78878e332f356cf38d7a523",
+      "bytes": 158210
+    }
+  ],
+  "pre_existing": {
+    "browser_mesh": "docs/viewer-lane/browser-mesh.png",
+    "browser_brep": "docs/viewer-lane/browser-brep.png",
+    "native_wry": "docs/viewer-lane/native-wry.png",
+    "note": "earlier lane evidence; new screenshots are under evidence/"
+  },
+  "route": {
+    "viewer_myc_installed": false,
+    "frontdoor_routes": 13,
+    "viewer_route_present": false,
+    "reason": "no authorized/qualified viewer.myc route or lease; local server uses --no-publish-leases",
+    "public_viewer_fpl_dev": false
+  },
+  "handoff": {
+    "office_loamd_pid_at_audit": 41422,
+    "office_web_listen": "127.0.0.1:48906",
+    "office_worktree": "~/.mycelium-lanes/canary/office-spores (dirty, untouched)",
+    "dispatches": [
+      "173ebac3",
+      "df67754a"
+    ],
+    "dispatch_records": "not present in locally readable records",
+    "local_viewer": "http://127.0.0.1:48913/spore/?part=sample-step-1&quality=auto",
+    "local_files_viewer": "http://127.0.0.1:48912/?file=liftpin.json&version=1&desktop=personal",
+    "duplicate_agent_created": false
+  },
+  "limitations": [
+    "native Wry launched/rendered but macOS Screen Recording denied a fresh window capture",
+    "angular deflection fixed by OCCT tagged path; chordal only",
+    "debug server timings",
+    "no public route/hosting",
+    "JS heap is not GPU memory",
+    "old article demo does not consume tags; Spore viewer does"
+  ]
+}
