@@ -57,6 +57,7 @@ surfaces = ["web"]
 "soil:vfs-mut" = "save speaker names and edits"
 "soil:index" = "search the Scribe capture index"
 "wasi:http" = "answer the Scribe UI host"
+"wasi:cli" = "Rust std runtime stdio primitives"
 "wasi:io" = "the response body stream"
 "wasi:clocks" = "HTTP type timestamps"
 

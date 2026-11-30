@@ -46,10 +46,7 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
         let method = request.method();
         let target = request.path_with_query().unwrap_or_else(|| "/".to_string());
-        let (path, query) = target
-            .split_once('?')
-            .map(|(path, query)| (path, query))
-            .unwrap_or((target.as_str(), ""));
+        let (path, query) = target.split_once('?').unwrap_or((target.as_str(), ""));
 
         let (headers, status, body) = match (method, path) {
             (Method::Get, "/") | (Method::Get, "/index.html") => {
@@ -86,15 +83,19 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
             (Method::Get, "/api/search") => {
                 let from = query_value(query, "from").filter(|value| !value.is_empty());
                 let to = query_value(query, "to").filter(|value| !value.is_empty());
+                let semantic = query_value(query, "mode").as_deref() == Some("semantic")
+                    || query_value(query, "semantic").as_deref() == Some("1");
                 match query_value(query, "q").filter(|value| !value.trim().is_empty()) {
-                    Some(text) => match search_captures(&text, from.as_deref(), to.as_deref()) {
-                        Ok(value) => respond(
-                            200,
-                            "application/json; charset=utf-8",
-                            &serde_json::to_vec(&value).unwrap_or_default(),
-                        ),
-                        Err(error) => api_error(500, &error),
-                    },
+                    Some(text) => {
+                        match search_captures(&text, from.as_deref(), to.as_deref(), semantic) {
+                            Ok(value) => respond(
+                                200,
+                                "application/json; charset=utf-8",
+                                &serde_json::to_vec(&value).unwrap_or_default(),
+                            ),
+                            Err(error) => api_error(500, &error),
+                        }
+                    }
                     None => api_error(400, "missing q"),
                 }
             }
@@ -423,7 +424,7 @@ fn set_speaker(query: &str) -> Result<Value, String> {
         let end = query_value(query, "end")
             .and_then(|value| value.parse::<f64>().ok())
             .ok_or("line scope needs end")?;
-        if !(end > start) || !start.is_finite() || !end.is_finite() {
+        if !start.is_finite() || !end.is_finite() || end <= start {
             return Err("invalid line window".into());
         }
         let overrides_path = format!("{path}/speaker_overrides.json");
@@ -913,42 +914,202 @@ fn capture_root(path: &str) -> Option<String> {
     }
 }
 
-fn search_captures(text: &str, from: Option<&str>, to: Option<&str>) -> Result<Value, String> {
-    let query = index::Query {
+fn search_captures(
+    text: &str,
+    from: Option<&str>,
+    to: Option<&str>,
+    semantic: bool,
+) -> Result<Value, String> {
+    let query = |mode| index::Query {
         text: text.to_string(),
-        mode: Some(index::Mode::FullText),
+        mode: Some(mode),
         parent: None,
         media_type_prefix: None,
         offset: 0,
         limit: 256,
     };
-    let page = index::search(&query)
-        .or_else(|_| {
-            index::search(&index::Query {
-                mode: Some(index::Mode::Substring),
-                ..query.clone()
-            })
-        })
-        .map_err(|error| format!("index search: {error:?}"))?;
-    let mut roots = std::collections::BTreeSet::new();
+    let mut semantic_error: Option<String> = None;
+    let mut mode_used = if semantic { "semantic" } else { "full-text" };
+    let page = if semantic {
+        match index::search(&query(index::Mode::Semantic)) {
+            Ok(page) => page,
+            Err(error) => {
+                // A host without an embedding provider must say so rather than
+                // pretending the result is semantic. Full-text remains usable.
+                semantic_error = Some(format!("{error:?}"));
+                mode_used = "full-text (semantic unavailable)";
+                index::search(&query(index::Mode::FullText))
+                    .or_else(|_| index::search(&query(index::Mode::Substring)))
+                    .map_err(|error| format!("index search: {error:?}"))?
+            }
+        }
+    } else {
+        index::search(&query(index::Mode::FullText))
+            .or_else(|_| index::search(&query(index::Mode::Substring)))
+            .map_err(|error| format!("index search: {error:?}"))?
+    };
+    let generation = page.generation;
+    let mut roots: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    let mut transcript_content_ids: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
     for hit in page.hits {
         if let Some(root) = capture_root(&hit.path) {
             let date = root.split('/').nth(2).unwrap_or("");
             if date_in_range(date, from, to) {
-                roots.insert(root);
+                if let Some(content_id) = vfs::stat(&format!("{root}/transcript.json"))
+                    .ok()
+                    .map(|entry| entry.content_id)
+                {
+                    transcript_content_ids.insert(root.clone(), content_id);
+                }
+                roots.entry(root).or_default().extend(hit.snippet);
             }
         }
     }
     let mut cards = Vec::new();
-    for root in roots {
-        if let Ok(card) = capture_card(&root) {
+    for (root, snippets) in roots {
+        if let Ok(mut card) = capture_card(&root) {
             if card.get("merged_into").and_then(Value::as_str).is_none() {
+                let matches = transcript_matches(&root, text, &snippets);
+                if let Some(fields) = card.as_object_mut() {
+                    fields.insert("matches".into(), Value::Array(matches));
+                    fields.insert(
+                        "transcript_content_id".into(),
+                        transcript_content_ids
+                            .get(&root)
+                            .cloned()
+                            .map(Value::String)
+                            .unwrap_or(Value::Null),
+                    );
+                    fields.insert(
+                        "provenance".into(),
+                        json!({
+                            "bundle": root,
+                            "transcript": {
+                                "path": format!("{root}/transcript.json"),
+                                "content_id": transcript_content_ids.get(&root),
+                            },
+                            "index": {"generation": generation, "mode": mode_used},
+                            "acl": {"scope": "desktop", "per_user": false},
+                        }),
+                    );
+                }
                 cards.push(card);
             }
         }
     }
     sort_cards(&mut cards);
-    Ok(json!({"captures": cards, "total": cards.len(), "next": null}))
+    Ok(json!({
+        "captures": cards,
+        "total": cards.len(),
+        "next": null,
+        "index": {
+            "generation": generation,
+            "mode": mode_used,
+            "semantic_error": semantic_error,
+        },
+        "acl": {"scope": "desktop", "per_user": false},
+    }))
+}
+
+fn bounded_quote(text: &str) -> String {
+    let mut chars = text.chars();
+    let quote: String = chars.by_ref().take(240).collect();
+    if chars.next().is_some() {
+        format!("{quote}…")
+    } else {
+        quote
+    }
+}
+
+fn transcript_speaker(value: Option<&Value>) -> String {
+    match value {
+        Some(Value::Bool(true)) => "You".into(),
+        Some(Value::String(label)) => label.clone(),
+        Some(Value::Number(number)) => number
+            .as_i64()
+            .map(|number| format!("SPEAKER_{number:02}"))
+            .unwrap_or_else(|| "SPEAKER".into()),
+        _ => "Speaker".into(),
+    }
+}
+
+/// Locate the best bounded transcript evidence for a hit. The index returns
+/// snippets, but a transcript object has speaker/time structure; the UI needs
+/// that structure to open the exact turn.
+fn transcript_matches(root: &str, query: &str, snippets: &[String]) -> Vec<Value> {
+    let transcript = read_json(&format!("{root}/transcript.json")).unwrap_or(Value::Null);
+    let needle = query.to_lowercase();
+    let mut matches = Vec::new();
+    if let Some(segments) = transcript.get("segments").and_then(Value::as_array) {
+        for segment in segments {
+            let Some(text) = segment.get("text").and_then(Value::as_str) else {
+                continue;
+            };
+            if !text.to_lowercase().contains(&needle) {
+                continue;
+            }
+            let start = segment.get("start").and_then(Value::as_f64).unwrap_or(0.0);
+            let end = segment.get("end").and_then(Value::as_f64).unwrap_or(start);
+            matches.push(json!({
+                "kind": "segment",
+                "quote": bounded_quote(text.trim()),
+                "speaker": transcript_speaker(segment.get("speaker")),
+                "start_ms": (start * 1000.0).max(0.0) as u64,
+                "end_ms": (end * 1000.0).max(0.0) as u64,
+                "locator": format!("{start:.1}-{end:.1}s"),
+            }));
+            if matches.len() >= 3 {
+                break;
+            }
+        }
+    }
+    if matches.is_empty() {
+        if let Some(words) = transcript.get("words").and_then(Value::as_array) {
+            if let Some(index) = words.iter().position(|word| {
+                word.get("word")
+                    .and_then(Value::as_str)
+                    .is_some_and(|word| word.to_lowercase().contains(&needle))
+            }) {
+                let first = index.saturating_sub(8);
+                let last = (index + 9).min(words.len());
+                let text = words[first..last]
+                    .iter()
+                    .filter_map(|word| word.get("word").and_then(Value::as_str))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let word = &words[index];
+                let start = word.get("start").and_then(Value::as_f64).unwrap_or(0.0);
+                let end = word.get("end").and_then(Value::as_f64).unwrap_or(start);
+                matches.push(json!({
+                    "kind": "word",
+                    "quote": bounded_quote(&text),
+                    "speaker": transcript_speaker(word.get("speaker")),
+                    "start_ms": (start * 1000.0).max(0.0) as u64,
+                    "end_ms": (end * 1000.0).max(0.0) as u64,
+                    "locator": format!("{start:.1}-{end:.1}s"),
+                }));
+            }
+        }
+    }
+    if matches.is_empty() {
+        for snippet in snippets
+            .iter()
+            .take(3)
+            .filter(|snippet| !snippet.trim().is_empty())
+        {
+            matches.push(json!({
+                "kind": "index-snippet",
+                "quote": bounded_quote(snippet.trim()),
+                "speaker": Value::Null,
+                "start_ms": Value::Null,
+                "end_ms": Value::Null,
+                "locator": Value::Null,
+            }));
+        }
+    }
+    matches
 }
 
 fn speaker_count(transcript: &Value) -> usize {
@@ -1109,4 +1270,23 @@ fn title(summary: &str) -> Option<String> {
             first.chars().take(40).collect()
         })
         .filter(|line: &String| !line.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bounded_quote_is_bounded_on_a_char_boundary() {
+        let quote = bounded_quote(&"é".repeat(400));
+        assert!(quote.ends_with('…'));
+        assert_eq!(quote.chars().count(), 241);
+    }
+
+    #[test]
+    fn transcript_speaker_is_stable_for_numbers_and_you() {
+        assert_eq!(transcript_speaker(Some(&json!(true))), "You");
+        assert_eq!(transcript_speaker(Some(&json!(2))), "SPEAKER_02");
+        assert_eq!(transcript_speaker(Some(&json!("Alex"))), "Alex");
+    }
 }

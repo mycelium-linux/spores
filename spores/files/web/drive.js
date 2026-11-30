@@ -700,6 +700,71 @@
     link.remove();
   }
 
+  function transcriptCaptureId(path) {
+    const parts = String(path || '').split('/');
+    return parts.length >= 5 && parts[0] === 'captures' ? parts[3] : '';
+  }
+
+  function transcriptSpeaker(value) {
+    if (value === true) return 'You';
+    if (typeof value === 'number') return `Speaker ${value}`;
+    if (typeof value === 'string' && value.trim()) return value;
+    return 'Speaker';
+  }
+
+  function renderTranscriptPreview(value) {
+    const board = document.createElement('div');
+    board.className = 'transcript-preview';
+    const segments = Array.isArray(value.segments) ? value.segments : [];
+    const words = Array.isArray(value.words) ? value.words : [];
+    const turns = [];
+    if (segments.length) {
+      for (const segment of segments) {
+        const text = String(segment.text || '').trim();
+        if (text) turns.push({ speaker: transcriptSpeaker(segment.speaker), start: Number(segment.start || 0), end: Number(segment.end || segment.start || 0), text });
+        if (turns.length >= 250) break;
+      }
+    } else if (words.length) {
+      let current = null;
+      for (const word of words) {
+        const token = String(word.word || '');
+        if (!token) continue;
+        const speaker = transcriptSpeaker(word.speaker);
+        const start = Number(word.start || 0);
+        const end = Number(word.end || start);
+        if (!current || current.speaker !== speaker || start - current.end > 1.8) {
+          if (current) turns.push(current);
+          current = { speaker, start, end, text: token };
+        } else {
+          current.text += /^[,.;:!?%\)\]]/.test(token) ? token : ` ${token}`;
+          current.end = Math.max(current.end, end);
+        }
+        if (turns.length >= 250) break;
+      }
+      if (current && turns.length < 250) turns.push(current);
+    }
+    if (!turns.length) {
+      const note = document.createElement('p');
+      note.className = 'preview-note';
+      note.textContent = 'This transcript has no speaker or timestamp turns.';
+      board.append(note);
+      return board;
+    }
+    for (const turn of turns) {
+      const row = document.createElement('div');
+      row.className = 'tp-turn';
+      const head = document.createElement('div');
+      head.className = 'tp-speaker';
+      head.textContent = `${turn.speaker} · ${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s`;
+      const body = document.createElement('div');
+      body.className = 'tp-text';
+      body.textContent = turn.text;
+      row.append(head, body);
+      board.append(row);
+    }
+    return board;
+  }
+
   async function preview(entry) {
     els.previewTitle.textContent = entry.name;
     els.previewNote.textContent = `${entry.media_type || 'File'} · ${formatSize(entry.size)}`;
@@ -718,7 +783,29 @@
       els.previewBody.append(pre);
       try {
         const result = await request('read', { path: entry.relative });
-        pre.textContent = result.text ?? '';
+        const text = result.text ?? '';
+        if (entry.name === 'transcript.json' || entry.relative.endsWith('/transcript.json')) {
+          try {
+            const transcript = JSON.parse(text);
+            if (Array.isArray(transcript.segments) || Array.isArray(transcript.words)) {
+              pre.remove();
+              const board = renderTranscriptPreview(transcript);
+              els.previewBody.append(board);
+              const captureId = transcriptCaptureId(entry.relative);
+              if (captureId) {
+                const link = document.createElement('a');
+                link.className = 'button transcript-open';
+                link.href = `https://scribe.myc/c/${encodeURIComponent(captureId)}`;
+                link.target = '_blank';
+                link.rel = 'noreferrer';
+                link.textContent = 'Open in Scribe';
+                els.previewNote.append(' · ', link);
+              }
+              return;
+            }
+          } catch (_) {}
+        }
+        pre.textContent = text;
       } catch (error) {
         pre.textContent = `Preview failed: ${error.message}`;
       }

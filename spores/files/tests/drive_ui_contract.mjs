@@ -44,6 +44,8 @@ require(!css.includes('.row-check { width: 16px; height: 16px; margin: 0 .35rem'
 require(html.includes('class="head-check"') && html.includes('class="head-size"') && html.includes('class="head-date"'), 'header must expose the checkbox, size and modified columns');
 require(js.includes("event.target.closest('.row-check')"), 'row keyboard handling must not swallow checkbox Space');
 require(js.includes("method: 'POST'") && js.includes("xhr.open('PUT'"), 'missing real mutation methods');
+require(js.includes('renderTranscriptPreview') && js.includes('Open in Scribe'), 'missing Scribe transcript rich preview and open link');
+require(js.includes('transcriptSpeaker') && js.includes('tp-turn'), 'missing transcript speaker/timestamp rendering');
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
