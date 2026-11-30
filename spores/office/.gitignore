@@ -1,0 +1,6 @@
+docs/web/*
+!docs/web/.gitkeep
+sheets/web/*
+!sheets/web/.gitkeep
+sheets/host/node_modules/
+sheets/host/dist/

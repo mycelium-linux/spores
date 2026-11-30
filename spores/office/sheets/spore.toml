@@ -1,0 +1,42 @@
+schema = 1
+[spore]
+id = "dev.fpl.ironcalc-vfs"
+name = "sheets"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Actual IronCalc workbook UI over the fungOS VFS"
+homepage = "https://github.com/ironcalc/IronCalc"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[launch]
+default = "web"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "web"
+kind = "web"
+entry = "web/index.html"
+
+[web]
+vfs_root = "office/sheets"
+
+[anycast]
+name = "sheets"
+kind = "sheets"
+alpns = ["soil/http/1"]
+ttl_secs = 240
+
+[grants]
+"soil:vfs" = "open XLSX workbooks from the host-approved sheets root"
+"soil:vfs-mut" = "save XLSX workbooks with version-checked VFS writes"
+
+[denied]
+"soil:http" = ["the host shell has no network grant"]
+"wasi:filesystem" = ["the host owns the VFS root and paths"]
+
+[presentation]
+badge = "S"
+color = "#b95f2d"

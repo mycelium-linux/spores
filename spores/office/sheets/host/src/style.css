@@ -1,0 +1,8 @@
+.host-shell { display: flex; flex-direction: column; height: 100vh; background: #f6f3ec; color: #171512; }
+.host-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #d8d0c2; background: #fffdf8; font: 13px/1.3 ui-sans-serif, system-ui, sans-serif; }
+.host-brand { font-weight: 700; letter-spacing: .02em; }
+.host-bar select { flex: 1; min-width: 0; max-width: 420px; padding: 5px 7px; border: 1px solid #c9c0b0; background: #fff; }
+.host-status { flex: 1; overflow: hidden; color: #6b6256; text-overflow: ellipsis; white-space: nowrap; }
+.host-bar button { padding: 5px 12px; border: 1px solid #171512; background: #171512; color: #fff; cursor: pointer; }
+.host-workbook { flex: 1; min-height: 0; }
+.host-loading { display: grid; min-height: 100vh; place-items: center; background: #f6f3ec; color: #6b6256; font: 14px ui-sans-serif, system-ui, sans-serif; }
