@@ -91,6 +91,29 @@ The browser surface now has a real editing floor instead of a six-row preview:
 - **Persistence**: both modes use the existing document/workbook VFS writes and
   content-id fencing. There is no second store.
 
+## Design references and licenses
+
+The Docs shell was redesigned against established application templates rather
+than a bespoke dashboard:
+
+- **Tiptap Simple Editor / Default demo** (MIT, `ueberdosis/tiptap`) for the
+  content-first editor surface and compact menu-bar hierarchy. The framework is
+  not wired into this increment; adopting it needs a ProseMirror schema and a
+  JS build step, tracked separately.
+- **Loam / Spore notes and contacts surfaces** (existing local design
+  conventions) for warm-paper tokens, system UI type, sidebar density and
+  focus/hover behaviour.
+- **Primer React** (MIT) and **Adobe Spectrum CSS** (Apache-2.0) were evaluated
+  for application chrome but rejected for this host: React/runtime weight and a
+  build-system mismatch with the current static `docs-serve`.
+- **BlockNote** (MPL-2.0) is a notebook-mode candidate only, not the default
+  editor, because it adds React/ProseMirror and a second content schema.
+- **Univer** (Apache-2.0) is a visual/grid reference for Sheets only; IronCalc
+  remains the evaluator and fungOS VFS remains the store.
+
+The redesign keeps the existing block model and VFS/MCP write path. It does not
+claim full WYSIWYG; the current Write mode remains block-based.
+
 ## Honest limits
 
 - Single-editor only. `fungos-vfs` has character/block CRDT code but no

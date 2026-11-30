@@ -3,69 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Docs · FPL</title>
   <link rel="stylesheet" href="/style.css">
+  <script>
+    try {
+      const saved = localStorage.getItem("mycelium.docs.theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch (_) {}
+  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="mark">◫</span>
-      <span>Docs</span>
-      <span class="slash">/</span>
-      <span id="doc-title-label" class="muted">Workspace</span>
+  <header class="appbar">
+    <div class="appbar-left">
+      <span class="app-mark" aria-hidden="true">D</span>
+      <span class="app-name">Docs</span>
+      <span class="app-divider" aria-hidden="true"></span>
+      <span id="doc-title-label" class="app-doc-title">Workspace</span>
     </div>
-    <div class="actions">
-      <div class="mode-toggle" role="group" aria-label="Editor mode">
-        <button id="mode-write" class="quiet" type="button" aria-pressed="true">Write</button>
-        <button id="mode-markdown" class="quiet" type="button" aria-pressed="false">Markdown</button>
+    <div class="appbar-actions">
+      <div class="segmented" role="group" aria-label="Editor mode">
+        <button id="mode-write" type="button" aria-pressed="true">Write</button>
+        <button id="mode-markdown" type="button" aria-pressed="false">Markdown</button>
       </div>
       <span id="status" class="status" role="status" aria-live="polite">Ready</span>
-      <button id="reload" class="quiet" type="button">Reload</button>
-      <button id="save" class="primary" type="button">Save</button>
+      <button id="reload" class="icon-button" type="button" title="Reload document" aria-label="Reload document">↻</button>
+      <button id="save" class="button-primary" type="button">Save</button>
+      <button id="theme-toggle" class="icon-button" type="button" title="Toggle light or dark" aria-label="Toggle light or dark">◐</button>
     </div>
   </header>
 
-  <main class="shell">
-    <aside class="rail">
-      <div class="rail-head">
-        <span class="eyebrow">Documents</span>
-        <button id="new-doc" class="icon" type="button" title="New document">＋</button>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Documents">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Documents</span>
+        <button id="new-doc" class="icon-button" type="button" title="New document" aria-label="New document">+</button>
       </div>
-      <button id="new-sample" class="sample" type="button">
-        <strong>New revenue tracker</strong>
-        <span>Engineering program sample</span>
-      </button>
-      <div id="doc-list" class="doc-list"></div>
-      <div class="rail-foot">
-        <span>VFS-backed</span>
-        <span id="desktop-label">Desktop</span>
+      <button id="new-sample" class="sidebar-action" type="button">New revenue tracker</button>
+      <nav id="doc-list" class="doc-list" aria-label="Document list"></nav>
+      <div class="sidebar-foot">
+        <span>Local workspace</span>
+        <span id="desktop-label">personal</span>
       </div>
     </aside>
 
-    <section class="paper" aria-label="Document editor">
-      <div id="empty" class="empty">
-        <p class="eyebrow">A document is a VFS object</p>
-        <h1>Write a page.<br>Embed a live sheet.</h1>
-        <p>Create a document, type prose, then put formulas in the sheet block. The workbook keeps a stable VFS reference; values recalculate with IronCalc.</p>
-        <button id="empty-sample" class="primary" type="button">Open the revenue tracker</button>
+    <section class="canvas" aria-label="Document editor">
+      <div id="empty" class="empty-state">
+        <h1>No document open</h1>
+        <p>Open a document from the sidebar, or start with the revenue tracker sample.</p>
+        <button id="empty-sample" class="button-primary" type="button">Open sample</button>
       </div>
 
-      <article id="doc" class="doc" hidden>
-        <div class="paper-head">
-          <div class="doc-meta">
-            <span class="eyebrow">Document</span>
-            <span id="doc-id" class="mono"></span>
-          </div>
+      <article id="doc" class="document" hidden>
+        <div class="doc-toolbar">
           <div class="block-tools">
-            <button data-add="heading" class="quiet" type="button">＋ Heading</button>
-            <button data-add="paragraph" class="quiet" type="button">＋ Paragraph</button>
-            <button id="add-sheet" class="quiet" type="button">＋ Sheet</button>
+            <button data-add="heading" class="tool-button" type="button">Heading</button>
+            <button data-add="paragraph" class="tool-button" type="button">Text</button>
+            <button id="add-sheet" class="tool-button" type="button">Sheet</button>
           </div>
+          <span id="doc-id" class="doc-id"></span>
         </div>
-        <div id="doc-title" class="doc-title" contenteditable="true" spellcheck="false"></div>
+        <div id="doc-title" class="document-title" contenteditable="true" spellcheck="false" role="textbox" aria-label="Document title"></div>
         <textarea id="markdown-editor" class="markdown-editor" spellcheck="false" hidden aria-label="Markdown source"></textarea>
-        <div id="blocks" class="blocks"></div>
-        <p class="save-note">Single-editor slice: saves carry the VFS content id they were based on. A stale tab gets a conflict instead of silently replacing newer work.</p>
+        <div id="blocks" class="document-body"></div>
+        <p class="document-note">Single-editor document. Saves carry the VFS content id they were based on; a stale tab gets a conflict instead of silently replacing newer work.</p>
       </article>
     </section>
   </main>
