@@ -49,6 +49,29 @@ All calls are relative to the current origin and carry `desktop`:
 host adapter. Explicit empty folders are included; directories sort first. The
 page does not build a second index.
 
+## Model files
+
+The browser recognizes `step`, `stp`, `iges`, `igs`, `brep`, `stl`, `obj`,
+`glb`, `gltf`, `3mf`, `ply`, `sc` and `solidcraft`. A model file gets a CAD
+icon, a double-click/Enter/context-menu `Open in Model Viewer` action, and a
+preview card. A cached thumbnail is shown only when the VFS contains the
+sidecar `<file>.thumb.png` (or `<file>.thumbnail.png`); otherwise the card says
+no cached thumbnail exists. It never paints placeholder geometry.
+
+The viewer launch contract is:
+
+```text
+https://viewer.myc/?object=<content-id>&version=<version>&desktop=<desktop>
+                   or ?path=<desktop-relative-path>...
+```
+
+The viewer must resolve only the scoped VFS object, enforce the same Desktop
+and identity/ACL, and never accept a host path, arbitrary URL, or client
+credential from Files. `viewer.myc` is a native service discovery/lease
+requirement; Files does not create a route or proxy. If the service is not
+installed, the action opens the service URL and the user sees the real
+unavailable result; no fake geometry is rendered.
+
 ## Real actions and deliberate gaps
 
 Implemented: browse, breadcrumb, search within the open folder, sort, list/grid,
