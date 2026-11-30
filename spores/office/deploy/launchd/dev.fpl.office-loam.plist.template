@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>dev.fpl.office-loam</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@CANARY@/bin/loamd</string>
+    <string>serve</string>
+    <string>--root</string><string>@CANARY@/office-spores</string>
+    <string>--socket</string><string>@CANARY@/loam-office/loamd.sock</string>
+    <string>--web-listen</string><string>127.0.0.1:48906</string>
+    <string>--log-dir</string><string>@CANARY@/loam-office/logs</string>
+    <string>--no-publish-leases</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>@CANARY@/loam-office/loamd.log</string>
+  <key>StandardErrorPath</key><string>@CANARY@/loam-office/loamd.log</string>
+</dict>
+</plist>

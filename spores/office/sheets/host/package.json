@@ -1,0 +1,22 @@
+{
+  "name": "fpl-office-sheets-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ironcalc/workbook": "0.9.1",
+    "@ironcalc/wasm-xlsx": "0.9.1",
+    "i18next": "26.4.2",
+    "lucide-react": "1.49.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-i18next": "17.0.15"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.0.1",
+    "vite": "8.3.1"
+  }
+}

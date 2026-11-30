@@ -1,0 +1,30 @@
+# EXAMPLE ONLY — do not apply. docs.fpl.dev is currently allocated to the
+# public Wiki static tier (projects/wiki/docs). This fragment is a review input
+# for the existing Palisade/SSO owner, not a route change.
+#
+# The upstream must be a reachable public-edge address for the Neo office
+# host, not 127.0.0.1 on a different machine. Use the existing frontdoor/mesh
+# path chosen by the SSO/frontdoor owner.
+[[server.docs-prod]]
+domain = "docs.fpl.dev"
+[[server.docs-prod.location]]
+path = "/"
+addr = "@NEO_OFFICE_UPSTREAM@"
+use_tls = false
+strip_path = false
+[server.docs-prod.location.auth]
+type = "vouch"
+vouch_url = "http://172.16.0.102:4000/vouch"
+login_url = "https://sso.fpl.dev/login"
+
+[[server.sheets-prod]]
+domain = "sheets.fpl.dev"
+[[server.sheets-prod.location]]
+path = "/"
+addr = "@NEO_OFFICE_UPSTREAM@"
+use_tls = false
+strip_path = false
+[server.sheets-prod.location.auth]
+type = "vouch"
+vouch_url = "http://172.16.0.102:4000/vouch"
+login_url = "https://sso.fpl.dev/login"
