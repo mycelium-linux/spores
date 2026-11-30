@@ -14,6 +14,25 @@
 
   const $ = (selector) => document.querySelector(selector);
   const statusEl = $("#status");
+  const THEME_KEY = "mycelium.docs.theme";
+
+  function preferredTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const button = $("#theme-toggle");
+    if (button) button.textContent = theme === "dark" ? "☼" : "◐";
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  }
 
   function setStatus(text, kind) {
     statusEl.textContent = text;
@@ -43,6 +62,7 @@
   }
 
   async function boot() {
+    applyTheme(preferredTheme());
     try {
       const config = await api("/api/config");
       state.desktop = config.desktop || "";
@@ -686,6 +706,7 @@
     if (state.current) openDoc(state.current.id);
     else location.reload();
   });
+  $("#theme-toggle").addEventListener("click", toggleTheme);
   $("#mode-write").addEventListener("click", () => setMode("write"));
   $("#mode-markdown").addEventListener("click", () => setMode("markdown"));
   $("#markdown-editor").addEventListener("input", () => {
