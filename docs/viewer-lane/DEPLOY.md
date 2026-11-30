@@ -109,3 +109,32 @@ Neo:    403 no cert; 200 with client cert
 Neo:    headless Chrome rendered sample_step_1.stp from the local listener
 Neo:    LaunchAgent restart pid 44917 -> 79730; mTLS still 200
 ```
+
+## Browser client identity (P0)
+
+A client certificate that is valid to the frontdoor can still be invisible to
+Safari. macOS's `ssl-client` identity policy does not offer a certificate whose
+only EKU is `clientAuth`; an identity with `clientAuth` **and** `serverAuth`
+(or no EKU) is selectable. The original operator certs were clientAuth-only, and
+Studio had no operator identity in the login Keychain at all. The result was a
+browser saying `client certificate required` even though curl with the PEM
+worked.
+
+The durable fix is `docs/viewer-lane/tools/install-browser-identity.sh`:
+
+```sh
+docs/viewer-lane/tools/install-browser-identity.sh --dry-run
+docs/viewer-lane/tools/install-browser-identity.sh
+```
+
+It reuses the existing operator key and local frontdoor CA, re-signs the same CN
+with `clientAuth,serverAuth`, imports the identity into the login Keychain for
+Safari, and verifies that `security find-identity -p ssl-client` offers it. It
+adds no trust setting and does not touch the CA trust store. If the login
+Keychain is locked (as on a headless/locked Mac), it fails with that exact
+reason and makes no change; unlock the GUI session and rerun.
+
+Verified on Studio: normal Safari, no URL query, `https://viewer.myc/` loaded
+the actual viewer after the identity install. `https://docs.myc/` accepts the
+same identity. Neo needs the same script run from its GUI session; its login
+Keychain was locked over SSH and import correctly failed closed.
