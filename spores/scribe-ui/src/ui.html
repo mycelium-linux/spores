@@ -35,7 +35,7 @@ h1{font-family:ui-serif,Georgia,serif;font-size:34px;line-height:1.14;letter-spa
 .summary{font-size:15px;line-height:1.68;max-width:860px;padding-bottom:24px;border-bottom:1px solid var(--line)}.summary-tools{display:flex;align-items:center;gap:8px;margin:0 0 12px}.pill-group{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--surface)}.pill-group button{border:0;border-radius:999px;padding:3px 10px;font-size:11px;background:transparent}.pill-group button.active{background:var(--accent-soft);color:var(--accent)}.menu{position:relative;display:inline-block}.menu>summary{list-style:none;cursor:pointer;font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}.menu>summary::-webkit-details-marker{display:none}.menu[open]>summary{background:var(--accent-soft);color:var(--accent)}.menu-items{position:absolute;left:0;top:calc(100% + 4px);z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:170px;padding:4px;box-shadow:var(--shadow)}.menu-items button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 9px;font-size:12px;border-radius:5px}.menu-items button:hover{background:var(--panel)}
 .summary h1,.summary h2,.summary h3{font-family:ui-serif,Georgia,serif;letter-spacing:-.02em;margin:18px 0 7px;line-height:1.25}.summary h1{font-size:23px}.summary h2{font-size:18px;text-transform:none}.summary h3{font-size:16px;text-transform:none}.summary p{margin:0 0 11px}.summary ul,.summary ol{margin:0 0 12px;padding-left:22px}.summary li{margin:3px 0}.summary code{background:var(--soft);border-radius:4px;padding:1px 4px;font-size:.92em}.summary a{color:var(--accent)}
 h2{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:30px 0 8px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 0 8px}.section-head h2{margin:0}.source-btn{font-size:10px;padding:2px 7px;border-radius:5px}.section-tools{display:flex;align-items:center;gap:6px}
-.turn{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.turn:hover{background:var(--hover)}
+.turn{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.turn:hover{background:var(--hover)}.audio{display:flex;align-items:center;gap:10px;margin:0 0 18px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.audio audio{height:32px;max-width:520px;flex:1}.audio span{font-size:11px;color:var(--muted)}
 .speaker{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:4px;display:flex;align-items:center;gap:6px}.speaker .dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none}.speaker-name{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;border:0;background:transparent;padding:0;cursor:pointer}.speaker-name:hover{text-decoration:underline;text-underline-offset:3px}.turn+.turn{margin-top:2px}.text{white-space:pre-wrap;max-width:980px;font-size:15px;line-height:1.7}.turn.flash{background:var(--highlight);box-shadow:inset 3px 0 0 var(--accent)}
 .event{padding:12px 0;border-bottom:1px solid var(--line)}.event:last-child{border-bottom:0}.event-head{display:flex;align-items:center;gap:8px;justify-content:space-between}.event-title{font-weight:560;line-height:1.35}.event-when{font-size:12px;color:var(--muted);margin-top:4px}.attendees{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.attendee{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px;background:var(--surface)}.attendee.needs{color:#8c5b2f;border-color:#e3c7a4}.question{padding:12px 0;border-bottom:1px solid var(--line)}.question:last-child{border-bottom:0}.question-text{font-weight:540;line-height:1.45}.question-who{font-size:11px;color:var(--muted);margin-top:5px}.pill.blocking{background:#f6e2d8;color:#8c3c2f}.pill.hold{background:var(--soft);color:var(--muted)}.pill.confirmed{background:var(--accent-soft);color:var(--accent)}.pill.tentative{background:#f5ead6;color:#8a5b1f}
 .actions{border-left:1px solid var(--line);padding:16px 16px 30px;background:var(--panel)}
@@ -320,10 +320,15 @@ async function loadCapture(path, start = null) {
   }
 }
 
-function jumpToTranscript(start = null) {
+function jumpToTranscript(startMs = null) {
   const turns = [...detail.querySelectorAll('.turn')];
-  const target = start == null ? null : turns.find(turn => Number(turn.dataset.start) >= Number(start)) || null;
+  const target = startMs == null ? null : turns.find(turn => Number(turn.dataset.start) * 1000 >= Number(startMs) - 1) || null;
   (target || document.getElementById('transcript-heading'))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const audio = document.getElementById('audio');
+  if (audio && startMs != null && Number.isFinite(Number(startMs))) {
+    audio.currentTime = Math.max(0, Number(startMs) / 1000);
+    audio.play().catch(() => {});
+  }
   if (target) {
     target.classList.add('flash');
     setTimeout(() => target.classList.remove('flash'), 1800);
@@ -514,6 +519,7 @@ function render(capture) {
   detail.innerHTML = `
     <h1><span class="title-emoji">${esc(capture.emoji || emojiFor(capture.title))}</span>${esc(shortTitle(capture.title))}</h1>
     <div class="meta">${esc(metaLine(capture))}${Array.isArray(capture.merged_from) && capture.merged_from.length ? ` · Merged from ${capture.merged_from.length} captures` : ''}${tools}</div>
+    ${capture.audio_available ? `<div class="audio"><audio id="audio" controls preload="metadata" src="/api/audio?path=${encodeURIComponent(capture.path)}"></audio><span>Recording · click a transcript line to seek</span></div>` : ''}
     ${summaryTools}
     <div id="summary-body" class="summary"></div>
     ${calendar.length ? `<div class="section-head"><h2>Calendar</h2><button class="source-btn" id="calendar-sources">Sources</button></div><div id="calendar"></div>` : ''}
@@ -561,10 +567,16 @@ function render(capture) {
   });
   const bindTurnClicks = () => {
     detail.querySelectorAll('.turn[data-speaker]').forEach(turn => {
-      turn.addEventListener('click', async () => {
+      turn.addEventListener('click', async (event) => {
         const key = turn.dataset.speaker;
         const start = Number(turn.dataset.start);
         const end = Number(turn.dataset.end);
+        const audio = document.getElementById('audio');
+        if (audio && !event.target.closest('.speaker-name')) {
+          audio.currentTime = Math.max(0, start);
+          audio.play().catch(() => {});
+          return;
+        }
         const name = prompt(`Name for ${displaySpeaker(capture, key)}`, '');
         if (!name || !name.trim()) return;
         const bulk = confirm(`Apply “${name.trim()}” to every ${displaySpeaker(capture, key)} line in this capture?\n\nOK = all matching lines. Cancel = only this line.`);
@@ -729,6 +741,14 @@ if (shared) {
 } else {
   document.getElementById('search-btn')?.addEventListener('click', runSearch);
   document.getElementById('search')?.addEventListener('keydown', event => { if (event.key === 'Enter') runSearch(); });
+  const bootQuery = new URLSearchParams(location.search).get('q') || '';
+  if (bootQuery) {
+    const bar = document.getElementById('searchbar');
+    if (bar) bar.hidden = false;
+    const input = document.getElementById('search');
+    if (input) input.value = bootQuery;
+    searchQuery = bootQuery.trim();
+  }
   loadList(true).catch(showError);
 }
 </script>
