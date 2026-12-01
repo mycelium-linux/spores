@@ -116,37 +116,41 @@ allowlist and `viewer:ready`/`viewer:error` postMessage. See
 ## Pinned metal demo and parts picker
 
 `web/demo/parts.json` is the published set. The picker is part of the same
-viewer, not a second app: `/?demo=metal` keeps the existing NIST scene, and
-`/?demo=two-bore` and `/?demo=liftpin` select the other verified parts. The
-picker searches the manifest and navigates with `?demo=<id>`, so every choice is
-a deep link; the full page reload is the atomic swap between geometry, DFM,
-stock, setups, and operation receipt.
+viewer, not a second app: `/?demo=metal` opens the searchable gallery, and each
+card is a deep link (`?demo=<id>`) that swaps the whole scene. Three hero parts
+are marked `HERO`; the rest are the varied gallery.
 
 Published parts:
 
-| id | Part | Study | Features | Setups / ops | Findings | Status |
-|---|---|---|---|---|---|---|
-| `metal` | NIST test artifact | Al6061 CNC | 52 | 3 / 46 | 49 (14 blockers) | complex, blocked |
-| `two-bore` | Two-bore plate | Al6061 CNC | 2 | 1 / 2 | 1 note | simple, makeable |
-| `liftpin` | Lift pin | Al6061 CNC | 2 | 1 / 1 | 6 (4 warnings) | medium, makeable |
+| id | Part | Study | Role | Features | Setups / ops | Findings | Character |
+|---|---|---|---|---|---|---|---|
+| `two-bore` | Two-bore plate | Al6061 CNC | hero, clean/simple | 2 | 1 / 2 | 1 note | makeable |
+| `bracket` | Prismatic bracket | Al6061 CNC | hero, complex | 29 | 1 / 6 | 10 (1 blocker, 8 warnings) | blocked |
+| `sheet-plate` | Slotted flat plate | Al6061 planar / waterjet contrast | hero, planar | 17 | 1 / 6 | 4 (1 blocker, 2 warnings) | blocked CNC; waterjet contrast only |
+| `metal` | NIST test artifact | Al6061 CNC | gallery, complex | 52 | 3 / 46 | 49 (14 blockers) | blocked |
+| `liftpin` | Lift pin | Al6061 CNC | gallery, medium | 2 | 1 / 1 | 6 (4 warnings) | makeable |
+| `flange` | Six-hole flange | Al6061 CNC | gallery, medium | 23 | 1 / 7 | 7 (6 warnings) | makeable |
 
-The NIST scene is built from the NIST Additive Manufacturing Test Artifact STEP,
-machined as Al6061 in this study (public domain, SHA-256
-`74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e`). It carries
-a 5,184-triangle OCCT B-rep tessellation with exact `face_of_triangle` tags, 52
-recognised features, 49 Transmog DFM findings, 3 proposed setups from
-`transmog quote` access directions (`+Z`, `−X+Y`, `+Y`), and the quote's
-101 × 101 × 18 mm stock envelope.
+The two-bore scene is the Quotron SDK STEP fixture (`ee3e309a…afc8`, Tormach
+1100MX). The bracket, flat-plate, and flange scenes are fresh from the live
+Transmog API on 2026-12-01, built from the public Transmog PR #21 demo fixtures
+(`ui/manufacturing-flow@4406b950`; SHA-256 `da8687ed…`, `44c5a899…`,
+`2c412173…`). The lift-pin scene is the P0024 OBJ benchmark (`1dfb2277…5087`,
+Taig 5023DSLS). NIST remains the pinned public-domain reference scene.
 
-The two-bore scene is a Tormach 1100MX / Al6061 study from the Quotron SDK STEP
-fixture (`ee3e309a…afc8`). The lift-pin scene is the P0024 OBJ benchmark
-(`1dfb2277…5087`) with Taig 5023DSLS / Al6061 evidence; only the
-non-standard-hole finding has a direct recognised-patch anchor.
+Every scene carries exact source SHA-256, B-rep face tags, feature-linked DFM,
+stock, proposed setup axes, and the planned operation sequence. The viewer keeps
+these claims separate:
 
-Thumbnails are 480 × 300 PNGs captured from the same live viewer with
-`&thumb=1`, cropped around the actual rendered geometry. No stock imagery or
-placeholder art is used.
+* **Setups** are proposed tool axes from `transmog quote`; a lower bound, not a
+  released process plan.
+* **CAM replay** is the engine's swept-volume material-removal replay where one
+  was positioned; it is not machine-tool simulation, fixture-collision proof, or
+  validated NC. WCS is absent and NC is absent.
+* **Material** Al6061 is a demo study selection, not STEP metadata.
+* The flat plate is a planar/waterjet contrast only; no waterjet path, kerf,
+  consumable, or machine program was run.
 
-The page distinguishes computed CAD, recognised features, proposed setups,
-stock, and absent WCS/simulation/NC evidence. Setup counts are lower bounds, not
-released process plans. No WCS is drawn, and no G-code or machine run is claimed.
+Thumbnails are 480 × 300 PNGs captured from the same viewer in `&thumb=1` mode
+around the actual rendered geometry. No stock imagery or placeholder art is
+used. No machine execution, G-code, public ingress, or new credential was added.
