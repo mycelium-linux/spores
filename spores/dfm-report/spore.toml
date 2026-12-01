@@ -3,7 +3,7 @@ schema = 1
 [spore]
 id = "dev.fungos.dfm"
 name = "dfm-report"
-version = "0.2.1"
+version = "0.2.2"
 license = "Apache-2.0 OR MIT"
 summary = "DFM findings for a model, with the flagged geometry rendered in the Spore itself"
 description = "Design-for-manufacture findings beside the geometry they refer to: the Spore draws the flagged features itself, so a finding is never a row without a picture."
