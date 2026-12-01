@@ -112,3 +112,19 @@ handle is refused.
 `&embed=1` enables the ERP/RFQ frame contract with an explicit parent-origin
 allowlist and `viewer:ready`/`viewer:error` postMessage. See
 `docs/viewer-lane/EMBED-CONTRACT.md`.
+
+## Pinned metal demo
+
+`web/demo/nist-metal.json` is a private demo scene built from the NIST Additive
+Manufacturing Test Artifact STEP file (public domain, SHA-256
+`74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e`).
+It carries:
+
+* a 5,184-triangle OCCT B-rep tessellation with exact `face_of_triangle` tags;
+* 52 recognised features and 49 Transmog DFM findings;
+* 3 proposed setups from `transmog quote` access directions (`+Z`, `−X+Y`, `+Y`);
+* the quote's 101 × 101 × 18 mm stock envelope and 0.5 mm per-side allowance.
+
+Open it at `/?demo=metal`. The page distinguishes computed CAD, recognised
+features, proposed setups, stock, and absent WCS/simulation/NC evidence. No
+setup is released, no WCS is drawn, and no G-code or machine run is claimed.
