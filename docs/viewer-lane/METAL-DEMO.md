@@ -14,7 +14,7 @@ ingress, proxy, certificate, permission, or trust change.
 
 | Item | Value |
 |---|---|
-| Source | NIST Additive Manufacturing Test Artifact STEP |
+| Source | NIST Additive Manufacturing Test Artifact STEP, Al6061 machining study |
 | SHA-256 | `74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e` |
 | Provenance | U.S. Government work, public domain (17 U.S.C. 105), NIST acknowledgement requested |
 | CAD | OCCT tagged B-rep tessellation, 0.02 mm deflection, 5,184 triangles, 271 faces |
@@ -68,19 +68,19 @@ No machine execution, no NC output, no public ingress, no new credential.
 ## Studio deployment (2026-12-01)
 
 Installed into `~/.mycelium/spores` as `dev.fungos.dfm` 0.2.1, package digest
-`0eab83d2e2946cc2890269c3b8a2e8104cf86e69066d11c794def518fdc58ae7`
-(generation `d2c8a8410f73d66b593ee445f502fc9c08b563477d019a79583940eeca040b47`).
+`79c250efba5ae1bd08e5cc9a4bf21ca3579a89d468c2dc873cec3aa59dbd2787`
+(generation `a8913acc9f39a11ac4156f605a9d65e37901b3aef5e38591837dca5c93f2d407`).
 
 Verified from the Studio host:
 
 * no client certificate: `403`;
 * Playwright Chromium with the existing operator client identity:
-  `https://viewer.myc/?demo=metal` -> `200`, 49 findings, 3 setups, stock on,
+  `https://viewer.myc/?demo=metal` -> `200`, title NIST test artifact — Al6061 CNC study, 49 findings, 3 setups, stock on,
   zero console/page errors;
 * same-host fallback: `http://viewer.myc:8799/?demo=metal` (Host-routed to the
   loopback Loam listener) -> `200`, same scene, zero errors;
-* `https://viewer.myc/demo/nist-metal.json` -> `200`, 373,268 bytes, SHA-256
-  `93f9cc3310340d66fe259aad0145755cb77d9f90b79ce66f0a69e9d7e734d1cf`.
+* `https://viewer.myc/demo/nist-metal.json` -> `200`, 373,304 bytes, SHA-256
+  `708e3a8e3119751a1415f5994ad304f91d8252cae7cdf641cf1b81bcac9e7561`.
 
 The Files “Manufacture” action was not added: an arbitrary STEP has no upstream
 DFM/setup evidence in that flow, and inventing a demo handle for any model would

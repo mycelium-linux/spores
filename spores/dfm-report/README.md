@@ -116,7 +116,8 @@ allowlist and `viewer:ready`/`viewer:error` postMessage. See
 ## Pinned metal demo
 
 `web/demo/nist-metal.json` is a private demo scene built from the NIST Additive
-Manufacturing Test Artifact STEP file (public domain, SHA-256
+Manufacturing Test Artifact STEP file, machined as Al6061 in this study (public
+domain, SHA-256
 `74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e`).
 It carries:
 
