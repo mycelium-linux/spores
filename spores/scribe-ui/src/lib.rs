@@ -201,6 +201,13 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
                 },
                 None => api_error(400, "missing path"),
             },
+            (Method::Get, "/api/audio") => match query_value(query, "path") {
+                Some(path) if valid_capture(&path) => match read_bytes(&format!("{path}/audio.wav")) {
+                    Ok(bytes) => respond_audio(200, "audio/wav", &bytes),
+                    Err(_) => api_error(404, "no audio in this capture"),
+                },
+                _ => api_error(400, "invalid capture path"),
+            },
             (Method::Get, _) => api_error(404, "not found"),
             _ => api_error(405, "method not allowed"),
         };
@@ -228,6 +235,17 @@ fn respond(status: u16, content_type: &str, body: &[u8]) -> (Fields, u16, Vec<u8
     let fields =
         Fields::from_list(&[("content-type".to_string(), content_type.as_bytes().to_vec())])
             .unwrap_or_else(|_| Fields::new());
+    let _ = fields.set("cache-control", &[b"no-store".to_vec()]);
+    (fields, status, body.to_vec())
+}
+
+fn respond_audio(status: u16, content_type: &str, body: &[u8]) -> (Fields, u16, Vec<u8>) {
+    let fields = Fields::from_list(&[
+        ("content-type".to_string(), content_type.as_bytes().to_vec()),
+        ("accept-ranges".to_string(), b"bytes".to_vec()),
+        ("content-length".to_string(), body.len().to_string().into_bytes()),
+    ])
+    .unwrap_or_else(|_| Fields::new());
     let _ = fields.set("cache-control", &[b"no-store".to_vec()]);
     (fields, status, body.to_vec())
 }
@@ -1207,6 +1225,7 @@ fn capture(path: &str) -> Result<Value, String> {
         "duration_ms": ended.saturating_sub(started),
         "started_at_ms": meta.get("started_at_ms").cloned().unwrap_or(Value::Null),
         "ended_at_ms": meta.get("ended_at_ms").cloned().unwrap_or(Value::Null),
+        "audio_available": vfs::stat(&format!("{path}/audio.wav")).is_ok(),
     }))
 }
 
@@ -1241,6 +1260,21 @@ fn read_text(path: &str) -> Result<String, String> {
         offset += len as u64;
     }
     Ok(String::from_utf8_lossy(&bytes).to_string())
+}
+
+fn read_bytes(path: &str) -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::new();
+    let mut offset = 0;
+    loop {
+        let chunk = vfs::read(path, offset, MAX_READ).map_err(|error| format!("{error:?}"))?;
+        let len = chunk.data.len();
+        bytes.extend(chunk.data);
+        if chunk.eof || len == 0 {
+            break;
+        }
+        offset += len as u64;
+    }
+    Ok(bytes)
 }
 
 fn read_json(path: &str) -> Result<Value, String> {
