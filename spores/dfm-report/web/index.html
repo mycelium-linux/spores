@@ -210,6 +210,10 @@
     color: #5d6a78; font-size: 11px; }
   #bench { display: none; }
 
+
+  .ops { color: #7f8c9a; font-size: 11px; margin-top: 5px; }
+  .evidence-pill.partial { border-color: #5f4b28; color: var(--warn); }
+
   @media (max-width: 820px) {
     #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(220px, 42%); }
     #side { border-left: 0; border-top: 1px solid var(--line); }
@@ -229,7 +233,7 @@
   body.thumb #side, body.thumb #hud, body.thumb .controls, body.thumb #status,
   body.thumb #hint, body.thumb #evidence, body.thumb #setupInfo, body.thumb #setupRail,
   body.thumb #card { display: none !important; }
-  body.thumb #app { grid-template-columns: minmax(0, 1fr); }
+  body.thumb #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   body.thumb #stage { background: #0b0e11; }
 
   .drawing-view { position: absolute; inset: 0; padding: 58px 24px 54px; overflow: auto; background: #0d1013; }
@@ -1179,10 +1183,14 @@ async function boot() {
       items.push(pill(`<b>Features</b> · ${evidence.features.count ?? '—'} recognised`));
     if (evidence.dfm?.status === 'present')
       items.push(pill(`<b>DFM</b> · ${findings.length} findings`));
+    if (evidence.material?.value)
+      items.push(pill(`<b>Material</b> · ${evidence.material.value} selected`));
     if (evidence.setups?.status === 'present')
       items.push(pill(`<b>Setups</b> · ${evidence.setups.items.length} proposed`));
+    if (evidence.simulation && evidence.simulation.status !== 'absent')
+      items.push(pill(`<b>CAM replay</b> · ${evidence.simulation.status} ${evidence.simulation.positioned_operations ?? '—'}/${evidence.simulation.planned_operations ?? '—'}`));
     items.push(pill(`<b>WCS</b> · ${evidence.wcs?.status === 'present' ? 'present' : 'absent'}`, evidence.wcs?.status !== 'present'));
-    items.push(pill(`<b>Sim / NC</b> · ${evidence.simulation?.status === 'present' || evidence.nc?.status === 'present' ? 'supplied' : 'not supplied'}`, !(evidence.simulation?.status === 'present' || evidence.nc?.status === 'present')));
+    items.push(pill(`<b>NC</b> · ${evidence.nc?.status === 'present' ? 'present' : 'absent'}`, evidence.nc?.status !== 'present'));
     host.innerHTML = items.join('');
     const stockButton = document.getElementById('stock');
     if (stockButton) {
@@ -1212,9 +1220,15 @@ async function boot() {
     const selected = selectedSetup == null ? null : evidence.setups.items[selectedSetup];
     if (!selected) { info.style.display = 'none'; return; }
     info.style.display = 'block';
-    info.innerHTML = `<b>Setup ${selected.setup}</b> · tool travels ${dirLabel(selected.direction.map((v) => -v))}, ` +
+    const ops = (selected.operations || []).map((op) => `#${op.op} ${op.feature || 'operation'}`).join(' → ');
+    const replay = evidence.simulation
+      ? `CAM replay ${evidence.simulation.status} (${evidence.simulation.positioned_operations ?? '—'}/${evidence.simulation.planned_operations ?? '—'} positioned); NC absent.`
+      : 'No CAM replay in this scene; NC absent.';
+    info.innerHTML = `<b>Setup ${selected.setup}</b> · proposed tool axis ${dirLabel(selected.direction.map((v) => -v))}, ` +
       `fixture faces ${dirLabel(selected.direction)} · ${selected.operation_count} operation(s). ` +
-      `Proposed from access directions (a lower bound), not a released process plan.`;
+      `Proposed from access directions (a lower bound), not a released process plan.` +
+      (ops ? `<div class="ops">planned: ${ops}</div>` : '') +
+      `<div class="ops">${replay}</div>`;
   }
   function rebuildEvidenceOverlays() {
     if (stockGroup) { disposeOverlay(stockGroup); stockGroup = null; }
@@ -1316,9 +1330,9 @@ async function boot() {
       ].join('');
       body.innerHTML = `<div class="picker-title"><strong>${esc(part.label)}</strong>` +
         `<span class="picker-verdict ${esc(part.verdict)}">${esc(verdict)}</span></div>` +
-        `<div class="picker-study">${esc(part.process)} · ${esc(part.material)}</div>` +
+        `<div class="picker-study">${part.role === 'hero' ? '<b>HERO</b> · ' : ''}${esc(part.process)} · ${esc(part.material)}${part.waterjet_contrast ? ' · waterjet contrast' : ''}</div>` +
         `<div class="picker-stats">${stats}</div>` +
-        `<div class="picker-note">${esc(part.machine)} · ${esc(part.source_kind)} · proposed setups; WCS/sim/NC absent</div>`;
+        `<div class="picker-note">${esc(part.machine)} · ${esc(part.source_kind)} · ${part.fresh ? 'fresh analysis' : 'pinned analysis'} · proposed setups; WCS/NC absent</div>`;
       button.append(thumb, body);
       button.addEventListener('click', () => {
         if (part.id === currentId) { closePicker(); return; }

@@ -7,110 +7,84 @@ Status: **implemented as a direct private viewer entry, not a Files
 https://viewer.myc/?demo=metal
 ```
 
-Deep links: `?demo=metal`, `?demo=two-bore`, `?demo=liftpin`. The route is behind the existing `viewer.myc` mTLS frontdoor. It adds no public
-ingress, proxy, certificate, permission, or trust change.
+`/demo=metal` opens the searchable parts picker. Every card is a deep link
+(`?demo=<id>`); the full page load is the atomic swap between geometry, DFM,
+stock, proposed setup axes, planned operation sequence, and receipt. The route
+is behind the existing `viewer.myc` mTLS frontdoor. No public ingress, proxy,
+certificate, permission, or trust change is added.
 
-## Pinned source and evidence
+## Published set (2026-12-01)
 
-| Item | Value |
-|---|---|
-| Source | NIST Additive Manufacturing Test Artifact STEP, Al6061 machining study |
-| SHA-256 | `74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e` |
-| Provenance | U.S. Government work, public domain (17 U.S.C. 105), NIST acknowledgement requested |
-| CAD | OCCT tagged B-rep tessellation, 0.02 mm deflection, 5,184 triangles, 271 faces |
-| Features | 52 recognised by Transmog from exact B-rep faces |
-| DFM | 49 deterministic machining findings; 14 blocking, 34 warnings, 1 note |
-| Machine / material | Taig 5023DSLS / Al6061 |
-| Setups | 3 proposed from access directions: `+Z`, `−X+Y`, `+Y` |
-| Stock | 101 × 101 × 18 mm envelope from the quote, +0.5 mm per side |
-| WCS | not supplied; no WCS drawn |
-| Simulation / NC | not supplied; no simulation or G-code claimed |
+Three hero parts, then the varied gallery:
 
-The upstream command path was:
+| id | Part | Role | Study | Features | Setups / ops | Findings | Character |
+|---|---|---|---|---|---|---|---|
+| `two-bore` | Two-bore plate | hero | Al6061 CNC | 2 | 1 / 2 | 1 note | clean/simple, makeable |
+| `bracket` | Prismatic bracket | hero | Al6061 CNC | 29 | 1 / 6 | 10 (1 blocker, 8 warnings) | complex, blocked |
+| `sheet-plate` | Slotted flat plate | hero | Al6061 planar / waterjet contrast | 17 | 1 / 6 | 4 (1 blocker, 2 warnings) | planar, CNC blocked; waterjet contrast only |
+| `metal` | NIST test artifact | gallery | Al6061 CNC | 52 | 3 / 46 | 49 (14 blockers) | complex, blocked |
+| `liftpin` | Lift pin | gallery | Al6061 CNC | 2 | 1 / 1 | 6 (4 warnings) | medium, makeable |
+| `flange` | Six-hole flange | gallery | Al6061 CNC | 23 | 1 / 7 | 7 (6 warnings) | medium, makeable |
 
-```sh
-transmog patches models/nist/nist-test-artifact-truth.step --detail 0 --tree
-transmog dfm --json models/nist/nist-test-artifact-truth.step
-transmog quote --machine taig --json models/nist/nist-test-artifact-truth.step
-```
+The two-bore and NIST scenes are the previously verified pinned scenes. The
+bracket, flat-plate and flange scenes are fresh from the live Transmog API on
+2026-12-01:
 
-The viewer scene is generated from the same STEP with
-`tessellate_tagged(0.02)` so every highlight uses the B-rep face ordinals named
-by `dfm.geometry.face_ids`. Nothing is inferred from a thumbnail or a render.
+| id | Source | SHA-256 |
+|---|---|---|
+| `bracket` | `web/static/examples/flow/bracket.step`, Transmog PR #21 `ui/manufacturing-flow@4406b950` | `da8687ed8e9a3049526e8ab7c897cc8b66ac235c574ccd71ceab17206f30c623` |
+| `sheet-plate` | `web/static/examples/flow/sheet-plate.step`, same commit | `44c5a89954a44628c1c3f7513815b3fff517234dd29c5cef969fa95f1cf07bdf` |
+| `flange` | `web/static/examples/flow/flange.step`, same commit | `2c4121731e661be50b337a34e0e9a551d80601137e764e449fc121e5bb4b1601` |
 
-## UI contract
+No customer data. The public demo fixtures are hashed in the scene itself.
 
-* Evidence chips say **CAD**, **Features**, **DFM**, **Setups**, **WCS**, and
-  **Sim / NC** explicitly.
-* Finding selection highlights the exact tagged faces and shows the upstream
-  measured/limit/basis text.
-* Stock is a toggleable wireframe envelope, labelled from the quote. It is not a
-  purchased blank or fixture.
-* Setup buttons draw a tool-approach arrow and an orientation ring from the
-  quote's `setups[].direction`. Text states the setups are a lower bound, not a
-  released process plan.
-* `WCS` is marked absent and no axes are drawn. `Sim / NC` is marked not
-  supplied, so the demo cannot be mistaken for a verified toolpath or post.
+## Honesty boundaries
 
-## Parts picker
-
-The picker is part of this viewer, not a new app. `Demo parts` in the header opens
-a searchable gallery of the published set. Search matches part, material,
-process, machine, source kind, complexity and verdict. Cards show only verified
-counts, and the selected card is marked `Current`.
-
-Selection navigates to `?demo=<id>`, so every card is a deep link. The full page
-load is the atomic swap: geometry, DFM findings/anchors, stock envelope, setup
-directions and operation receipt all come from the selected scene. There is no
-cross-part state retained.
-
-| id | Part | Study | Features | Setups / ops | Findings | Character |
-|---|---|---|---|---|---|---|
-| `metal` | NIST test artifact | Al6061 CNC | 52 | 3 / 46 | 49 (14 blockers) | complex, blocked |
-| `two-bore` | Two-bore plate | Al6061 CNC | 2 | 1 / 2 | 1 note | simple, makeable |
-| `liftpin` | Lift pin | Al6061 CNC | 2 | 1 / 1 | 6 (4 warnings) | medium, makeable |
-
-The two-bore scene is the Quotron SDK STEP fixture (`ee3e309a…afc8`, Tormach
-1100MX). The lift-pin scene is the P0024 OBJ benchmark (`1dfb2277…5087`, Taig
-5023DSLS); only its non-standard-hole finding has a direct recognised-patch
-anchor. Thumbnails are 480 × 300 PNGs captured from the same live viewer with
-`&thumb=1` and cropped around actual rendered geometry. No stock imagery or
-placeholder art is used.
+- Findings are linked to exact reconstructed B-rep face ids.
+- Setups are proposed tool axes from `transmog quote`; a lower bound, not a
+  released process plan. No WCS origin/frame is present.
+- `CAM replay` is the engine's swept-volume removal replay where positioned.
+  It is partial where profile roughing was not positioned. It is not machine
+  simulation, fixture-collision proof, or validated NC.
+- NC is absent. No G-code or machine execution occurred.
+- Al6061 is a demo study selection, not STEP metadata.
+- The flat plate is a planar/waterjet contrast only; no waterjet path, kerf,
+  consumable, or machine program was run.
 
 ## Verification
 
-Playwright Chromium, 1600 × 1000, actual private route:
+Playwright Chromium, 1440 × 1000, actual private route with the existing
+operator client identity:
 
-* zero console/page errors across `metal`, `two-bore`, `liftpin`, and back to `metal`;
-* each selection changed URL, title, finding count, setup count, stock and receipt;
-* all three thumbnails loaded from the actual scene renders;
-* setup 2 selection updated the overlay and reports 8 operations;
-* a finding selection highlighted the anchored faces;
-* mobile 390 × 844 picker opened full-screen, listed 3 cards, and selected lift pin;
-* invalid `?demo=nope` produced an explicit `Unknown demo part` error;
-* screenshots are kept in the deployment receipt state directory.
+* picker lists 6 cards, 3 marked `HERO`, all 6 thumbnails load;
+* search `bracket` -> one card; search `waterjet` -> `Slotted flat plate`;
+* every part selected through the actual picker: bracket 10 findings, flat plate
+  4, flange 7, two-bore 1, lift pin 6, NIST 49;
+* each selection auto-selected its own first finding; no previous rule carried
+  over;
+* 0 console errors and 0 page errors across all six selections;
+* no client certificate -> `403` (unchanged);
+* local static fallback: `cd spores/dfm-report/web && python3 -m http.server 8766`
+  then `http://127.0.0.1:8766/?demo=metal`.
 
-No machine execution, no NC output, no public ingress, no new credential.
+## Deployment (2026-12-01)
 
-## Studio deployment (2026-12-01)
+| Item | Value |
+|---|---|
+| Package | `dev.fungos.dfm` `0.3.0` |
+| Package digest | `fd0ca65fb2102f60852ffea628379cc3d51f90e964d28c7860590d6a414d7073` |
+| Installed generation | `56a91df4af050b7e27cc5e96b7684e986a0011c57e49a8a4472edfe522be1597` |
+| Previous generation | `c9faf31625f4c5e1f58ad81374be28ec26a18c1e1a217cc0223314564b3b17dc` |
+| Install root | `~/.mycelium/spores` (Studio) |
+| Listener | `loamd` `127.0.0.1:8799`; frontdoor `viewer.myc` mTLS |
+| URL | `https://viewer.myc/?demo=metal` |
 
-Installed into `~/.mycelium/spores` as `dev.fungos.dfm` 0.2.2, package digest
-`fb0b17db2e79543da86b725107b4b231bbeb3c05d68c8b5d8e954aea0ccf0b50`
-(generation `d252f2cb7f5f626391ddb9ccf7d904813febf21a3211b107746a820b72b486b9`).
+Rollback:
 
-Verified from the Studio host:
+```sh
+loam rollback dev.fungos.dfm --root /Users/ajmwagar/.mycelium/spores
+```
 
-* no client certificate: `403`;
-* Playwright Chromium with the existing operator client identity:
-  `?demo=metal` -> `200`, 49 findings / 3 setups / 46 ops;
-  `?demo=two-bore` -> 1 finding / 1 setup / 2 ops;
-  `?demo=liftpin` -> 6 findings / 1 setup / 1 op;
-  return to `?demo=metal` -> 49 findings / 3 setups / 46 ops;
-  zero console/page errors;
-* all three picker thumbnails loaded from the actual private route;
-* same-host fallback `http://viewer.myc:8799/?demo=metal` remains available as a
-  labeled private fallback.
-
-The Files “Manufacture” action was not added: an arbitrary STEP has no upstream
-DFM/setup evidence in that flow, and inventing a demo handle for any model would
-be a false action. The direct private `?demo=metal` entry is the fallback.
+The local fallback removes the mTLS ingress, not the captured analyses; the
+scene JSON remains the same. It is not a claim that the local browser is the
+private `viewer.myc` entry.
