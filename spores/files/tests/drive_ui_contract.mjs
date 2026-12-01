@@ -46,7 +46,7 @@ require(js.includes("event.target.closest('.row-check')"), 'row keyboard handlin
 require(js.includes("method: 'POST'") && js.includes("xhr.open('PUT'"), 'missing real mutation methods');
 require(js.includes('renderTranscriptPreview') && js.includes('Open in Scribe'), 'missing Scribe transcript rich preview and open link');
 require(js.includes('transcriptSpeaker') && js.includes('tp-turn'), 'missing transcript speaker/timestamp rendering');
-require(js.includes('MODEL_FORMATS') && js.includes("'step'") && js.includes('modelViewerUrl'), 'missing model format detection/viewer URL');
+require(js.includes('MODEL_FORMATS') && js.includes("'step'") && js.includes("'dxf'") && js.includes("'svg'") && js.includes('modelViewerUrl'), 'missing model format detection/viewer URL');
 require(js.includes('Open in Model Viewer') && js.includes('renderModelPreview') && js.includes('modelThumbnail'), 'missing model open action/thumbnail/preview');
 if (problems.length) {
   console.error(problems.join('\n'));

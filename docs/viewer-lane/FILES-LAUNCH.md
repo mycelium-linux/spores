@@ -29,20 +29,20 @@ A Files launch is a **scoped VFS handle**, not a URL:
 viewer.myc/?file=<desktop-relative-path>&object=<content-id>&version=<observed-version>&desktop=<desktop-id>
 ```
 
-- `file` is a Desktop-relative path under the viewer Spore's declared
-  `[web] vfs_root` (`transmog-viewer`); the viewer strips that prefix and the
-  host enforces the boundary. It is not an arbitrary path, an `http(s)` URL, or
-  a filesystem path. `object` is provenance only.
+- `file` is a Desktop-relative path; the viewer's `[web] vfs_root` is empty so
+  the host enforces the selected Desktop boundary, not a fixed demo folder. It
+  is not an arbitrary host path, an `http(s)` URL, or a provider locator.
+  `object` is provenance only.
 - `version` is the `version` returned by `files.myc` `api/vfs/list`/`read`. The
   viewer verifies it before rendering.
 - `desktop` is the Files desktop id; the host prefixes it and enforces the
   desktop boundary.
 - The viewer never receives or forwards a browser credential, cookie jar, or
   storage token. It only reads the one scoped object through the host API.
-- A CAD source is read only with its authorized companion
-  `<source>.scene.json` produced from that exact VFS source/version. If the
-  companion is absent the viewer refuses explicitly. On-demand streaming
-  conversion remains future work; no fake geometry is drawn.
+- Arbitrary STEP/STL/DXF/SVG sources are read from the selected Desktop and
+  converted in the viewer (OCCT importer for STEP/STL, bounded DXF/SVG
+  rendering). `version` is checked before bytes are read; a stale handle is
+  refused. No sidecar or fixed demo file is required.
 
 ## Files owner work (now done)
 

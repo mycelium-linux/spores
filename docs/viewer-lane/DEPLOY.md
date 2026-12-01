@@ -14,7 +14,7 @@ kind = "web"
 entry = "web/index.html"
 
 [web]
-vfs_root = "transmog-viewer"
+vfs_root = ""
 
 [anycast]
 name = "viewer"

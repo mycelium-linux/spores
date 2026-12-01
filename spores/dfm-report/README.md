@@ -99,3 +99,16 @@ authorized companion `<source>.scene.json` produced from that source; if the
 companion is absent the viewer refuses with a typed error rather than inventing
 geometry. The frontdoor route must require a verified client certificate; the
 loopback Loam listener is never exposed directly.
+
+## Arbitrary scoped VFS models and embed
+
+`web/index.html` imports arbitrary authorized Desktop files from the same-origin
+VFS API. STEP/IGES uses the vendored OCCT importer WASM; STL uses a bounded
+binary/ASCII parser; DXF/SVG render as 2D sheets. No sidecar or fixed demo file
+is required. The exact VFS version is checked before bytes are read, and a stale
+handle is refused.
+
+`?file=<desktop-relative>&version=<n>&desktop=<id>` is the Files launch.
+`&embed=1` enables the ERP/RFQ frame contract with an explicit parent-origin
+allowlist and `viewer:ready`/`viewer:error` postMessage. See
+`docs/viewer-lane/EMBED-CONTRACT.md`.

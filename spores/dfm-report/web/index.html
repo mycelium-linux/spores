@@ -139,6 +139,10 @@
     .controls { top: 10px; right: 10px; }
     #hud { top: 10px; left: 10px; }
   }
+
+  .drawing-view { position: absolute; inset: 0; padding: 58px 24px 54px; overflow: auto; background: #0d1013; }
+  .drawing-sheet { min-height: 100%; display: grid; place-items: center; padding: 24px; background: #f3f0e7; border: 1px solid #3b4652; border-radius: 10px; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+  .drawing-sheet img { display: block; width: min(100%, 1200px); height: auto; max-height: calc(100vh - 190px); object-fit: contain; }
 </style>
 </head>
 <body>
@@ -191,6 +195,7 @@
     if (!window.WebGLRenderingContext) showFatal('WebGL is not available in this browser', '');
   });
 </script>
+<script src="./vendor/occt-import-js.js"></script>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 
@@ -202,7 +207,20 @@ const requestedPart = params.get('part');
 const requestedFile = params.get('file') || params.get('path');
 const expectedVersion = params.get('version');
 const desktop = params.get('desktop') || '';
-const VFS_ROOT = 'transmog-viewer';
+const EMBED = params.get('embed') === '1' || window.top !== window;
+// Quotron/ERP/RFQ hosts allowed to frame a scoped viewer. This is a
+// defense-in-depth client policy; the server-side mTLS/Desktop ACL is still the
+// authority. Add a host here only with the ERP owner's agreement.
+const EMBED_ORIGINS = new Set([
+  'https://quotron.myc',
+  'https://erp.myc',
+  'https://rfq.myc',
+  'https://quotron.fpl.dev',
+  'http://127.0.0.1:4173',
+  'http://localhost:4173',
+]);
+const CAD_FORMATS = new Set(['step', 'stp', 'iges', 'igs', 'stl', 'obj', '3mf']);
+const DRAWING_FORMATS = new Set(['svg', 'dxf']);
 const QUALITY_TESS = {
   auto: { ratio: 0.00035, min: 0.010, max: 0.250 },
   high: { ratio: 0.00012, min: 0.005, max: 0.080 },
@@ -263,58 +281,303 @@ function remember(key, payload) {
   }
 }
 
-function scopedVfsPath(value) {
-  let path = String(value || '').replace(/^\/+/, '');
-  if (path === VFS_ROOT) path = '';
-  else if (path.startsWith(`${VFS_ROOT}/`)) path = path.slice(VFS_ROOT.length + 1);
-  if (!path || path.split('/').some((part) => !part || part === '.' || part === '..')) {
-    throw new Error(`VFS path is outside the ${VFS_ROOT} scope`);
+function vfsPath(value) {
+  let path = String(value || '').trim().replace(/^\/+/, '');
+  if (!path || path.includes('\\') ||
+      /^[a-z][a-z0-9+.-]*:/i.test(path) ||
+      path.split('/').some((part) => !part || part === '.' || part === '..')) {
+    throw new Error('VFS launch must be a Desktop-relative path, not a URL or host path');
   }
   return path;
 }
 
-async function readVfs(path, expectVersion = expectedVersion) {
-  const relative = scopedVfsPath(path);
-  const query = new URLSearchParams({ path: relative });
-  if (desktop) query.set('desktop', desktop);
+function vfsQuery(path) {
+  if (!desktop) throw new Error('A VFS launch requires an explicit Desktop');
+  return new URLSearchParams({ desktop, path });
+}
+
+async function readVfsText(path, expectVersion = expectedVersion) {
+  const relative = vfsPath(path);
+  const query = vfsQuery(relative);
   const res = await fetch(`/api/vfs/read?${query}`, { cache: 'no-store' });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `HTTP ${res.status} reading VFS ${relative}`);
   if (expectVersion && String(body.version) !== String(expectVersion)) {
     throw new Error(`VFS version changed: requested ${expectVersion}, got ${body.version}`);
   }
+  return { relative, text: body.text, version: body.version, path: body.path };
+}
+
+async function readVfsBytes(path, expectVersion = expectedVersion) {
+  const relative = vfsPath(path);
+  const query = vfsQuery(relative);
+  const parent = relative.split('/').slice(0, -1).join('/');
+  const listQuery = new URLSearchParams({ desktop, path: parent });
+  const listing = await fetch(`/api/vfs/list?${listQuery}`, { cache: 'no-store' });
+  const listBody = await listing.json().catch(() => ({}));
+  if (!listing.ok) throw new Error(listBody.error || `HTTP ${listing.status} listing VFS ${parent}`);
+  const name = relative.split('/').pop();
+  const entry = (listBody.entries || []).find((item) => item.name === name && item.kind !== 'directory');
+  if (!entry) throw new Error(`VFS file not found: ${relative}`);
+  if (expectVersion && String(entry.version) !== String(expectVersion)) {
+    throw new Error(`VFS version changed: requested ${expectVersion}, got ${entry.version}`);
+  }
+  const raw = await fetch(`/api/vfs/raw?${query}`, { cache: 'no-store' });
+  if (!raw.ok) throw new Error(`HTTP ${raw.status} reading VFS ${relative}`);
+  return { relative, bytes: new Uint8Array(await raw.arrayBuffer()), version: entry.version };
+}
+
+async function readVfs(path, expectVersion = expectedVersion) {
+  const body = await readVfsText(path, expectVersion);
   const scene = JSON.parse(body.text);
   scene.__vfs = { path: body.path, version: body.version };
   return scene;
 }
 
+function extensionOf(path) {
+  return String(path || '').split('.').pop().toLowerCase();
+}
+
+let occtPromise;
+function occtModule() {
+  if (!window.occtimportjs) return Promise.reject(new Error('OCCT importer is not loaded'));
+  if (!occtPromise) {
+    occtPromise = window.occtimportjs({ locateFile: (file) => `./vendor/${file}` });
+  }
+  return occtPromise;
+}
+
+async function sha256Hex(bytes) {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function numericArray(value) {
+  if (!value) return [];
+  return Array.from(value, Number);
+}
+
+function parseStl(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const isBinary = bytes.length >= 84 && view.getUint32(80, true) > 0 &&
+    bytes.length >= 84 + view.getUint32(80, true) * 50;
+  const positions = [];
+  const indices = [];
+  if (isBinary) {
+    const count = view.getUint32(80, true);
+    if (bytes.length < 84 + count * 50) throw new Error('Binary STL is truncated');
+    for (let t = 0; t < count; t++) {
+      const base = 84 + t * 50;
+      const start = positions.length / 3;
+      for (let v = 0; v < 3; v++) {
+        const o = base + 12 + v * 12;
+        positions.push(view.getFloat32(o, true), view.getFloat32(o + 4, true), view.getFloat32(o + 8, true));
+        indices.push(start + v);
+      }
+    }
+  } else {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    const matches = [...text.matchAll(/vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g)];
+    if (!matches.length || matches.length % 3) throw new Error('ASCII STL has no complete triangles');
+    for (const match of matches) {
+      positions.push(Number(match[1]), Number(match[2]), Number(match[3]));
+      indices.push(indices.length);
+    }
+  }
+  if (!indices.length) throw new Error('STL contains no triangles');
+  return { positions, indices };
+}
+
+async function importCad(relative) {
+  const ext = extensionOf(relative);
+  const hint = ext === 'stp' ? 'step' : ext === 'igs' ? 'iges' : ext;
+  if (!CAD_FORMATS.has(ext)) {
+    throw new Error(`.${ext} is not supported by the scoped CAD importer yet`);
+  }
+  status(`importing ${ext.toUpperCase()} from the VFS…`, 'ready', 12);
+  const source = await readVfsBytes(relative);
+  if (ext === 'stl') {
+    const mesh = parseStl(source.bytes);
+    const digest = await sha256Hex(source.bytes);
+    status(`imported ${mesh.indices.length / 3} STL triangles`, 'ready', 100);
+    return {
+      mesh: { ...mesh, source_kind: 'mesh', source_sha256: digest, tessellator_version: 'stl-parser/1' },
+      findings: [],
+      source: relative,
+      __vfs: { path: relative, version: source.version },
+    };
+  }
+  status('tessellating with the authorized CAD importer…', 'ready', 45);
+  const occt = await occtModule();
+  const result = occt.ReadFile(hint, source.bytes, {
+    linearUnit: 'millimeter',
+    linearDeflection: 0.15,
+    angularDeflection: 0.5,
+  });
+  if (!result || result.success === false) {
+    throw new Error((result && (result.error || result.message)) || `The CAD importer refused ${relative}`);
+  }
+  const positions = [];
+  const indices = [];
+  for (const mesh of result.meshes || []) {
+    const p = numericArray(mesh?.attributes?.position?.array);
+    const idx = numericArray(mesh?.index?.array);
+    if (!p.length || !idx.length) continue;
+    const base = positions.length / 3;
+    positions.push(...p);
+    for (const i of idx) indices.push(Number(i) + base);
+  }
+  if (!indices.length) throw new Error(`The CAD importer found no triangles in ${relative}`);
+  const digest = await sha256Hex(source.bytes);
+  status(`imported ${indices.length / 3} triangles`, 'ready', 100);
+  return {
+    mesh: {
+      positions,
+      indices,
+      source_kind: 'mesh',
+      source_sha256: digest,
+      tessellator_version: `occt-import-js/${hint}`,
+    },
+    findings: [],
+    source: relative,
+    __vfs: { path: relative, version: source.version },
+  };
+}
+
+function sanitizeSvg(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  if (doc.querySelector('parsererror')) throw new Error('SVG could not be parsed');
+  doc.querySelectorAll('script, foreignObject, iframe, object, embed').forEach((el) => el.remove());
+  for (const el of doc.querySelectorAll('*')) {
+    for (const attr of [...el.attributes]) {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith('on')) el.removeAttribute(attr.name);
+      if ((name === 'href' || name === 'xlink:href') && /^(https?:|javascript:)/i.test(attr.value)) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  }
+  return new XMLSerializer().serializeToString(doc.documentElement);
+}
+
+function dxfToSvg(text) {
+  const lines = text.split(/\r?\n/);
+  const entities = [];
+  let current = null;
+  let inEntities = false;
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    const code = lines[i].trim();
+    const value = lines[i + 1].trim();
+    if (code === '0') {
+      if (current) entities.push(current);
+      current = value === 'ENDSEC' ? null : { type: value, values: [] };
+      if (value === 'SECTION') inEntities = false;
+      continue;
+    }
+    if (code === '2' && value === 'ENTITIES') inEntities = true;
+    if (current && inEntities) current.values.push([code, value]);
+  }
+  if (current) entities.push(current);
+  const figures = [];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const addPoint = (x, y) => {
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+  };
+  const pairs = (entity, code) => entity.values.filter(([c]) => c === code).map(([, v]) => Number(v));
+  const pair = (entity, code, fallback = 0) => Number(entity.values.find(([c]) => c === code)?.[1] ?? fallback);
+  for (const entity of entities) {
+    if (entity.type === 'LINE') {
+      const x1 = pair(entity, '10'), y1 = pair(entity, '20');
+      const x2 = pair(entity, '11'), y2 = pair(entity, '21');
+      addPoint(x1, y1); addPoint(x2, y2);
+      figures.push({ kind: 'line', x1, y1, x2, y2 });
+    } else if (entity.type === 'CIRCLE') {
+      const cx = pair(entity, '10'), cy = pair(entity, '20'), r = pair(entity, '40');
+      addPoint(cx - r, cy - r); addPoint(cx + r, cy + r);
+      figures.push({ kind: 'circle', cx, cy, r });
+    } else if (entity.type === 'ARC') {
+      const cx = pair(entity, '10'), cy = pair(entity, '20'), r = pair(entity, '40');
+      const a0 = pair(entity, '50') * Math.PI / 180, a1 = pair(entity, '51') * Math.PI / 180;
+      const pts = [];
+      for (let i = 0; i <= 32; i++) {
+        const a = a0 + (a1 - a0) * i / 32;
+        const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+        addPoint(x, y); pts.push([x, y]);
+      }
+      figures.push({ kind: 'polyline', pts, closed: false });
+    } else if (entity.type === 'LWPOLYLINE' || entity.type === 'POLYLINE') {
+      const xs = pairs(entity, '10'), ys = pairs(entity, '20');
+      const pts = xs.map((x, i) => [x, ys[i]]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+      if (pts.length) {
+        pts.forEach(([x, y]) => addPoint(x, y));
+        figures.push({ kind: 'polyline', pts, closed: (pair(entity, '70') & 1) === 1 });
+      }
+    }
+  }
+  if (!figures.length || !Number.isFinite(minX)) throw new Error('DXF contains no supported LINE/CIRCLE/ARC/POLYLINE entities');
+  const span = Math.max(maxX - minX, maxY - minY, 1);
+  const pad = span * 0.04;
+  const project = (x, y) => [x, maxY - y];
+  const body = figures.map((fig) => {
+    if (fig.kind === 'line') {
+      const [x1, y1] = project(fig.x1, fig.y1), [x2, y2] = project(fig.x2, fig.y2);
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    }
+    if (fig.kind === 'circle') {
+      const [cx, cy] = project(fig.cx, fig.cy);
+      return `<circle cx="${cx}" cy="${cy}" r="${fig.r}"/>`;
+    }
+    const d = fig.pts.map(([x, y], i) => {
+      const [px, py] = project(x, y);
+      return `${i ? 'L' : 'M'}${px},${py}`;
+    }).join(' ') + (fig.closed ? ' Z' : '');
+    return `<path d="${d}"${fig.closed ? '' : ' fill="none"'}/>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}"><g fill="none" stroke="#14181d" stroke-width="${span / 420}" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+}
+
 async function readVfsScene(path) {
-  const relative = scopedVfsPath(path);
-  if (/\.json$/i.test(relative)) return readVfs(relative);
-  // A CAD source is rendered only from a companion scene produced by the
-  // existing Transmog tagged tessellator. If there is no authorized companion,
-  // refuse explicitly instead of drawing a made-up mesh.
-  const sidecar = `${relative}.scene.json`;
-  let scene;
-  try {
-    scene = await readVfs(sidecar, null);
-  } catch (error) {
-    throw new Error(
-      `No authorized converted scene for ${relative}. ` +
-      `Expected ${sidecar} produced from this exact VFS source; ` +
-      `on-demand CAD conversion is not available in this viewer build.`
-    );
+  const relative = vfsPath(path);
+  const ext = extensionOf(relative);
+  if (ext === 'json') return readVfs(relative);
+  if (DRAWING_FORMATS.has(ext)) {
+    const body = await readVfsText(relative);
+    const markup = ext === 'svg' ? sanitizeSvg(body.text) : dxfToSvg(body.text);
+    return {
+      __drawing: { format: ext, markup },
+      source: relative,
+      __vfs: { path: body.path, version: body.version },
+    };
   }
-  const sourcePath = scene.__source_path ? scopedVfsPath(scene.__source_path) : relative;
-  if (sourcePath !== relative) {
-    throw new Error(`Scene belongs to ${scene.__source_path}, not ${relative}`);
+  return importCad(relative);
+}
+
+function embedOrigin() {
+  if (!EMBED) return null;
+  let ancestors = [];
+  try { ancestors = [...(location.ancestorOrigins || [])]; } catch (_) {}
+  if (!ancestors.length && document.referrer) {
+    try { ancestors = [new URL(document.referrer).origin]; } catch (_) {}
   }
-  if (expectedVersion && scene.__source_version != null &&
-      String(scene.__source_version) !== String(expectedVersion)) {
-    throw new Error(`VFS source version changed: requested ${expectedVersion}, scene is for ${scene.__source_version}`);
+  return ancestors[0] || 'null';
+}
+
+function enforceEmbedPolicy() {
+  if (!EMBED) return null;
+  const origin = embedOrigin();
+  if (!EMBED_ORIGINS.has(origin)) {
+    throw new Error(`Embedding origin ${origin} is not allowed to load a scoped model`);
   }
-  scene.__vfs = { path: relative, version: scene.__source_version ?? expectedVersion };
-  return scene;
+  return origin;
+}
+
+function notifyParent(origin, type, detail = {}) {
+  if (!origin) return;
+  window.parent.postMessage({ source: 'mycelium-viewer', type, ...detail }, origin);
 }
 
 async function loadScene() {
@@ -332,9 +595,7 @@ async function loadScene() {
     return scene;
   }
   if (requestedFile) {
-    // A Files/Spore launch handle is a path inside the Spore's declared VFS
-    // root, plus the version the Files surface observed. It is never a URL and
-    // never leaves that root; the viewer host enforces the scope.
+    if (EMBED && !expectedVersion) throw new Error('Embedded viewer launches require an explicit version');
     return await readVfsScene(requestedFile);
   }
   if (requestedData) {
@@ -342,13 +603,11 @@ async function loadScene() {
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${requestedData}`);
     return await res.json();
   }
-  try {
-    return await readVfs('liftpin.json');
-  } catch (error) {
-    const res = await fetch('./scene.json', { cache: 'no-store' });
-    if (!res.ok) throw error;
-    return await res.json();
-  }
+  // A direct visit is a self-contained, non-customer demo. VFS launches always
+  // carry desktop/file/version and never silently fall back to another file.
+  const res = await fetch('./scene.json', { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ./scene.json`);
+  return await res.json();
 }
 
 function normalizeMesh(payload) {
@@ -510,10 +769,55 @@ function subsetGeometry(shaded, triangles) {
   return { geometry: g, map };
 }
 
+function renderDrawing(stage, data) {
+  const drawing = data.__drawing;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'drawing-view';
+  const sheet = document.createElement('div');
+  sheet.className = 'drawing-sheet';
+  const img = document.createElement('img');
+  img.alt = `${drawing.format.toUpperCase()} drawing`;
+  const url = URL.createObjectURL(new Blob([drawing.markup], { type: 'image/svg+xml' }));
+  img.src = url;
+  img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+  sheet.append(img);
+  wrapper.append(sheet);
+  stage.append(wrapper);
+
+  const name = String(data.source || '').split('/').pop() || 'drawing';
+  document.getElementById('part').textContent = name;
+  document.getElementById('sub').textContent =
+    `${drawing.format.toUpperCase()} · ${data.__vfs?.version != null ? `v${data.__vfs.version}` : 'current'} · scoped VFS`;
+  document.getElementById('sideTitle').textContent = '2D drawing';
+  document.getElementById('counts').textContent = 'vector geometry · no invented 3D';
+  document.getElementById('list').replaceChildren();
+  document.getElementById('foot').textContent = `source: ${data.__vfs?.path || data.source}`;
+  document.getElementById('hint').textContent = 'Drawing is rendered from the authorized VFS source; no synthetic mesh.';
+  status(`${drawing.format.toUpperCase()} drawing · ${data.__vfs?.version != null ? `v${data.__vfs.version}` : 'current'}`, 'ready', 100);
+  metrics.source_kind = 'drawing';
+  metrics.source = data.__vfs?.path || data.source || null;
+  metrics.scene_version = data.__vfs?.version ?? null;
+  metrics.coarse_triangles = null;
+  metrics.renderer = drawing.format.toUpperCase();
+}
+
 async function boot() {
   mark('boot');
+  const embed = enforceEmbedPolicy();
   const data = await loadScene();
   mark('scene_loaded');
+  const stage = document.getElementById('stage');
+  if (data.__drawing) {
+    renderDrawing(stage, data);
+    notifyParent(embed, 'viewer:ready', {
+      file: data.__vfs?.path || null,
+      version: data.__vfs?.version ?? null,
+      desktop: desktop || null,
+      kind: 'drawing',
+      format: data.__drawing.format,
+    });
+    return;
+  }
   const mesh = normalizeMesh(data.mesh);
   const findings = Array.isArray(data.findings) ? data.findings : [];
   metrics.source_kind = mesh.source_kind;
@@ -521,8 +825,6 @@ async function boot() {
   metrics.coarse_triangles = mesh.triangleCount;
   metrics.source = data.source || data.__entry?.source || data.__vfs?.path || null;
   metrics.scene_version = data.__vfs?.version ?? null;
-
-  const stage = document.getElementById('stage');
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1276,11 +1578,23 @@ async function boot() {
     if (Number.isInteger(initialFace) && allFaceIds().includes(initialFace)) selectFace(initialFace);
   }
   requestAnimationFrame(frame);
+  notifyParent(embed, 'viewer:ready', {
+    file: data.__vfs?.path || data.source || null,
+    version: data.__vfs?.version ?? null,
+    desktop: desktop || null,
+    kind: mesh.source_kind === 'brep' ? 'brep' : 'mesh',
+    triangles: mesh.triangleCount,
+  });
   if (bench) {
     setTimeout(() => { if (metrics.frame_ms == null) finishBench(); }, 6000);
   }
 }
-await boot().catch(e => showFatal('startup failed', e));
+await boot().catch(e => {
+  showFatal('startup failed', e);
+  try {
+    notifyParent(embedOrigin(), 'viewer:error', { message: String(e?.message || e) });
+  } catch (_) {}
+});
 </script>
 </body>
 </html>
