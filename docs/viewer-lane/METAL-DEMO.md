@@ -64,3 +64,24 @@ Playwright Chromium, 1600 × 1000, `/?demo=metal`:
   `screenshot-finding.png` (kept in the deployment receipt state directory).
 
 No machine execution, no NC output, no public ingress, no new credential.
+
+## Studio deployment (2026-12-01)
+
+Installed into `~/.mycelium/spores` as `dev.fungos.dfm` 0.2.1, package digest
+`0eab83d2e2946cc2890269c3b8a2e8104cf86e69066d11c794def518fdc58ae7`
+(generation `d2c8a8410f73d66b593ee445f502fc9c08b563477d019a79583940eeca040b47`).
+
+Verified from the Studio host:
+
+* no client certificate: `403`;
+* Playwright Chromium with the existing operator client identity:
+  `https://viewer.myc/?demo=metal` -> `200`, 49 findings, 3 setups, stock on,
+  zero console/page errors;
+* same-host fallback: `http://viewer.myc:8799/?demo=metal` (Host-routed to the
+  loopback Loam listener) -> `200`, same scene, zero errors;
+* `https://viewer.myc/demo/nist-metal.json` -> `200`, 373,268 bytes, SHA-256
+  `93f9cc3310340d66fe259aad0145755cb77d9f90b79ce66f0a69e9d7e734d1cf`.
+
+The Files “Manufacture” action was not added: an arbitrary STEP has no upstream
+DFM/setup evidence in that flow, and inventing a demo handle for any model would
+be a false action. The direct private `?demo=metal` entry is the fallback.
