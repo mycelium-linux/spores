@@ -47,6 +47,23 @@
   #hint { position: absolute; left: 16px; bottom: 12px; color: #5d6a78; font-size: 11px;
     pointer-events: none; }
 
+  #evidence { position: absolute; left: 16px; top: 76px; display: flex; gap: 5px;
+    flex-wrap: wrap; max-width: min(620px, calc(100% - 32px)); pointer-events: none; }
+  .evidence-pill { font-size: 10px; line-height: 1.2; padding: 3px 7px; border-radius: 999px;
+    border: 1px solid #2e3944; background: rgba(20,24,29,.82); color: #b9c5d1; }
+  .evidence-pill b { color: var(--ink); font-weight: 600; }
+  .evidence-pill.absent { border-style: dashed; color: #788593; }
+  #setupInfo { position: absolute; left: 16px; bottom: 92px; max-width: min(560px, calc(100% - 32px));
+    background: rgba(20,24,29,.9); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 9px; color: #b9c5d1; font-size: 11px; pointer-events: none; display: none; }
+  #setupInfo b { color: var(--ink); }
+  #setupRail { position: absolute; left: 16px; bottom: 58px; display: none; gap: 6px;
+    align-items: center; flex-wrap: wrap; pointer-events: auto; }
+  .setup-button { background: rgba(20,24,29,.92); color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; cursor: pointer; }
+  .setup-button:hover { border-color: #3a4654; color: var(--ink); }
+  .setup-button.active { color: #0d1013; background: var(--note); border-color: var(--note); font-weight: 600; }
+
   .controls { position: absolute; right: 14px; top: 14px; display: flex; gap: 7px;
     align-items: center; pointer-events: auto; }
   .controls select, .controls button { background: rgba(20,24,29,.92); color: var(--ink);
@@ -153,6 +170,7 @@
       <h1 id="part">—</h1>
       <p id="sub">—</p>
     </div>
+    <div id="evidence"></div>
     <div class="controls">
       <label for="quality" style="display:none">quality</label>
       <select id="quality" aria-label="Tessellation quality">
@@ -160,9 +178,12 @@
         <option value="high">High</option>
         <option value="base">Base</option>
       </select>
+      <button id="stock" type="button" aria-pressed="true" title="Toggle stock envelope">Stock</button>
       <button id="fit" type="button" title="Fit part">Fit</button>
     </div>
     <div id="status" class="ready"><span class="bar"><i id="progress"></i></span><span id="statusText">loading…</span></div>
+    <div id="setupInfo"></div>
+    <div id="setupRail" aria-label="Proposed setups"></div>
     <div id="hint">drag to orbit · right-drag or shift-drag to pan · scroll to zoom · Esc to clear</div>
     <div id="card"></div>
   </div>
@@ -201,7 +222,11 @@ import * as THREE from './vendor/three.module.js';
 
 const params = new URLSearchParams(location.search);
 const requestedData = params.get('data');
+const requestedDemo = params.get('demo');
 const requestedPart = params.get('part');
+const DEMO_SCENES = {
+  metal: './demo/nist-metal.json',
+};
 // `file` is the viewer contract; `path` is the Files/Spore spelling used by the
 // current Files integration. Both are a scoped VFS path, never a URL.
 const requestedFile = params.get('file') || params.get('path');
@@ -598,6 +623,13 @@ async function loadScene() {
     if (EMBED && !expectedVersion) throw new Error('Embedded viewer launches require an explicit version');
     return await readVfsScene(requestedFile);
   }
+  if (requestedDemo) {
+    const path = DEMO_SCENES[requestedDemo];
+    if (!path) throw new Error(`unknown demo ${requestedDemo}`);
+    const res = await fetch(path, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${path}`);
+    return await res.json();
+  }
   if (requestedData) {
     const res = await fetch(`./${requestedData}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${requestedData}`);
@@ -750,7 +782,9 @@ function subsetGeometry(shaded, triangles) {
   triangles.forEach((t, j) => {
     map[j] = t;
     for (let k = 0; k < 3; k++) {
-      const src = t * 3 + k;
+      // `shadeMesh` deduplicates vertices by welded position + B-rep face, so
+      // triangle t's corners are the indices at t*3, not positions at t*3.
+      const src = shaded.indices[t * 3 + k];
       p[v * 3] = shaded.positions[src * 3];
       p[v * 3 + 1] = shaded.positions[src * 3 + 1];
       p[v * 3 + 2] = shaded.positions[src * 3 + 2];
@@ -820,6 +854,7 @@ async function boot() {
   }
   const mesh = normalizeMesh(data.mesh);
   const findings = Array.isArray(data.findings) ? data.findings : [];
+  const evidence = data.evidence && typeof data.evidence === 'object' ? data.evidence : null;
   metrics.source_kind = mesh.source_kind;
   metrics.source_sha256 = data.source_sha256 || mesh.source_sha256 || null;
   metrics.coarse_triangles = mesh.triangleCount;
@@ -915,6 +950,10 @@ async function boot() {
   let selectedFinding = null;
   let selectedFace = null;
   let locked = null;
+  let stockOn = Boolean(evidence?.stock?.status === 'present');
+  let selectedSetup = evidence?.setups?.items?.length ? 0 : null;
+  let stockGroup = null;
+  let setupGroup = null;
 
   const idSpace = findings.some(f => (f.geometry?.face_ids || []).length) || mesh.source_kind === 'brep'
     ? 'brep' : 'mesh';
@@ -929,6 +968,148 @@ async function boot() {
     if (idSpace === 'mesh') return view.assign || [];
     return view.face_of_triangle || [];
   };
+
+  const setupPalette = [0x6aa9ff, 0xf0a32c, 0x4ec98a];
+  const dirLabel = (d) => {
+    const parts = [];
+    if (Math.abs(d[0]) > 0.05) parts.push(`${d[0] > 0 ? '+' : '−'}X`);
+    if (Math.abs(d[1]) > 0.05) parts.push(`${d[1] > 0 ? '+' : '−'}Y`);
+    if (Math.abs(d[2]) > 0.05) parts.push(`${d[2] > 0 ? '+' : '−'}Z`);
+    return parts.join('') || '—';
+  };
+  function disposeOverlay(obj) {
+    if (!obj) return;
+    group.remove(obj);
+    obj.traverse?.((node) => {
+      node.geometry?.dispose?.();
+      if (Array.isArray(node.material)) node.material.forEach((m) => m.dispose?.());
+      else node.material?.dispose?.();
+    });
+  }
+  function buildStockOverlay() {
+    const stock = evidence?.stock;
+    if (!stockOn || stock?.status !== 'present' || !Array.isArray(stock.stock_mm)) return;
+    const [sx, sy, sz] = stock.stock_mm.map(Number);
+    if (![sx, sy, sz].every((v) => Number.isFinite(v) && v > 0)) return;
+    stockGroup = new THREE.Group();
+    const geo = new THREE.BoxGeometry(sx, sy, sz);
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({
+        color: 0x7e8fa0, transparent: true, opacity: 0.5, depthWrite: false,
+      }));
+    geo.dispose();
+    stockGroup.add(edges);
+    const faceMat = new THREE.MeshBasicMaterial({
+      color: 0x6aa9ff, transparent: true, opacity: 0.035, depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    stockGroup.add(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), faceMat));
+    stockGroup.position.copy(centre);
+    stockGroup.renderOrder = -1;
+    group.add(stockGroup);
+  }
+  function buildSetupOverlay() {
+    if (selectedSetup == null) return;
+    const setup = evidence?.setups?.items?.[selectedSetup];
+    if (!setup || !Array.isArray(setup.direction)) return;
+    const d = new THREE.Vector3(...setup.direction.map(Number));
+    if (!Number.isFinite(d.x + d.y + d.z) || d.lengthSq() < 1e-12) return;
+    d.normalize();
+    const color = setupPalette[selectedSetup % setupPalette.length];
+    const length = radius * 0.95;
+    const headLength = radius * 0.1;
+    const headWidth = radius * 0.055;
+    const approach = d.clone().negate();
+    const origin = centre.clone().addScaledVector(d, radius * 0.92);
+    const tip = origin.clone().addScaledVector(approach, length);
+    setupGroup = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.86, depthWrite: false,
+    });
+    const shaftLength = length - headLength;
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(headWidth * 0.2, headWidth * 0.2, shaftLength, 10), mat);
+    shaft.position.copy(origin).addScaledVector(approach, shaftLength / 2);
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), approach);
+    setupGroup.add(shaft);
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(headWidth, headLength, 16), mat.clone());
+    cone.position.copy(tip).addScaledVector(d, headLength / 2);
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), approach);
+    setupGroup.add(cone);
+    const ringRadius = radius * 0.43;
+    const ringLine = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(
+        Array.from({ length: 80 }, (_, i) => {
+          const a = i / 80 * Math.PI * 2;
+          return new THREE.Vector3(Math.cos(a) * ringRadius, Math.sin(a) * ringRadius, 0);
+        })),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.68, depthWrite: false }));
+    ringLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+    ringLine.position.copy(centre).addScaledVector(d, radius * 0.42);
+    setupGroup.add(ringLine);
+    group.add(setupGroup);
+  }
+  function updateEvidenceChrome() {
+    const host = document.getElementById('evidence');
+    if (!host || !evidence) return;
+    const pill = (html, absent = false) =>
+      `<span class="evidence-pill${absent ? ' absent' : ''}">${html}</span>`;
+    const items = [];
+    if (evidence.cad?.status === 'present')
+      items.push(pill(`<b>CAD</b> · STEP B-rep · ${Number(evidence.cad.triangles || 0).toLocaleString()} tris`));
+    if (evidence.features?.status === 'present')
+      items.push(pill(`<b>Features</b> · ${evidence.features.count ?? '—'} recognised`));
+    if (evidence.dfm?.status === 'present')
+      items.push(pill(`<b>DFM</b> · ${findings.length} findings`));
+    if (evidence.setups?.status === 'present')
+      items.push(pill(`<b>Setups</b> · ${evidence.setups.items.length} proposed`));
+    items.push(pill(`<b>WCS</b> · ${evidence.wcs?.status === 'present' ? 'present' : 'absent'}`, evidence.wcs?.status !== 'present'));
+    items.push(pill(`<b>Sim / NC</b> · ${evidence.simulation?.status === 'present' || evidence.nc?.status === 'present' ? 'supplied' : 'not supplied'}`, !(evidence.simulation?.status === 'present' || evidence.nc?.status === 'present')));
+    host.innerHTML = items.join('');
+    const stockButton = document.getElementById('stock');
+    if (stockButton) {
+      const available = evidence.stock?.status === 'present';
+      stockButton.hidden = !available;
+      stockButton.setAttribute('aria-pressed', String(stockOn && available));
+      stockButton.textContent = stockOn && available ? 'Stock on' : 'Stock';
+    }
+    const rail = document.getElementById('setupRail');
+    const info = document.getElementById('setupInfo');
+    if (!rail || !info) return;
+    if (!evidence.setups?.items?.length) { rail.style.display = 'none'; info.style.display = 'none'; return; }
+    rail.style.display = 'flex';
+    rail.innerHTML = '';
+    evidence.setups.items.forEach((setup, index) => {
+      const button = document.createElement('button');
+      button.className = `setup-button${selectedSetup === index ? ' active' : ''}`;
+      button.type = 'button';
+      button.textContent = `S${setup.setup} ${dirLabel(setup.direction)}`;
+      button.title = `Proposed setup ${setup.setup}: ${setup.operation_count} operation(s)`;
+      button.addEventListener('click', () => {
+        selectedSetup = selectedSetup === index ? null : index;
+        rebuildEvidenceOverlays();
+      });
+      rail.appendChild(button);
+    });
+    const selected = selectedSetup == null ? null : evidence.setups.items[selectedSetup];
+    if (!selected) { info.style.display = 'none'; return; }
+    info.style.display = 'block';
+    info.innerHTML = `<b>Setup ${selected.setup}</b> · tool travels ${dirLabel(selected.direction.map((v) => -v))}, ` +
+      `fixture faces ${dirLabel(selected.direction)} · ${selected.operation_count} operation(s). ` +
+      `Proposed from access directions (a lower bound), not a released process plan.`;
+  }
+  function rebuildEvidenceOverlays() {
+    if (stockGroup) { disposeOverlay(stockGroup); stockGroup = null; }
+    if (setupGroup) { disposeOverlay(setupGroup); setupGroup = null; }
+    buildStockOverlay();
+    buildSetupOverlay();
+    updateEvidenceChrome();
+  }
+  document.getElementById('stock')?.addEventListener('click', () => {
+    stockOn = !stockOn;
+    rebuildEvidenceOverlays();
+  });
 
   const anchorOf = new Map();
   function rebuildAnchors() {
@@ -1030,7 +1211,10 @@ async function boot() {
     buildHot();
     buildSelection();
     makeEdgeOverlay();
-    if (initial) rebuildAnchors();
+    if (initial) {
+      rebuildAnchors();
+      rebuildEvidenceOverlays();
+    }
     updateSidebar();
     updateSub();
     updateCard();
@@ -1358,11 +1542,13 @@ async function boot() {
       `${view ? view.triangleCount.toLocaleString() : 0} tris`;
   }
   document.getElementById('foot').textContent =
-    `source: ${metrics.source || 'bundled scene'}${metrics.scene_version != null ? ` v${metrics.scene_version}` : ''}. ` +
-    'notes are stored in this browser only (localStorage). ' +
-    (idSpace === 'mesh'
-      ? 'Mesh inputs do not gain CAD detail from a smaller deflection.'
-      : 'Face highlights use exact face_of_triangle tags; no synthetic face id is painted.');
+    `source: ${metrics.source || data.evidence?.source?.path || 'bundled scene'}${metrics.scene_version != null ? ` v${metrics.scene_version}` : ''}. ` +
+    (data.evidence
+      ? `DFM and setup evidence came from Transmog on the pinned STEP. ${data.evidence.stock?.note || ''} ${data.evidence.wcs?.note || ''}`
+      : 'notes are stored in this browser only (localStorage). ' +
+        (idSpace === 'mesh'
+          ? 'Mesh inputs do not gain CAD detail from a smaller deflection.'
+          : 'Face highlights use exact face_of_triangle tags; no synthetic face id is painted.'));
 
   // ---------------------------------------------------------------- resize/loop
   function resize() {
@@ -1405,6 +1591,10 @@ async function boot() {
     }, 320);
   }
   async function requestRefine({ reason = 'quality', deflection = null } = {}) {
+    if (data.final) {
+      status('ready · pinned demo scene', 'ready', 100);
+      return;
+    }
     if (mesh.source_kind !== 'brep') {
       status('mesh input · base resolution only (no CAD subdivision)', 'ready', 100);
       return;
