@@ -64,6 +64,66 @@
   .setup-button:hover { border-color: #3a4654; color: var(--ink); }
   .setup-button.active { color: #0d1013; background: var(--note); border-color: var(--note); font-weight: 600; }
 
+  .crumbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .crumb-sep { color: #4f5c69; }
+  .parts-button { pointer-events: auto; background: rgba(20,24,29,.92); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font: inherit;
+    font-size: 11px; cursor: pointer; }
+  .parts-button:hover { border-color: #3a4654; }
+  .parts-button b { color: var(--note); font-weight: 600; }
+
+  #pickerBackdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    padding: 18px; background: rgba(5,8,11,.74); backdrop-filter: blur(7px); }
+  #pickerBackdrop[hidden] { display: none; }
+  #pickerPanel { width: min(980px, 100%); max-height: min(86vh, 820px); display: flex;
+    flex-direction: column; overflow: hidden; background: #11161b; border: 1px solid #303b46;
+    border-radius: 14px; box-shadow: 0 26px 80px rgba(0,0,0,.7); }
+  .picker-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+  .picker-head h2 { margin: 0 0 3px; font-size: 16px; }
+  .picker-head p { margin: 0; color: var(--muted); font-size: 11.5px; }
+  .picker-close { background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 7px; padding: 5px 9px; font: inherit; font-size: 11px; cursor: pointer; }
+  .picker-close:hover { border-color: #3a4654; }
+  .picker-search { display: flex; align-items: center; gap: 10px; padding: 10px 18px;
+    border-bottom: 1px solid var(--line); }
+  #pickerSearch { flex: 1; min-width: 0; background: #0d1115; color: var(--ink); border: 1px solid #2d3843;
+    border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 12px; }
+  #pickerSearch:focus { outline: 2px solid #6aa9ff55; border-color: #4c7fbd; }
+  #pickerCount { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  #pickerStatus { padding: 0 18px; color: var(--muted); font-size: 11.5px; min-height: 18px; }
+  #pickerGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    padding: 12px 18px 16px; overflow: auto; min-height: 0; }
+  .picker-cell { display: flex; min-width: 0; }
+.picker-card { display: flex; flex-direction: column; width: 100%; min-width: 0; text-align: left; padding: 0;
+    background: var(--panel2); color: inherit; border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; cursor: pointer; font: inherit; }
+  .picker-card:hover, .picker-card:focus-visible { border-color: #4c7fbd; outline: none; }
+  .picker-card.current { border-color: #6aa9ff; box-shadow: 0 0 0 1px #6aa9ff88 inset; }
+  .picker-card.loading { opacity: .62; pointer-events: none; }
+  .picker-thumb { position: relative; aspect-ratio: 16 / 10; background: #090c0f;
+    border-bottom: 1px solid var(--line); overflow: hidden; }
+  .picker-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .picker-thumb .thumb-missing { position: absolute; inset: 0; display: grid; place-items: center;
+    color: #63717e; font-size: 10px; }
+  .picker-current { position: absolute; right: 7px; top: 7px; color: #0d1013; background: var(--note);
+    border-radius: 999px; padding: 1px 7px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+  .picker-body { padding: 10px 11px 11px; display: flex; flex-direction: column; gap: 6px; }
+  .picker-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .picker-title strong { font-size: 12.5px; line-height: 1.25; }
+  .picker-verdict { font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); white-space: nowrap; }
+  .picker-verdict.blocked { color: var(--block); }
+  .picker-verdict.makeable { color: var(--ok); }
+  .picker-study { color: #b9c5d1; font-size: 10.5px; }
+  .picker-stats { display: flex; flex-wrap: wrap; gap: 4px; }
+  .picker-stat { border: 1px solid #2c3742; border-radius: 999px; padding: 1px 6px;
+    color: var(--muted); font-size: 9.5px; }
+  .picker-stat.hot { color: var(--warn); border-color: #5c4522; }
+  .picker-note { color: #6f7d8b; font-size: 9.5px; margin-top: auto; }
+  .picker-foot { border-top: 1px solid var(--line); padding: 9px 18px; color: #65717f;
+    font-size: 10px; }
+
   .controls { position: absolute; right: 14px; top: 14px; display: flex; gap: 7px;
     align-items: center; pointer-events: auto; }
   .controls select, .controls button { background: rgba(20,24,29,.92); color: var(--ink);
@@ -155,7 +215,22 @@
     #side { border-left: 0; border-top: 1px solid var(--line); }
     .controls { top: 10px; right: 10px; }
     #hud { top: 10px; left: 10px; }
+    #pickerBackdrop { padding: 0; }
+    #pickerPanel { width: 100%; height: 100%; max-height: none; border-radius: 0; border-left: 0; border-right: 0; }
+    #pickerGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px 14px; }
+    .picker-head, .picker-search { padding-left: 12px; padding-right: 12px; }
+    #pickerStatus, .picker-foot { padding-left: 12px; padding-right: 12px; }
   }
+  @media (max-width: 560px) {
+    #pickerGrid { grid-template-columns: minmax(0, 1fr); }
+    .picker-thumb { aspect-ratio: 16 / 8.5; }
+  }
+
+  body.thumb #side, body.thumb #hud, body.thumb .controls, body.thumb #status,
+  body.thumb #hint, body.thumb #evidence, body.thumb #setupInfo, body.thumb #setupRail,
+  body.thumb #card { display: none !important; }
+  body.thumb #app { grid-template-columns: minmax(0, 1fr); }
+  body.thumb #stage { background: #0b0e11; }
 
   .drawing-view { position: absolute; inset: 0; padding: 58px 24px 54px; overflow: auto; background: #0d1013; }
   .drawing-sheet { min-height: 100%; display: grid; place-items: center; padding: 24px; background: #f3f0e7; border: 1px solid #3b4652; border-radius: 10px; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
@@ -166,7 +241,7 @@
 <div id="app">
   <div id="stage">
     <div id="hud">
-      <div class="crumbs"><a href="./parts.html">← All parts</a></div>
+      <div class="crumbs"><a href="./parts.html">← All parts</a><span class="crumb-sep">·</span><button class="parts-button" id="partsButton" type="button" hidden>Demo parts <b id="partsCount">—</b></button></div>
       <h1 id="part">—</h1>
       <p id="sub">—</p>
     </div>
@@ -196,6 +271,24 @@
     <footer id="foot"></footer>
   </aside>
 </div>
+<div id="pickerBackdrop" hidden>
+  <section id="pickerPanel" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <header class="picker-head">
+      <div>
+        <h2 id="pickerTitle">Demo parts</h2>
+        <p>Same private viewer. Each part loads its own geometry, DFM, stock, setups and operation receipt.</p>
+      </div>
+      <button class="picker-close" id="pickerClose" type="button">Close</button>
+    </header>
+    <div class="picker-search">
+      <input id="pickerSearch" type="search" placeholder="Search part, material, process, machine…" autocomplete="off" aria-controls="pickerGrid" />
+      <span id="pickerCount"></span>
+    </div>
+    <div id="pickerStatus" role="status"></div>
+    <div id="pickerGrid" role="list"></div>
+    <div class="picker-foot">Counts are shown only when the loaded receipt verifies them. Setups are proposed, not simulation or NC; WCS and sim/NC remain absent unless supplied upstream.</div>
+  </section>
+</div>
 <pre id="bench" aria-hidden="true"></pre>
 
 <div id="fatal" style="display:none;position:fixed;inset:0;z-index:99;background:#1a0d0d;
@@ -224,12 +317,37 @@ const params = new URLSearchParams(location.search);
 const requestedData = params.get('data');
 const requestedDemo = params.get('demo');
 const requestedPart = params.get('part');
-const DEMO_SCENES = {
-  metal: './demo/nist-metal.json',
-};
+const DEMO_MANIFEST = './demo/parts.json';
+let demoManifestCache = null;
+async function demoManifest() {
+  if (!demoManifestCache) {
+    demoManifestCache = (async () => {
+      const res = await fetch(DEMO_MANIFEST, { cache: 'no-store' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status} loading ${DEMO_MANIFEST}`);
+      if (!Array.isArray(body.parts) || !body.parts.length) {
+        throw new Error('Demo parts manifest has no published parts');
+      }
+      return body;
+    })();
+  }
+  return demoManifestCache;
+}
+async function loadDemoScene(id) {
+  const manifest = await demoManifest();
+  const entry = manifest.parts.find((part) => part.id === id);
+  if (!entry) throw new Error(`Unknown demo part "${id}"`);
+  if (!entry.scene) throw new Error(`Demo part "${id}" has no scene`);
+  const res = await fetch(`./demo/${entry.scene}`, { cache: 'no-store' });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status} loading demo part "${id}"`);
+  return { entry, scene: body };
+}
 // `file` is the viewer contract; `path` is the Files/Spore spelling used by the
 // current Files integration. Both are a scoped VFS path, never a URL.
 const requestedFile = params.get('file') || params.get('path');
+const THUMB = params.get('thumb') === '1';
+if (THUMB) document.body.classList.add('thumb');
 const expectedVersion = params.get('version');
 const desktop = params.get('desktop') || '';
 const EMBED = params.get('embed') === '1' || window.top !== window;
@@ -624,11 +742,9 @@ async function loadScene() {
     return await readVfsScene(requestedFile);
   }
   if (requestedDemo) {
-    const path = DEMO_SCENES[requestedDemo];
-    if (!path) throw new Error(`unknown demo ${requestedDemo}`);
-    const res = await fetch(path, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${path}`);
-    return await res.json();
+    const { entry, scene } = await loadDemoScene(requestedDemo);
+    scene.__demoEntry = entry;
+    return scene;
   }
   if (requestedData) {
     const res = await fetch(`./${requestedData}`, { cache: 'no-store' });
@@ -855,6 +971,7 @@ async function boot() {
   const mesh = normalizeMesh(data.mesh);
   const findings = Array.isArray(data.findings) ? data.findings : [];
   const evidence = data.evidence && typeof data.evidence === 'object' ? data.evidence : null;
+  const demoEntry = data.__demoEntry || null;
   metrics.source_kind = mesh.source_kind;
   metrics.source_sha256 = data.source_sha256 || mesh.source_sha256 || null;
   metrics.coarse_triangles = mesh.triangleCount;
@@ -950,8 +1067,8 @@ async function boot() {
   let selectedFinding = null;
   let selectedFace = null;
   let locked = null;
-  let stockOn = Boolean(evidence?.stock?.status === 'present');
-  let selectedSetup = evidence?.setups?.items?.length ? 0 : null;
+  let stockOn = !THUMB && Boolean(evidence?.stock?.status === 'present');
+  let selectedSetup = !THUMB && evidence?.setups?.items?.length ? 0 : null;
   let stockGroup = null;
   let setupGroup = null;
 
@@ -960,7 +1077,7 @@ async function boot() {
   const idsOf = f => idSpace === 'mesh'
     ? (f.patch_ids || [])
     : ((f.geometry && f.geometry.face_ids) || []);
-  let hotIds = new Set(findings.flatMap(idsOf));
+  let hotIds = THUMB ? new Set() : new Set(findings.flatMap(idsOf));
   const faceIds = view => view?.face_of_triangle ? [...new Set(view.face_of_triangle)] : [];
   const allFaceIds = () => faceIds(view).sort((a, b) => a - b);
   const triangleIds = view => {
@@ -1126,6 +1243,168 @@ async function boot() {
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  async function initDemoPicker(current) {
+    const trigger = document.getElementById('partsButton');
+    const triggerCount = document.getElementById('partsCount');
+    const backdrop = document.getElementById('pickerBackdrop');
+    const panel = document.getElementById('pickerPanel');
+    const closeButton = document.getElementById('pickerClose');
+    const search = document.getElementById('pickerSearch');
+    const count = document.getElementById('pickerCount');
+    const status = document.getElementById('pickerStatus');
+    const grid = document.getElementById('pickerGrid');
+    if (!trigger || !triggerCount || !backdrop || !panel || !closeButton || !search || !count || !status || !grid) return;
+    let manifest;
+    try {
+      manifest = await demoManifest();
+    } catch (error) {
+      trigger.hidden = false;
+      triggerCount.textContent = '!';
+      trigger.addEventListener('click', () => showFatal('demo parts manifest', error));
+      return;
+    }
+    const parts = manifest.parts;
+    const currentId = current?.id || '';
+    trigger.hidden = false;
+    triggerCount.textContent = String(parts.length);
+    trigger.title = `Browse ${parts.length} demo parts`;
+    let filtered = parts;
+    let lastFocus = null;
+    const countLabel = (value, singular, plural = `${singular}s`) =>
+      `${Number(value || 0).toLocaleString()} ${Number(value || 0) === 1 ? singular : plural}`;
+    const stat = (value, singular, plural) => Number.isInteger(value)
+      ? `<span class="picker-stat">${countLabel(value, singular, plural)}</span>` : '';
+    function cardFor(part) {
+      const cell = document.createElement('div');
+      cell.className = 'picker-cell';
+      cell.setAttribute('role', 'listitem');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `picker-card${part.id === currentId ? ' current' : ''}`;
+      button.setAttribute('aria-current', part.id === currentId ? 'true' : 'false');
+      button.title = part.id === currentId ? `${part.label} (current)` : `Open ${part.label}`;
+      const thumb = document.createElement('div');
+      thumb.className = 'picker-thumb';
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = `${part.label} rendered geometry`;
+      img.src = `./demo/${part.thumbnail}`;
+      img.addEventListener('error', () => {
+        img.remove();
+        const missing = document.createElement('span');
+        missing.className = 'thumb-missing';
+        missing.textContent = 'render unavailable';
+        thumb.appendChild(missing);
+      }, { once: true });
+      thumb.appendChild(img);
+      if (part.id === currentId) {
+        const badge = document.createElement('span');
+        badge.className = 'picker-current';
+        badge.textContent = 'Current';
+        thumb.appendChild(badge);
+      }
+      const body = document.createElement('div');
+      body.className = 'picker-body';
+      const verdict = part.verdict === 'blocked'
+        ? countLabel(part.blockers, 'blocker')
+        : part.warnings ? countLabel(part.warnings, 'warning') : part.notes ? countLabel(part.notes, 'note') : 'clean';
+      const stats = [
+        stat(part.features, 'feature'),
+        stat(part.setups, 'setup'),
+        stat(part.operations, 'op', 'ops'),
+        stat(part.findings, 'finding'),
+      ].join('');
+      body.innerHTML = `<div class="picker-title"><strong>${esc(part.label)}</strong>` +
+        `<span class="picker-verdict ${esc(part.verdict)}">${esc(verdict)}</span></div>` +
+        `<div class="picker-study">${esc(part.process)} · ${esc(part.material)}</div>` +
+        `<div class="picker-stats">${stats}</div>` +
+        `<div class="picker-note">${esc(part.machine)} · ${esc(part.source_kind)} · proposed setups; WCS/sim/NC absent</div>`;
+      button.append(thumb, body);
+      button.addEventListener('click', () => {
+        if (part.id === currentId) { closePicker(); return; }
+        status.textContent = `Loading ${part.label}…`;
+        button.classList.add('loading');
+        const url = new URL(location.href);
+        url.searchParams.set('demo', part.id);
+        url.searchParams.delete('select');
+        url.searchParams.delete('face');
+        location.assign(url);
+      });
+      cell.appendChild(button);
+      return cell;
+    }
+    function matches(part, query) {
+      if (!query) return true;
+      const hay = [part.label, part.study, part.process, part.material, part.machine,
+        part.source_kind, part.complexity, part.verdict, 'material', 'process', 'machine',
+        'proposed setups', 'wcs absent', 'simulation absent', 'nc absent'].join(' ').toLowerCase();
+      return query.toLowerCase().split(/\s+/).filter(Boolean).every((word) => hay.includes(word));
+    }
+    function render() {
+      const query = search.value.trim();
+      filtered = parts.filter((part) => matches(part, query));
+      grid.replaceChildren();
+      for (const part of filtered) grid.appendChild(cardFor(part));
+      count.textContent = `${filtered.length} of ${parts.length}`;
+      status.textContent = filtered.length
+        ? 'Select a part. The URL changes so the choice is deep-linkable.'
+        : 'No published part matches that search.';
+    }
+    function openPicker() {
+      lastFocus = document.activeElement;
+      backdrop.hidden = false;
+      document.body.style.overflow = 'hidden';
+      search.value = '';
+      render();
+      requestAnimationFrame(() => search.focus());
+    }
+    function closePicker() {
+      if (backdrop.hidden) return;
+      backdrop.hidden = true;
+      document.body.style.overflow = '';
+      status.textContent = '';
+      (lastFocus instanceof HTMLElement ? lastFocus : trigger).focus();
+    }
+    trigger.addEventListener('click', openPicker);
+    closeButton.addEventListener('click', closePicker);
+    backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closePicker(); });
+    search.addEventListener('input', render);
+    search.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        const first = grid.querySelector('.picker-card');
+        if (first) { event.preventDefault(); first.click(); }
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (backdrop.hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePicker();
+        return;
+      }
+      if (event.key === '/' && document.activeElement !== search) {
+        event.preventDefault();
+        search.focus();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      if (document.activeElement === search) {
+        if (event.key !== 'ArrowDown') return;
+        const first = grid.querySelector('.picker-card');
+        if (first) { event.preventDefault(); first.focus(); }
+        return;
+      }
+      const cards = [...grid.querySelectorAll('.picker-card')];
+      if (!cards.length) return;
+      const active = document.activeElement;
+      let index = cards.indexOf(active);
+      if (index < 0) index = event.key === 'ArrowUp' ? cards.length : -1;
+      const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+      event.preventDefault();
+      cards[(index + delta + cards.length) % cards.length].focus();
+    });
+  }
+
   function disposeObject(obj) {
     if (!obj) return;
     group.remove(obj);
@@ -1214,6 +1493,7 @@ async function boot() {
     if (initial) {
       rebuildAnchors();
       rebuildEvidenceOverlays();
+      if (!THUMB) void initDemoPicker(demoEntry);
     }
     updateSidebar();
     updateSub();
@@ -1533,22 +1813,41 @@ async function boot() {
   }
 
   function updateSub() {
+    const idCount = idSpace === 'mesh'
+      ? new Set(view?.assign || []).size
+      : allFaceIds().length;
     document.getElementById('part').textContent =
       data.label || data.part || data.__entry?.label || 'part';
     document.getElementById('sub').textContent =
       `${(data.process && (data.process.applied || data.process)) || 'inspection'} · ` +
-      `${findings.length} finding(s) · ${allFaceIds().length} exact B-rep face(s) · ` +
+      `${findings.length} finding(s) · ${idCount} ${idSpace === 'mesh' ? 'mesh patches' : 'exact B-rep faces'} · ` +
       `${idSpace === 'mesh' ? 'mesh patch IDs' : 'B-rep face tags'} · ` +
       `${view ? view.triangleCount.toLocaleString() : 0} tris`;
   }
-  document.getElementById('foot').textContent =
-    `source: ${metrics.source || data.evidence?.source?.path || 'bundled scene'}${metrics.scene_version != null ? ` v${metrics.scene_version}` : ''}. ` +
-    (data.evidence
-      ? `DFM and setup evidence came from Transmog on the pinned STEP. ${data.evidence.stock?.note || ''} ${data.evidence.wcs?.note || ''}`
-      : 'notes are stored in this browser only (localStorage). ' +
+  function receiptText() {
+    const e = data.evidence;
+    if (!e) {
+      return `source: ${metrics.source || 'bundled scene'}${metrics.scene_version != null ? ` v${metrics.scene_version}` : ''}. ` +
+        'notes are stored in this browser only (localStorage). ' +
         (idSpace === 'mesh'
           ? 'Mesh inputs do not gain CAD detail from a smaller deflection.'
-          : 'Face highlights use exact face_of_triangle tags; no synthetic face id is painted.'));
+          : 'Face highlights use exact face_of_triangle tags; no synthetic face id is painted.');
+    }
+    const setups = e.setups?.items || [];
+    const operations = setups.reduce((sum, setup) => sum + (Number(setup.operation_count) || 0), 0);
+    const dims = (e.stock?.stock_mm || []).map((v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? (Math.round(n * 10) / 10).toString() : '—';
+    }).join(' × ');
+    const sha = e.source?.sha256 ? `${e.source.sha256.slice(0, 12)}…` : 'unavailable';
+    const count = (value, singular, plural = `${singular}s`) =>
+      `${Number(value || 0).toLocaleString()} ${Number(value || 0) === 1 ? singular : plural}`;
+    return `Receipt: ${e.dfm?.machine || '—'} · ${e.dfm?.material || '—'} · ` +
+      `${count(e.features?.count, 'feature')} · ${count(findings.length, 'finding')} · ` +
+      `stock ${dims || '—'} mm · ${count(setups.length, 'proposed setup')} / ${count(operations, 'operation')} · ` +
+      `source ${e.source?.path || '—'} (sha256 ${sha}) · WCS absent · sim/NC absent.`;
+  }
+  document.getElementById('foot').textContent = receiptText();
 
   // ---------------------------------------------------------------- resize/loop
   function resize() {
@@ -1758,7 +2057,9 @@ async function boot() {
   }
   const selectParam = params.get('select');
   const initialSelect = selectParam == null ? null : Number(selectParam);
-  if (Number.isInteger(initialSelect) && initialSelect >= 0 && initialSelect < findings.length) {
+  if (THUMB) {
+    // Thumbnail capture is geometry only: no finding/card/setup overlay.
+  } else if (Number.isInteger(initialSelect) && initialSelect >= 0 && initialSelect < findings.length) {
     selectFinding(initialSelect, { lock: true });
   } else if (findings.length) {
     selectFinding(0, { lock: true });

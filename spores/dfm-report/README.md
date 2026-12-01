@@ -113,19 +113,40 @@ handle is refused.
 allowlist and `viewer:ready`/`viewer:error` postMessage. See
 `docs/viewer-lane/EMBED-CONTRACT.md`.
 
-## Pinned metal demo
+## Pinned metal demo and parts picker
 
-`web/demo/nist-metal.json` is a private demo scene built from the NIST Additive
-Manufacturing Test Artifact STEP file, machined as Al6061 in this study (public
-domain, SHA-256
-`74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e`).
-It carries:
+`web/demo/parts.json` is the published set. The picker is part of the same
+viewer, not a second app: `/?demo=metal` keeps the existing NIST scene, and
+`/?demo=two-bore` and `/?demo=liftpin` select the other verified parts. The
+picker searches the manifest and navigates with `?demo=<id>`, so every choice is
+a deep link; the full page reload is the atomic swap between geometry, DFM,
+stock, setups, and operation receipt.
 
-* a 5,184-triangle OCCT B-rep tessellation with exact `face_of_triangle` tags;
-* 52 recognised features and 49 Transmog DFM findings;
-* 3 proposed setups from `transmog quote` access directions (`+Z`, `−X+Y`, `+Y`);
-* the quote's 101 × 101 × 18 mm stock envelope and 0.5 mm per-side allowance.
+Published parts:
 
-Open it at `/?demo=metal`. The page distinguishes computed CAD, recognised
-features, proposed setups, stock, and absent WCS/simulation/NC evidence. No
-setup is released, no WCS is drawn, and no G-code or machine run is claimed.
+| id | Part | Study | Features | Setups / ops | Findings | Status |
+|---|---|---|---|---|---|---|
+| `metal` | NIST test artifact | Al6061 CNC | 52 | 3 / 46 | 49 (14 blockers) | complex, blocked |
+| `two-bore` | Two-bore plate | Al6061 CNC | 2 | 1 / 2 | 1 note | simple, makeable |
+| `liftpin` | Lift pin | Al6061 CNC | 2 | 1 / 1 | 6 (4 warnings) | medium, makeable |
+
+The NIST scene is built from the NIST Additive Manufacturing Test Artifact STEP,
+machined as Al6061 in this study (public domain, SHA-256
+`74e88ac8e49031a8708bf201447b9a2f68223afae807d38614b9938cc967f97e`). It carries
+a 5,184-triangle OCCT B-rep tessellation with exact `face_of_triangle` tags, 52
+recognised features, 49 Transmog DFM findings, 3 proposed setups from
+`transmog quote` access directions (`+Z`, `−X+Y`, `+Y`), and the quote's
+101 × 101 × 18 mm stock envelope.
+
+The two-bore scene is a Tormach 1100MX / Al6061 study from the Quotron SDK STEP
+fixture (`ee3e309a…afc8`). The lift-pin scene is the P0024 OBJ benchmark
+(`1dfb2277…5087`) with Taig 5023DSLS / Al6061 evidence; only the
+non-standard-hole finding has a direct recognised-patch anchor.
+
+Thumbnails are 480 × 300 PNGs captured from the same live viewer with
+`&thumb=1`, cropped around the actual rendered geometry. No stock imagery or
+placeholder art is used.
+
+The page distinguishes computed CAD, recognised features, proposed setups,
+stock, and absent WCS/simulation/NC evidence. Setup counts are lower bounds, not
+released process plans. No WCS is drawn, and no G-code or machine run is claimed.
