@@ -52,11 +52,14 @@ page does not build a second index.
 ## Model files
 
 The browser recognizes `step`, `stp`, `iges`, `igs`, `brep`, `stl`, `obj`,
-`glb`, `gltf`, `3mf`, `ply`, `sc` and `solidcraft`. A model file gets a CAD
+`glb`, `gltf`, `3mf`, `ply`, `sc`, `solidcraft`, `dxf` and `svg`. A model file
+gets a CAD
 icon, a double-click/Enter/context-menu `Open in Model Viewer` action, and a
 preview card. A cached thumbnail is shown only when the VFS contains the
 sidecar `<file>.thumb.png` (or `<file>.thumbnail.png`); otherwise the card says
-no cached thumbnail exists. It never paints placeholder geometry.
+no cached thumbnail exists. It never paints placeholder geometry. DXF/SVG are
+drawing launches: the viewer renders the authorized vector source in a 2D
+sheet, not a fake 3D mesh.
 
 The viewer launch contract is:
 

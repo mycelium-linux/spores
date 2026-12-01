@@ -153,11 +153,11 @@
     if (entry.kind === 'directory') return 'folder';
     const type = String(entry.media_type || '').toLowerCase();
     const ext = extensionOf(entry);
-    if (type.startsWith('image/') || ['png','jpg','jpeg','gif','webp','svg','avif','heic'].includes(ext)) return 'image';
+    if (['step','stp','iges','igs','brep','stl','obj','glb','gltf','3mf','ply','sc','solidcraft','dxf','svg'].includes(ext)) return 'model';
+    if (type.startsWith('image/') || ['png','jpg','jpeg','gif','webp','avif','heic'].includes(ext)) return 'image';
     if (type === 'application/pdf' || ext === 'pdf') return 'pdf';
     if (type.startsWith('audio/') || ['mp3','m4a','wav','ogg','flac'].includes(ext)) return 'audio';
     if (type.startsWith('video/') || ['mp4','mov','webm','m4v'].includes(ext)) return 'video';
-    if (['step','stp','iges','igs','brep','stl','obj','glb','gltf','3mf','ply','sc','solidcraft'].includes(ext)) return 'model';
     if (type.startsWith('text/') || ['md','txt','json','js','ts','tsx','jsx','css','html','xml','yaml','yml','toml','rs','go','py','sh','sql','csv'].includes(ext)) return 'doc';
     if (['zip','tar','gz','tgz','7z','rar','bz2','xz'].includes(ext) || type.includes('zip') || type.includes('tar')) return 'archive';
     if (['js','ts','tsx','jsx','css','html','rs','go','py','sh','sql'].includes(ext)) return 'code';
@@ -178,7 +178,7 @@
     return span;
   }
 
-  const MODEL_FORMATS = new Set(['step','stp','iges','igs','brep','stl','obj','glb','gltf','3mf','ply','sc','solidcraft']);
+  const MODEL_FORMATS = new Set(['step','stp','iges','igs','brep','stl','obj','glb','gltf','3mf','ply','sc','solidcraft','dxf','svg']);
 
   function modelFormat(entry) {
     const ext = extensionOf(entry);
