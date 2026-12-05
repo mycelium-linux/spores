@@ -15,12 +15,12 @@ use regex::{Regex, RegexBuilder};
 use serde_json::Value;
 
 use soil::command::command as command_abi;
-use soil::index::index::{self, Mode, Query};
 use soil::http::http as http_abi;
+use soil::index::index::{self, Mode, Query};
 use soil::net::net::{self as net_abi, Family};
-use soil::worktrees::worktrees::{self as worktrees_abi, Role as WorktreeRole};
 use soil::vfs::vfs::{self, Kind};
 use soil::vfs_mut::vfs_mut;
+use soil::worktrees::worktrees::{self as worktrees_abi, Role as WorktreeRole};
 
 const MAX_SCRIPT_DEPTH: u8 = 8;
 const READ_CHUNK: u32 = 64 * 1024;
@@ -729,7 +729,10 @@ impl Shell {
         // they write `export i=0`.
         if args.is_empty()
             && let Some((name, value)) = command.split_once('=')
-            && name.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && name
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
             && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         {
             self.env.insert(name.into(), value.into());
@@ -1107,7 +1110,8 @@ impl Shell {
             let mode = apply_mode(entry.mode, spec)?;
             let result = vfs_mut::chmod(&path, mode)
                 .map_err(|error| format!("chmod {}: {error:?}", self.display(&path)))?;
-            self.out.push_str(&format!("{} {:o}\n", self.display(&path), result.mode));
+            self.out
+                .push_str(&format!("{} {:o}\n", self.display(&path), result.mode));
         }
         Ok(())
     }
@@ -1354,7 +1358,8 @@ impl Shell {
                 .map_err(|_| format!("sub: {} is not UTF-8 text", self.display(&path)))?;
             let hits = pattern.find_iter(&text).count();
             if hits == 0 {
-                self.out.push_str(&format!("{}: unchanged\n", self.display(&path)));
+                self.out
+                    .push_str(&format!("{}: unchanged\n", self.display(&path)));
                 continue;
             }
             let replaced = pattern.replace_all(&text, replacement).into_owned();
@@ -1432,14 +1437,16 @@ impl Shell {
             return Ok(0);
         }
         if is_binary(&left_bytes) || is_binary(&right_bytes) {
-            self.out
-                .push_str(&format!("Binary files {left_name} and {right_name} differ\n"));
+            self.out.push_str(&format!(
+                "Binary files {left_name} and {right_name} differ\n"
+            ));
             return Ok(1);
         }
         let left_lines = split_lines(&left_bytes);
         let right_lines = split_lines(&right_bytes);
         let ops = diff_ops(&left_lines, &right_lines);
-        self.out.push_str(&format!("--- {left_name}\n+++ {right_name}\n"));
+        self.out
+            .push_str(&format!("--- {left_name}\n+++ {right_name}\n"));
         let (old_at, new_at) = line_numbers(&ops);
         for (start, stop) in hunk_ranges(&ops, context) {
             self.out
@@ -1552,7 +1559,9 @@ impl Shell {
             args[2].clone()
         };
         let value: Value = serde_json::from_str(&literal).map_err(|error| {
-            format!("json set: VALUE must be JSON ({error}); a string needs its JSON quotes: '\"text\"'")
+            format!(
+                "json set: VALUE must be JSON ({error}); a string needs its JSON quotes: '\"text\"'"
+            )
         })?;
         let (original, version, mut document) = self.json_read(&path)?;
         json_assign(&mut document, &segments, value)
@@ -1631,7 +1640,8 @@ impl Shell {
     /// Read a document together with the version it was read at, so the write
     /// that follows can fail instead of clobbering a concurrent edit.
     fn json_read(&mut self, path: &str) -> Result<(String, u64, Value), String> {
-        let entry = vfs::stat(path).map_err(|error| format!("json {}: {error:?}", self.display(path)))?;
+        let entry =
+            vfs::stat(path).map_err(|error| format!("json {}: {error:?}", self.display(path)))?;
         if entry.kind == Kind::Directory {
             return Err(format!("json: {} is a directory", self.display(path)));
         }
@@ -1652,10 +1662,19 @@ impl Shell {
         action: &str,
     ) -> Result<(), String> {
         let rendered = json_render(document, original);
-        let result = vfs_mut::write(path, rendered.as_bytes(), media_type(path), Some(version), None)
-            .map_err(|error| format!("json {action} {}: {error:?}", self.display(path)))?;
-        self.out
-            .push_str(&format!("{}: {action} (v{})\n", self.display(path), result.version));
+        let result = vfs_mut::write(
+            path,
+            rendered.as_bytes(),
+            media_type(path),
+            Some(version),
+            None,
+        )
+        .map_err(|error| format!("json {action} {}: {error:?}", self.display(path)))?;
+        self.out.push_str(&format!(
+            "{}: {action} (v{})\n",
+            self.display(path),
+            result.version
+        ));
         Ok(())
     }
 
@@ -1953,13 +1972,14 @@ impl Shell {
             self.copy_tree(&from, &to)?;
         } else {
             let bytes = self.read_file(&from)?;
-            let result = vfs_mut::write(&to, &bytes, media_type(&to), None, None).map_err(|error| {
-                format!(
-                    "cp {} {}: {error:?}",
-                    self.display(&from),
-                    self.display(&to)
-                )
-            })?;
+            let result =
+                vfs_mut::write(&to, &bytes, media_type(&to), None, None).map_err(|error| {
+                    format!(
+                        "cp {} {}: {error:?}",
+                        self.display(&from),
+                        self.display(&to)
+                    )
+                })?;
             self.out.push_str(&format!(
                 "copied {} -> {} v{}\n",
                 self.display(&from),
@@ -2044,7 +2064,7 @@ impl Shell {
                         positional = Some(other);
                     } else {
                         return Err(
-                            "find [ROOT] [PATTERN] [-name GLOB] [-type f|d] [-maxdepth N]".into()
+                            "find [ROOT] [PATTERN] [-name GLOB] [-type f|d] [-maxdepth N]".into(),
                         );
                     }
                     index += 1;
@@ -2409,17 +2429,22 @@ impl Shell {
     }
 
     fn expand_literal(&mut self, word: &Word) -> String {
-        if word.expand {
+        if word.parts.is_empty() {
+            return word.text.clone();
+        }
+        let mut out = String::new();
+        for part in &word.parts {
+            if !part.expand {
+                out.push_str(&part.text);
+                continue;
+            }
             // Arithmetic first: `$((1+2))` must not reach the `$(` scanner,
             // which would read it as a command substitution.
-            let text = {
-                let value_of = |name: &str| self.var_value(name);
-                expand_arithmetic(&word.text, &value_of)
-            };
-            self.expand_dynamic(&text)
-        } else {
-            word.text.clone()
+            let value_of = |name: &str| self.var_value(name);
+            let text = expand_arithmetic(&part.text, &value_of);
+            out.push_str(&self.expand_dynamic(&text));
         }
+        out
     }
 
     fn glob(&self, pattern: &str) -> Result<Vec<String>, String> {
@@ -2818,17 +2843,13 @@ impl Shell {
     }
 
     fn prompt(&self) -> String {
-        let format = self
-            .env
-            .get("PS1")
-            .cloned()
-            .unwrap_or_else(|| {
-                if self.desktop.is_some() {
-                    "mush:\\d:\\w$ ".into()
-                } else {
-                    "mush:\\w$ ".into()
-                }
-            });
+        let format = self.env.get("PS1").cloned().unwrap_or_else(|| {
+            if self.desktop.is_some() {
+                "mush:\\d:\\w$ ".into()
+            } else {
+                "mush:\\w$ ".into()
+            }
+        });
         let mut prompt = String::new();
         let mut chars = format.chars();
         while let Some(ch) = chars.next() {
@@ -3083,7 +3104,9 @@ fn fetch_method(value: &str) -> Result<http_abi::Method, String> {
 
 fn http_error(error: &http_abi::Error) -> &'static str {
     match error {
-        http_abi::Error::Denied => "denied by the host policy (group allowlist or credential handle)",
+        http_abi::Error::Denied => {
+            "denied by the host policy (group allowlist or credential handle)"
+        }
         http_abi::Error::Invalid => "invalid URL, header or credential",
         http_abi::Error::OverBudget => "over the host response budget",
         http_abi::Error::Timeout => "timed out",
@@ -3512,9 +3535,10 @@ fn json_remove(document: &mut Value, path: &[JsonPath]) -> Result<(), String> {
     };
     let parent = json_lookup_mut(document, parents).ok_or("no such parent path")?;
     match (last, parent) {
-        (JsonPath::Key(key), Value::Object(map)) => {
-            map.remove(key).map(|_| ()).ok_or_else(|| format!("no {key:?} key"))
-        }
+        (JsonPath::Key(key), Value::Object(map)) => map
+            .remove(key)
+            .map(|_| ())
+            .ok_or_else(|| format!("no {key:?} key")),
         (JsonPath::Key(key), Value::Array(items)) => match key.parse::<usize>() {
             Ok(index) => json_remove_index(items, index),
             Err(_) => Err(format!("{key:?} is not an array index")),
@@ -3628,10 +3652,17 @@ fn json_reindent(text: &str, unit: &str) -> String {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+struct WordPart {
+    text: String,
+    expand: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Word {
     text: String,
     glob: bool,
     expand: bool,
+    parts: Vec<WordPart>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3667,71 +3698,226 @@ enum ChainOp {
     Or,
 }
 
+fn append_text(
+    word: &mut String,
+    part: &mut String,
+    parts: &mut Vec<WordPart>,
+    part_expand: &mut bool,
+    text: &str,
+    expand: bool,
+) {
+    if text.is_empty() {
+        return;
+    }
+    if *part_expand != expand && !part.is_empty() {
+        parts.push(WordPart {
+            text: std::mem::take(part),
+            expand: *part_expand,
+        });
+    }
+    if part.is_empty() {
+        *part_expand = expand;
+    }
+    word.push_str(text);
+    part.push_str(text);
+}
+
+fn flush_part(part: &mut String, parts: &mut Vec<WordPart>, part_expand: &mut bool) {
+    if !part.is_empty() {
+        parts.push(WordPart {
+            text: std::mem::take(part),
+            expand: *part_expand,
+        });
+    }
+    *part_expand = true;
+}
+
+fn push_word(
+    tokens: &mut Vec<Token>,
+    word: &mut String,
+    parts: &mut Vec<WordPart>,
+    part: &mut String,
+    part_expand: &mut bool,
+    glob: &mut bool,
+    quoted: &mut bool,
+) {
+    if !word.is_empty() || *quoted {
+        flush_part(part, parts, part_expand);
+        let text = std::mem::take(word);
+        let has_glob = std::mem::take(glob);
+        let expand = parts.iter().any(|part| part.expand);
+        tokens.push(Token::Word(Word {
+            text,
+            glob: has_glob,
+            expand,
+            parts: std::mem::take(parts),
+        }));
+    } else {
+        parts.clear();
+        *glob = false;
+    }
+    *quoted = false;
+}
+
 fn tokenize(line: &str) -> Result<Vec<Token>, String> {
     let mut tokens = Vec::new();
     let mut word = String::new();
+    let mut parts = Vec::new();
+    let mut part = String::new();
+    let mut part_expand = true;
     let mut glob = false;
-    let mut expand = true;
     let mut quote = None;
-    let mut escape = false;
-    // A quoted word counts even when it is empty: `sub 'a' '' f` has three
-    // arguments, and `printf '%s' ''` prints an empty string.
     let mut quoted = false;
     let mut sub_depth = 0usize;
     let mut chars = line.chars().peekable();
     while let Some(ch) = chars.next() {
-        if quote == Some('\'') {
-            if ch == '\'' {
-                quote = None;
-            } else {
-                word.push(ch);
-            }
-            continue;
-        }
-        if escape {
-            word.push(ch);
-            escape = false;
-            continue;
-        }
-        if ch == '\\' {
-            escape = true;
-            continue;
-        }
-        if let Some(open) = quote {
-            if ch == open {
-                quote = None;
-            } else {
-                word.push(ch);
-            }
-            continue;
-        }
         if sub_depth > 0 {
             match ch {
                 '(' => sub_depth += 1,
                 ')' => sub_depth -= 1,
                 _ => {}
             }
-            word.push(ch);
+            append_text(
+                &mut word,
+                &mut part,
+                &mut parts,
+                &mut part_expand,
+                &ch.to_string(),
+                true,
+            );
+            continue;
+        }
+        if quote == Some('\'') {
+            if ch == '\'' {
+                flush_part(&mut part, &mut parts, &mut part_expand);
+                quote = None;
+            } else {
+                append_text(
+                    &mut word,
+                    &mut part,
+                    &mut parts,
+                    &mut part_expand,
+                    &ch.to_string(),
+                    false,
+                );
+            }
+            continue;
+        }
+        if quote == Some('"') {
+            if ch == '"' {
+                flush_part(&mut part, &mut parts, &mut part_expand);
+                quote = None;
+                continue;
+            }
+            if ch == '\\' {
+                let Some(next) = chars.next() else {
+                    append_text(
+                        &mut word,
+                        &mut part,
+                        &mut parts,
+                        &mut part_expand,
+                        "\\",
+                        false,
+                    );
+                    break;
+                };
+                if next == '\n' {
+                    continue;
+                }
+                if matches!(next, '$' | '`' | '"' | '\\') {
+                    append_text(
+                        &mut word,
+                        &mut part,
+                        &mut parts,
+                        &mut part_expand,
+                        &next.to_string(),
+                        false,
+                    );
+                } else {
+                    append_text(
+                        &mut word,
+                        &mut part,
+                        &mut parts,
+                        &mut part_expand,
+                        "\\",
+                        false,
+                    );
+                    append_text(
+                        &mut word,
+                        &mut part,
+                        &mut parts,
+                        &mut part_expand,
+                        &next.to_string(),
+                        true,
+                    );
+                }
+                continue;
+            }
+            append_text(
+                &mut word,
+                &mut part,
+                &mut parts,
+                &mut part_expand,
+                &ch.to_string(),
+                true,
+            );
             continue;
         }
         match ch {
+            '\\' => {
+                if let Some(next) = chars.next() {
+                    append_text(
+                        &mut word,
+                        &mut part,
+                        &mut parts,
+                        &mut part_expand,
+                        &next.to_string(),
+                        false,
+                    );
+                } else {
+                    append_text(
+                        &mut word,
+                        &mut part,
+                        &mut parts,
+                        &mut part_expand,
+                        "\\",
+                        false,
+                    );
+                }
+            }
             '#' if word.is_empty() => break,
             '\'' => {
-                expand = false;
-                quote = Some(ch);
+                flush_part(&mut part, &mut parts, &mut part_expand);
+                quote = Some('\'');
                 quoted = true;
             }
             '"' => {
-                quote = Some(ch);
+                flush_part(&mut part, &mut parts, &mut part_expand);
+                quote = Some('"');
                 quoted = true;
             }
             '$' if chars.peek() == Some(&'(') => {
                 chars.next();
-                word.push_str("$(");
-                sub_depth += 1;
+                append_text(
+                    &mut word,
+                    &mut part,
+                    &mut parts,
+                    &mut part_expand,
+                    "$(",
+                    true,
+                );
+                sub_depth = 1;
             }
             '|' => {
-                push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted);
+                push_word(
+                    &mut tokens,
+                    &mut word,
+                    &mut parts,
+                    &mut part,
+                    &mut part_expand,
+                    &mut glob,
+                    &mut quoted,
+                );
                 if chars.peek() == Some(&'|') {
                     chars.next();
                     tokens.push(Token::Op(Op::Or));
@@ -3742,18 +3928,42 @@ fn tokenize(line: &str) -> Result<Vec<Token>, String> {
             '&' => {
                 if chars.peek() == Some(&'&') {
                     chars.next();
-                    push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted);
+                    push_word(
+                        &mut tokens,
+                        &mut word,
+                        &mut parts,
+                        &mut part,
+                        &mut part_expand,
+                        &mut glob,
+                        &mut quoted,
+                    );
                     tokens.push(Token::Op(Op::And));
                 } else {
                     return Err("background jobs are not supported".into());
                 }
             }
             ';' => {
-                push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted);
+                push_word(
+                    &mut tokens,
+                    &mut word,
+                    &mut parts,
+                    &mut part,
+                    &mut part_expand,
+                    &mut glob,
+                    &mut quoted,
+                );
                 tokens.push(Token::Op(Op::Semi));
             }
             '<' => {
-                push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted);
+                push_word(
+                    &mut tokens,
+                    &mut word,
+                    &mut parts,
+                    &mut part,
+                    &mut part_expand,
+                    &mut glob,
+                    &mut quoted,
+                );
                 tokens.push(Token::Op(Op::In));
             }
             '2' if word.is_empty() && chars.peek() == Some(&'>') => {
@@ -3775,7 +3985,15 @@ fn tokenize(line: &str) -> Result<Vec<Token>, String> {
                 }
             }
             '>' => {
-                push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted);
+                push_word(
+                    &mut tokens,
+                    &mut word,
+                    &mut parts,
+                    &mut part,
+                    &mut part_expand,
+                    &mut glob,
+                    &mut quoted,
+                );
                 if chars.peek() == Some(&'>') {
                     chars.next();
                     tokens.push(Token::Op(Op::Append));
@@ -3785,10 +4003,32 @@ fn tokenize(line: &str) -> Result<Vec<Token>, String> {
             }
             '*' | '?' | '[' => {
                 glob = true;
-                word.push(ch);
+                append_text(
+                    &mut word,
+                    &mut part,
+                    &mut parts,
+                    &mut part_expand,
+                    &ch.to_string(),
+                    true,
+                );
             }
-            ch if ch.is_whitespace() => push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted),
-            _ => word.push(ch),
+            ch if ch.is_whitespace() => push_word(
+                &mut tokens,
+                &mut word,
+                &mut parts,
+                &mut part,
+                &mut part_expand,
+                &mut glob,
+                &mut quoted,
+            ),
+            _ => append_text(
+                &mut word,
+                &mut part,
+                &mut parts,
+                &mut part_expand,
+                &ch.to_string(),
+                true,
+            ),
         }
     }
     if quote.is_some() {
@@ -3797,35 +4037,16 @@ fn tokenize(line: &str) -> Result<Vec<Token>, String> {
     if sub_depth > 0 {
         return Err("unterminated command substitution".into());
     }
-    if escape {
-        word.push('\\');
-    }
-    push_word(&mut tokens, &mut word, &mut glob, &mut expand, &mut quoted);
+    push_word(
+        &mut tokens,
+        &mut word,
+        &mut parts,
+        &mut part,
+        &mut part_expand,
+        &mut glob,
+        &mut quoted,
+    );
     Ok(tokens)
-}
-
-fn push_word(
-    tokens: &mut Vec<Token>,
-    word: &mut String,
-    glob: &mut bool,
-    expand: &mut bool,
-    quoted: &mut bool,
-) {
-    if !word.is_empty() || *quoted {
-        let text = std::mem::take(word);
-        let has_glob = std::mem::take(glob);
-        let has_expand = *expand;
-        *expand = true;
-        tokens.push(Token::Word(Word {
-            text,
-            glob: has_glob,
-            expand: has_expand,
-        }));
-    } else {
-        *glob = false;
-        *expand = true;
-    }
-    *quoted = false;
 }
 
 fn parse_chains(tokens: &[Token]) -> Result<Vec<(ChainOp, Vec<Token>)>, String> {
@@ -4280,7 +4501,8 @@ fn arith_tokens(expr: &str) -> Result<Vec<ArithToken>, String> {
         }
         if ch.is_ascii_alphabetic() || ch == '_' {
             let start = index;
-            while index < chars.len() && (chars[index].is_ascii_alphanumeric() || chars[index] == '_')
+            while index < chars.len()
+                && (chars[index].is_ascii_alphanumeric() || chars[index] == '_')
             {
                 index += 1;
             }
@@ -4322,7 +4544,11 @@ fn arith_take(tokens: &[ArithToken], at: &mut usize, operator: &'static str) -> 
     }
 }
 
-fn arith_or(tokens: &[ArithToken], at: &mut usize, var: &dyn Fn(&str) -> i64) -> Result<i64, String> {
+fn arith_or(
+    tokens: &[ArithToken],
+    at: &mut usize,
+    var: &dyn Fn(&str) -> i64,
+) -> Result<i64, String> {
     let mut left = arith_and(tokens, at, var)?;
     while arith_take(tokens, at, "||") {
         let right = arith_and(tokens, at, var)?;
@@ -4331,7 +4557,11 @@ fn arith_or(tokens: &[ArithToken], at: &mut usize, var: &dyn Fn(&str) -> i64) ->
     Ok(left)
 }
 
-fn arith_and(tokens: &[ArithToken], at: &mut usize, var: &dyn Fn(&str) -> i64) -> Result<i64, String> {
+fn arith_and(
+    tokens: &[ArithToken],
+    at: &mut usize,
+    var: &dyn Fn(&str) -> i64,
+) -> Result<i64, String> {
     let mut left = arith_compare(tokens, at, var)?;
     while arith_take(tokens, at, "&&") {
         let right = arith_compare(tokens, at, var)?;
@@ -4364,7 +4594,11 @@ fn arith_compare(
     }
 }
 
-fn arith_sum(tokens: &[ArithToken], at: &mut usize, var: &dyn Fn(&str) -> i64) -> Result<i64, String> {
+fn arith_sum(
+    tokens: &[ArithToken],
+    at: &mut usize,
+    var: &dyn Fn(&str) -> i64,
+) -> Result<i64, String> {
     let mut left = arith_product(tokens, at, var)?;
     loop {
         if arith_take(tokens, at, "+") {
@@ -4404,7 +4638,11 @@ fn arith_product(
     }
 }
 
-fn arith_unary(tokens: &[ArithToken], at: &mut usize, var: &dyn Fn(&str) -> i64) -> Result<i64, String> {
+fn arith_unary(
+    tokens: &[ArithToken],
+    at: &mut usize,
+    var: &dyn Fn(&str) -> i64,
+) -> Result<i64, String> {
     if arith_take(tokens, at, "-") {
         return Ok(arith_unary(tokens, at, var)?.wrapping_neg());
     }
@@ -4454,13 +4692,56 @@ pub const PROMPT_THEMES: &[&str] = &["mush", "plain", "clean", "amber"];
 fn prompt_theme(name: &str) -> Option<&'static str> {
     Some(match name {
         // The house style: path, repo, status. Calm colours, no boxes.
-        "mush" => "\\[\\e[38;5;110m\\]\\w\\[\\e[0m\\]\\[\\e[38;5;180m\\]\\g\\[\\e[0m\\]\\[\\e[38;5;144m\\]\\s\\[\\e[0m\\] ",
+        "mush" => {
+            "\\[\\e[38;5;110m\\]\\w\\[\\e[0m\\]\\[\\e[38;5;180m\\]\\g\\[\\e[0m\\]\\[\\e[38;5;144m\\]\\s\\[\\e[0m\\] "
+        }
         // For a transcript: no colour at all.
         "plain" => "\\w\\g \\$ ",
         // Deliberately quiet: the directory only, with the status glyph.
         "clean" => "\\[\\e[38;5;250m\\]\\W\\[\\e[0m\\] \\s ",
         // Warm and high-contrast, for a dark terminal.
-        "amber" => "\\[\\e[38;5;214m\\]\\u\\[\\e[0m\\] \\[\\e[38;5;222m\\]\\w\\[\\e[0m\\]\\[\\e[38;5;180m\\]\\g\\[\\e[0m\\]\\[\\e[38;5;144m\\]\\s\\[\\e[0m\\] ",
+        "amber" => {
+            "\\[\\e[38;5;214m\\]\\u\\[\\e[0m\\] \\[\\e[38;5;222m\\]\\w\\[\\e[0m\\]\\[\\e[38;5;180m\\]\\g\\[\\e[0m\\]\\[\\e[38;5;144m\\]\\s\\[\\e[0m\\] "
+        }
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod posix_quoting_tests {
+    use super::*;
+
+    fn expand(line: &str) -> Vec<String> {
+        let mut shell = Shell::new(vec![]);
+        shell.env.insert("HOME".into(), "/home/avery".into());
+        shell.env.insert("X".into(), "expanded".into());
+        tokenize(line)
+            .expect("tokenize")
+            .into_iter()
+            .filter_map(|token| match token {
+                Token::Word(word) => Some(shell.expand_literal(&word)),
+                Token::Op(_) => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn posix_quoting_and_expansion_matches_reference_shell() {
+        assert_eq!(expand("echo ''"), vec!["echo", ""]);
+        assert_eq!(expand("echo \"a b\""), vec!["echo", "a b"]);
+        assert_eq!(expand("echo a\\ b"), vec!["echo", "a b"]);
+        assert_eq!(expand("echo '$HOME'"), vec!["echo", "$HOME"]);
+        assert_eq!(expand("echo \"$HOME\""), vec!["echo", "/home/avery"]);
+        assert_eq!(expand("echo \\$HOME"), vec!["echo", "$HOME"]);
+        assert_eq!(expand("echo \"a\\qb\""), vec!["echo", "a\\qb"]);
+        assert_eq!(expand("echo \"$X\"'$X'"), vec!["echo", "expanded$X"]);
+    }
+
+    #[test]
+    fn background_jobs_are_explicitly_unsupported() {
+        assert_eq!(
+            tokenize("sleep 1 &").unwrap_err(),
+            "background jobs are not supported"
+        );
+    }
 }
