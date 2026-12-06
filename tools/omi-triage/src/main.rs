@@ -6,7 +6,11 @@
 //! Yes/Defer/No inbox into Obsidian. The queue is the source of truth; the
 //! markdown is a view, so a bad render never loses an idea.
 
-#![allow(clippy::collapsible_if, clippy::cloned_ref_to_slice_refs, clippy::needless_question_mark)]
+#![allow(
+    clippy::collapsible_if,
+    clippy::cloned_ref_to_slice_refs,
+    clippy::needless_question_mark
+)]
 
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::{Duration, Utc};
