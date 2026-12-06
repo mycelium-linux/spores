@@ -2733,7 +2733,10 @@ fn process_event(
         &format!("{source}:{}", event.capture_id),
         &record,
     )?;
-    let _ = index::refresh();
+    // Index refresh is an explicit maintenance step. A live receive must not
+    // rebuild the full FTS namespace per capture (or per written file) while
+    // holding the acknowledgement open; the viewer lists from VFS and search
+    // can refresh deliberately.
 
     if !event.checkpoint && publish_stored {
         let event_body = serde_json::to_vec(&json!({
