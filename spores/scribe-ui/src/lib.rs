@@ -762,7 +762,15 @@ fn capture_card(path: &str) -> Result<Value, String> {
         .and_then(|value| value.get("ended_at_ms"))
         .and_then(Value::as_u64)
         .unwrap_or(started_at_ms);
-    let transcript = read_json(&format!("{path}/transcript.json")).ok();
+    // List cards are a cheap projection: the summary is already the display
+    // text. Reading every full transcript here made a historical library take
+    // longer than the HTTP deadline. Only a pending capture (no summary) needs
+    // its transcript to decide whether it is low-signal.
+    let transcript = if summary.trim().is_empty() {
+        read_json(&format!("{path}/transcript.json")).ok()
+    } else {
+        None
+    };
     let text = transcript
         .as_ref()
         .and_then(|value| {
@@ -783,7 +791,7 @@ fn capture_card(path: &str) -> Result<Value, String> {
                         })
                 })
         })
-        .unwrap_or_default();
+        .unwrap_or_else(|| summary.clone());
     let title = meta
         .as_ref()
         .and_then(|value| value.get("title"))
@@ -797,7 +805,10 @@ fn capture_card(path: &str) -> Result<Value, String> {
     let source = path.split('/').nth(1).unwrap_or("unknown").to_string();
     let id = path.rsplit('/').next().unwrap_or(path).to_string();
     let words = text.split_whitespace().count();
-    let speakers = transcript.as_ref().map(speaker_count).unwrap_or(0);
+    let speakers = read_json(&format!("{path}/speakers.json"))
+        .ok()
+        .and_then(|value| value.as_object().map(|speakers| speakers.len()))
+        .unwrap_or_else(|| transcript.as_ref().map(speaker_count).unwrap_or(0));
     let duration_ms = ended_at_ms.saturating_sub(started_at_ms);
     let suppressed_until_ms = ended_at_ms.saturating_add(7 * 24 * 60 * 60 * 1000);
     Ok(json!({
@@ -837,6 +848,60 @@ fn capture_card(path: &str) -> Result<Value, String> {
     }))
 }
 
+
+/// List projection: two small reads instead of the full detail projection.
+/// Actions/questions/calendar counts and the full transcript are loaded only
+/// when a capture is opened.
+fn capture_card_lite(path: &str) -> Result<Value, String> {
+    let summary = read_text(&format!("{path}/summary.md")).unwrap_or_default();
+    let meta = read_json(&format!("{path}/capture.json")).ok();
+    let started_at_ms = meta
+        .as_ref()
+        .and_then(|value| value.get("started_at_ms"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let ended_at_ms = meta
+        .as_ref()
+        .and_then(|value| value.get("ended_at_ms"))
+        .and_then(Value::as_u64)
+        .unwrap_or(started_at_ms);
+    let title = meta
+        .as_ref()
+        .and_then(|value| value.get("title"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| title(&summary))
+        .unwrap_or_else(|| base(path));
+    let low_signal = is_low_signal(&title, &summary, &summary);
+    let date = path.split('/').nth(2).unwrap_or("undated").to_string();
+    let source = path.split('/').nth(1).unwrap_or("unknown").to_string();
+    let id = path.rsplit('/').next().unwrap_or(path).to_string();
+    let words = summary.split_whitespace().count();
+    Ok(json!({
+        "path": path,
+        "source": source,
+        "date": date,
+        "id": id,
+        "title": title,
+        "emoji": meta.as_ref().and_then(|value| value.get("emoji")).and_then(Value::as_str).unwrap_or(""),
+        "merged_from": meta.as_ref().and_then(|value| value.get("merged_from")).cloned().unwrap_or(Value::Null),
+        "merged_into": meta.as_ref().and_then(|value| value.get("merged_into")).cloned().unwrap_or(Value::Null),
+        "summary": summary,
+        "preview": summary.chars().take(220).collect::<String>(),
+        "actions": 0,
+        "questions": 0,
+        "calendar": 0,
+        "speakers": 0,
+        "words": words,
+        "duration_ms": ended_at_ms.saturating_sub(started_at_ms),
+        "suppressed": low_signal,
+        "processing": summary.trim().is_empty(),
+        "suppressed_until_ms": ended_at_ms.saturating_add(7 * 24 * 60 * 60 * 1000),
+        "started_at_ms": started_at_ms,
+        "ended_at_ms": ended_at_ms,
+    }))
+}
+
 fn sort_cards(cards: &mut [Value]) {
     cards.sort_by(|a, b| {
         b.get("started_at_ms")
@@ -858,18 +923,35 @@ fn captures(
     from: Option<&str>,
     to: Option<&str>,
 ) -> Result<Value, String> {
+    // The historical index can hold thousands of bundles. A card is not cheap:
+    // it reads summary/actions/questions/calendar and transcript metadata. Scan
+    // in reverse date order and stop once this page is full, so the first view
+    // remains bounded while pagination/search still reach older captures.
+    const MAX_SCAN: usize = 500;
+    let wanted = offset.saturating_add(limit);
     let mut cards = Vec::new();
     let mut processing = 0usize;
     let mut processing_latest = 0u64;
     let mut hidden = 0usize;
+    let mut scanned = 0usize;
+    let mut stopped = false;
+    let mut dates = Vec::new();
     for source in dirs("captures")? {
-        for date in dirs(&source.path)? {
-            let day = base(&date.path);
-            if !date_in_range(&day, from, to) {
-                continue;
-            }
-            for capture in dirs(&date.path)? {
-                let Ok(card) = capture_card(&capture.path) else {
+        dates.extend(dirs(&source.path)?);
+    }
+    dates.sort_by(|left, right| right.path.cmp(&left.path));
+    'outer: for date in dates {
+        let day = base(&date.path);
+        if !date_in_range(&day, from, to) {
+            continue;
+        }
+        for capture in dirs(&date.path)? {
+                if scanned >= MAX_SCAN {
+                    stopped = true;
+                    break 'outer;
+                }
+                scanned += 1;
+                let Ok(card) = capture_card_lite(&capture.path) else {
                     continue;
                 };
                 if card.get("merged_into").and_then(Value::as_str).is_some() {
@@ -894,6 +976,13 @@ fn captures(
                                 .unwrap_or(0),
                         );
                     }
+                    if show_suppressed {
+                        cards.push(card);
+                        if cards.len() >= wanted {
+                            stopped = true;
+                            break 'outer;
+                        }
+                    }
                     continue;
                 }
                 if card
@@ -906,13 +995,16 @@ fn captures(
                     continue;
                 }
                 cards.push(card);
-            }
+                if cards.len() >= wanted {
+                    stopped = true;
+                    break 'outer;
+                }
         }
     }
     sort_cards(&mut cards);
     let total = cards.len();
     let page: Vec<Value> = cards.into_iter().skip(offset).take(limit).collect();
-    let next = offset.saturating_add(page.len()) < total;
+    let next = stopped || offset.saturating_add(page.len()) < total;
     Ok(json!({
         "captures": page,
         "total": total,
@@ -1244,6 +1336,7 @@ fn dirs(parent: &str) -> Result<Vec<vfs::Entry>, String> {
             None => break,
         }
     }
+    entries.sort_by(|left, right| right.path.cmp(&left.path));
     Ok(entries)
 }
 

@@ -263,7 +263,8 @@ async function loadList(reset = false) {
       url = `/api/search?${params}`;
     } else {
       params.set('offset', String(offset));
-      params.set('limit', '40');
+      params.set('limit', '12');
+      params.set('suppressed', '1');
       url = `/api/captures?${params}`;
     }
     const response = await fetch(url);
@@ -742,6 +743,12 @@ if (shared) {
   document.getElementById('search-btn')?.addEventListener('click', runSearch);
   document.getElementById('search')?.addEventListener('keydown', event => { if (event.key === 'Enter') runSearch(); });
   const bootQuery = new URLSearchParams(location.search).get('q') || '';
+  const fromInput = document.getElementById('from');
+  if (fromInput && !fromInput.value && !bootQuery) {
+    const recent = new Date();
+    recent.setDate(recent.getDate() - 30);
+    fromInput.value = recent.toISOString().slice(0, 10);
+  }
   if (bootQuery) {
     const bar = document.getElementById('searchbar');
     if (bar) bar.hidden = false;
