@@ -38,7 +38,7 @@ All calls are relative to the current origin and carry `desktop`:
 | `/api/vfs/desktops` | GET | host Desktop catalog | sidebar |
 | `/api/vfs/list?path=` | GET | `soil:vfs` | immediate children, kinds, sizes, times |
 | `/api/vfs/read?path=` | GET | `soil:vfs` | UTF-8 text preview |
-| `/api/vfs/raw?path=` | GET | `soil:vfs` | download and image preview |
+| `/api/vfs/raw?path=` | GET/HEAD | `soil:vfs` | authenticated artifact delivery: `content_id` verification, private ETag/cache, range, inline PNG/JPEG/GIF/WebP/PDF, attachment fallback |
 | `/api/vfs/write?path=` | PUT | `soil:vfs-mut` | upload / create file |
 | `/api/vfs/mkdir?path=` | POST | `soil:vfs-mut` | create folder |
 | `/api/vfs/rename?from=&to=` | POST | `soil:vfs-mut` | rename one file |
@@ -48,6 +48,15 @@ All calls are relative to the current origin and carry `desktop`:
 `/api/vfs/list` collapses the native prefix query into immediate children in the
 host adapter. Explicit empty folders are included; directories sort first. The
 page does not build a second index.
+
+Artifact delivery reuses the same namespace metadata and the canonical
+`fungos-vfs` byte read. A caller may name `path`, `content_id`, or both; both
+must agree before bytes are returned. The response is `Cache-Control:
+private, max-age=0, must-revalidate`, carries a content-id `ETag` and
+`Accept-Ranges: bytes`, supports one `Range`, and returns `304` for a matching
+`If-None-Match`. Only byte-verified PNG/JPEG/GIF/WebP/PDF are inline; everything
+else is an attachment. The location and transcript scope are checked before any
+file existence lookup.
 
 ## Model files
 
@@ -106,9 +115,11 @@ Not implemented because the current host semantics do not support them:
   proper contract for a recursive index and is not granted to this static
   surface. Scribe search provides transcript full-text/semantic retrieval;
   a global Files `/api/vfs/search` belongs to the Loam host owner.
-- **Cross-user authorization** — the host checks the selected Desktop and path
-  escape, but this static surface has no per-user identity; it is not a
-  substitute for Desktop/IdP authorization. Do not expose it publicly.
+- **Cross-user authorization** — artifact delivery requires the frontdoor's
+  verified mesh certificate header (`x-mycelium-cert-sha256`), and transcript
+  artifacts (`artifacts/transcripts/...`) stay on MCP because their manifest
+  principal cannot be evaluated here. The selected VFS location/Desktop remains
+  the namespace boundary. Do not expose this surface publicly.
 - **Thumbnail generation** — images use the original `raw` bytes as thumbnails;
   there is no thumbnail service.
 

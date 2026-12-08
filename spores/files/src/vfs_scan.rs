@@ -37,6 +37,50 @@ impl Workspace {
         &self.root
     }
 
+    /// One file's namespace metadata, by canonical workspace-relative path.
+    /// This is metadata only: the host reads bytes through the same
+    /// `fungos-vfs` capability it already uses for every other VFS operation.
+    pub fn file(&self, path: &str) -> Result<Option<FileRecord>, String> {
+        let path = normalize(path)?;
+        let connection = self.open_connection()?;
+        connection
+            .query_row(
+                "SELECT path,content_id,size,media_type,version,updated_at_ms FROM files WHERE path=?1",
+                params![path],
+                file_record,
+            )
+            .optional()
+            .map_err(|error| format!("read VFS file: {error}"))
+    }
+
+    /// Resolve a content id to one authorized path in this workspace. The
+    /// content id is identity, not authority: the caller still names the
+    /// location/root it is allowed to read.
+    pub fn file_by_content_id(&self, content_id: &str) -> Result<Option<FileRecord>, String> {
+        if !valid_content_id(content_id) {
+            return Err("content_id must be blake3:<64 lowercase hex>".to_string());
+        }
+        let connection = self.open_connection()?;
+        connection
+            .query_row(
+                "SELECT path,content_id,size,media_type,version,updated_at_ms FROM files WHERE content_id=?1 ORDER BY path LIMIT 1",
+                params![content_id],
+                file_record,
+            )
+            .optional()
+            .map_err(|error| format!("read VFS content id: {error}"))
+    }
+
+    fn open_connection(&self) -> Result<Connection, String> {
+        let connection = Connection::open_with_flags(
+            self.root.join(".fungos/vfs.sqlite3"),
+            OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .map_err(|error| format!("open VFS {}: {error}", self.root.display()))?;
+        let _ = connection.busy_timeout(Duration::from_millis(500));
+        Ok(connection)
+    }
+
     /// Build the census for `dir` (workspace-relative, empty is the root).
     pub fn scan(&self, dir: &str, limits: Limits) -> Result<Scan, String> {
         let dir = normalize(dir)?;
@@ -227,6 +271,38 @@ impl Workspace {
             first_error: None,
         })
     }
+}
+
+/// File metadata from the canonical VFS namespace. Bytes are not here.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileRecord {
+    pub path: String,
+    pub content_id: String,
+    pub size: u64,
+    pub media_type: String,
+    pub version: i64,
+    pub updated_at_ms: i64,
+}
+
+fn file_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<FileRecord> {
+    let size: i64 = row.get(2)?;
+    Ok(FileRecord {
+        path: row.get(0)?,
+        content_id: row.get(1)?,
+        size: size.max(0) as u64,
+        media_type: row.get(3)?,
+        version: row.get(4)?,
+        updated_at_ms: row.get(5)?,
+    })
+}
+
+pub fn valid_content_id(value: &str) -> bool {
+    value.strip_prefix("blake3:").is_some_and(|hex| {
+        hex.len() == 64
+            && hex
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    })
 }
 
 #[derive(Default)]

@@ -51,6 +51,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use files::scan::{Limits, Scan, Totals, scan};
 use files::snapshot::{Root, Snapshot};
 use files::vfs::StdFs;
+use files::vfs_scan::{Workspace, valid_content_id};
 
 /// One location and the directory being shown in it.
 type ScanKey = (String, String);
@@ -67,6 +68,10 @@ const DEFAULT_BIND: &str = "127.0.0.1:8803";
 /// Scans kept warm at once. Every directory the reader opens is one entry; past
 /// this the oldest is dropped so a long session cannot grow without a ceiling.
 const MAX_CACHED_SCANS: usize = 32;
+/// Inline/attachment delivery is a bounded read. A larger artifact remains a
+/// namespace entry; this slice does not stream an unbounded file into memory.
+const MAX_ARTIFACT_BYTES: u64 = 32 * 1024 * 1024;
+static ARTIFACT_SEQ: AtomicU64 = AtomicU64::new(0);
 
 const USAGE: &str = "\
 files-serve — serve the files view to a browser
@@ -96,6 +101,8 @@ files-serve — serve the files view to a browser
   --lease-scan         run `mycelium scan` so the lease is observed (default off)
   --lease-scan-secs <s> scan interval (default 120)
   --mycelium-bin <bin> mycelium CLI (default $MYCELIUM_HOME/bin/mycelium)
+  --require-identity    require the frontdoor-verified x-mycelium-cert-sha256 header
+  --artifact-only       serve artifact delivery without Lua/SDK/scene rendering
 ";
 
 fn main() -> ExitCode {
@@ -154,6 +161,13 @@ struct Config {
     limits: Limits,
     refresh: Duration,
     snapshot_file: Option<PathBuf>,
+    /// Artifact delivery requires a verified mesh caller. The frontdoor adds
+    /// `x-mycelium-cert-sha256` only after the mesh CA validates the client
+    /// certificate; a caller that sends the header itself never reaches here.
+    require_identity: bool,
+    /// Serve the artifact/download surface without requiring Lua, the SDK, or
+    /// a rendered scene. The page path is still available for diagnostics.
+    artifact_only: bool,
 }
 
 fn run(args: &[String]) -> Result<(), String> {
@@ -270,10 +284,20 @@ fn run(args: &[String]) -> Result<(), String> {
         limits,
         refresh: Duration::from_secs(number(args, "--refresh")?.unwrap_or(20).max(1)),
         snapshot_file: option(args, "--snapshot").map(PathBuf::from),
+        require_identity: args.iter().any(|arg| arg == "--require-identity")
+            || std::env::var("MYCELIUM_FILES_REQUIRE_IDENTITY")
+                .ok()
+                .as_deref()
+                == Some("1"),
+        artifact_only: args.iter().any(|arg| arg == "--artifact-only")
+            || std::env::var("MYCELIUM_FILES_ARTIFACT_ONLY")
+                .ok()
+                .as_deref()
+                == Some("1"),
     };
 
     let once = args.iter().any(|arg| arg == "--once");
-    if !once {
+    if !once && !config.artifact_only {
         let sdk = config
             .sdk
             .as_ref()
@@ -298,7 +322,7 @@ fn run(args: &[String]) -> Result<(), String> {
         .map(PathBuf::from)
         .unwrap_or(root);
     let view = spore_root.join("ui/files.lua");
-    if !view.exists() {
+    if !config.artifact_only && !view.exists() {
         return Err(format!(
             "{} does not exist (pass --spore-root <dir> or set FILES_SPORE_ROOT)",
             view.display()
@@ -529,6 +553,9 @@ fn handle(mut stream: TcpStream, state: &State) -> Result<(), String> {
             PAGE,
             &[("cache-control", "no-store")],
         ),
+        "/api/vfs/raw" => {
+            return artifact(&mut stream, state, method, &headers, query);
+        }
         "/scene.json" => {
             let width = query_value(query, "w").unwrap_or(1182).clamp(1, MAX_SIDE);
             let height = query_value(query, "h").unwrap_or(1569).clamp(1, MAX_SIDE);
@@ -569,6 +596,525 @@ fn handle(mut stream: TcpStream, state: &State) -> Result<(), String> {
             )
         }
         _ => respond(&mut stream, 404, "text/plain", "not found", &[]),
+    }
+}
+
+/// Authenticated delivery for one VFS artifact. The existing `files.myc` route
+/// selects a configured location; the frontdoor has already verified the mesh
+/// client certificate and attached its leaf SHA-256. Authorization is decided
+/// before the file lookup, so a caller cannot probe existence by status code.
+fn artifact(
+    stream: &mut TcpStream,
+    state: &State,
+    method: &str,
+    headers: &str,
+    query: &str,
+) -> Result<(), String> {
+    if state.config.require_identity {
+        let identity = header(headers, "x-mycelium-cert-sha256").unwrap_or_default();
+        if identity.len() != 64
+            || !identity
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+        {
+            return respond_bytes(
+                stream,
+                401,
+                "application/json",
+                br#"{"error":"a verified mesh client certificate is required"}"#,
+                false,
+                &[],
+            );
+        }
+    }
+
+    let root_id = query_text(query, "root").unwrap_or_else(|| state.config.start_root.clone());
+    let Some(location) = state
+        .config
+        .locations
+        .iter()
+        .find(|location| location.id == root_id)
+    else {
+        // The configured location is the authorization boundary. Do not fall
+        // through to a file lookup to decide whether the caller guessed right.
+        return respond_bytes(
+            stream,
+            403,
+            "application/json",
+            br#"{"error":"location is not authorized"}"#,
+            false,
+            &[],
+        );
+    };
+    let Backend::Vfs(root) = &location.backend else {
+        return respond_bytes(
+            stream,
+            403,
+            "application/json",
+            br#"{"error":"artifact delivery is VFS-only"}"#,
+            false,
+            &[],
+        );
+    };
+
+    let requested_path = query_text(query, "path").unwrap_or_default();
+    let path = match sanitize_path(&requested_path) {
+        Ok(path) => path,
+        Err(error) => {
+            return respond_bytes(
+                stream,
+                403,
+                "application/json",
+                format!("{{\"error\":{}}}", json_string(&error)).as_bytes(),
+                false,
+                &[],
+            );
+        }
+    };
+    if path == "artifacts/transcripts" || path.starts_with("artifacts/transcripts/") {
+        // Transcript attachments have a manifest principal that Files cannot
+        // evaluate. Their typed retrieval stays on MCP (`vfs_get`); Files does
+        // not silently downgrade that check to a Desktop grant.
+        return respond_bytes(
+            stream,
+            403,
+            "application/json",
+            br#"{"error":"transcript artifacts require the MCP manifest principal"}"#,
+            false,
+            &[],
+        );
+    }
+    let content_id = query_text(query, "content_id")
+        .or_else(|| query_text(query, "cid"))
+        .filter(|value| !value.is_empty());
+    if path.is_empty() && content_id.is_none() {
+        return respond_bytes(
+            stream,
+            400,
+            "application/json",
+            br#"{"error":"path or content_id is required"}"#,
+            false,
+            &[],
+        );
+    }
+    if let Some(cid) = content_id.as_deref()
+        && !valid_content_id(cid)
+    {
+        return respond_bytes(
+            stream,
+            400,
+            "application/json",
+            br#"{"error":"content_id must be blake3:<64 lowercase hex>"}"#,
+            false,
+            &[],
+        );
+    }
+
+    let workspace = match Workspace::open(root.clone()) {
+        Ok(workspace) => workspace,
+        Err(_) => {
+            return respond_bytes(
+                stream,
+                403,
+                "application/json",
+                br#"{"error":"location VFS is not available"}"#,
+                false,
+                &[],
+            );
+        }
+    };
+    let record = if path.is_empty() {
+        match workspace.file_by_content_id(content_id.as_deref().unwrap_or_default()) {
+            Ok(record) => record,
+            Err(error) => return artifact_error(stream, 500, &error),
+        }
+    } else {
+        match workspace.file(&path) {
+            Ok(record) => record,
+            Err(error) => return artifact_error(stream, 500, &error),
+        }
+    };
+    let Some(record) = record else {
+        return respond_bytes(
+            stream,
+            404,
+            "application/json",
+            br#"{"error":"artifact not found"}"#,
+            false,
+            &[],
+        );
+    };
+    if let Some(cid) = content_id.as_deref()
+        && cid != record.content_id
+    {
+        return respond_bytes(
+            stream,
+            409,
+            "application/json",
+            br#"{"error":"content_id does not match the authorized path"}"#,
+            false,
+            &[],
+        );
+    }
+
+    let bytes = match read_vfs_bytes(root, &record.path) {
+        Ok(bytes) => bytes,
+        Err(ArtifactReadError::TooLarge(size)) => {
+            return respond_bytes(
+                stream,
+                413,
+                "application/json",
+                format!(
+                    "{{\"error\":\"artifact exceeds the bounded delivery limit\",\"size\":{size},\"limit\":{MAX_ARTIFACT_BYTES}}}"
+                )
+                .as_bytes(),
+                false,
+                &[],
+            );
+        }
+        Err(ArtifactReadError::Missing) => {
+            return respond_bytes(
+                stream,
+                404,
+                "application/json",
+                br#"{"error":"artifact bytes are not available"}"#,
+                false,
+                &[],
+            );
+        }
+        Err(ArtifactReadError::Io(error)) => return artifact_error(stream, 500, &error),
+    };
+    if bytes.len() as u64 != record.size {
+        return respond_bytes(
+            stream,
+            409,
+            "application/json",
+            br#"{"error":"artifact size changed during the read"}"#,
+            false,
+            &[],
+        );
+    }
+
+    let declared = normalize_mime(&record.media_type);
+    let sniffed = sniff_artifact(&bytes);
+    let (mime, inline) = match sniffed {
+        Some(sniffed) => {
+            if !declared.is_empty() && declared != sniffed {
+                return respond_bytes(
+                    stream,
+                    415,
+                    "application/json",
+                    br#"{"error":"declared media type does not match artifact bytes"}"#,
+                    false,
+                    &[],
+                );
+            }
+            (sniffed, true)
+        }
+        None => {
+            if declared.starts_with("image/") || declared == "application/pdf" {
+                return respond_bytes(
+                    stream,
+                    415,
+                    "application/json",
+                    br#"{"error":"declared inline media type is not verified by artifact bytes"}"#,
+                    false,
+                    &[],
+                );
+            }
+            (
+                if declared.is_empty() {
+                    "application/octet-stream".to_string()
+                } else {
+                    declared
+                },
+                false,
+            )
+        }
+    };
+
+    let etag = format!("\"{}\"", record.content_id);
+    let cache = "private, max-age=0, must-revalidate";
+    let filename = record
+        .path
+        .rsplit('/')
+        .next()
+        .unwrap_or("artifact")
+        .chars()
+        .filter(|character| !matches!(character, '"' | '\\' | '\r' | '\n'))
+        .collect::<String>();
+    let disposition = format!(
+        "{}; filename=\"{}\"",
+        if inline { "inline" } else { "attachment" },
+        filename
+    );
+    let total = bytes.len() as u64;
+
+    if header(headers, "if-none-match").is_some_and(|value| {
+        value
+            .split(',')
+            .any(|tag| tag.trim().trim_start_matches("W/") == etag)
+    }) {
+        return respond_bytes(
+            stream,
+            304,
+            &mime,
+            &[],
+            true,
+            &[
+                ("etag", etag.clone()),
+                ("cache-control", cache.to_string()),
+                ("accept-ranges", "bytes".to_string()),
+            ],
+        );
+    }
+
+    let mut status = 200u16;
+    let mut start = 0u64;
+    let mut end = total.saturating_sub(1);
+    let mut ranged = false;
+    let if_range_ok = header(headers, "if-range").is_none_or(|value| value.trim() == etag);
+    if if_range_ok && let Some(value) = header(headers, "range") {
+        match parse_range(value, total) {
+            Some(Ok((range_start, range_end))) => {
+                start = range_start;
+                end = range_end;
+                ranged = true;
+                status = 206;
+            }
+            Some(Err(())) => {
+                return respond_bytes(
+                    stream,
+                    416,
+                    "application/json",
+                    format!("{{\"error\":\"range is not satisfiable\",\"size\":{total}}}")
+                        .as_bytes(),
+                    false,
+                    &[("content-range", format!("bytes */{total}"))],
+                );
+            }
+            None => {}
+        }
+    }
+    let body = if total == 0 || end < start {
+        &[][..]
+    } else {
+        &bytes[start as usize..=end as usize]
+    };
+    let mut extra = vec![
+        ("etag", etag),
+        ("cache-control", cache.to_string()),
+        ("content-disposition", disposition),
+        ("accept-ranges", "bytes".to_string()),
+        ("x-content-type-options", "nosniff".to_string()),
+        ("content-security-policy", "sandbox".to_string()),
+        ("x-vfs-content-id", record.content_id.clone()),
+        ("vary", "x-mycelium-cert-sha256".to_string()),
+    ];
+    if ranged {
+        extra.push(("content-range", format!("bytes {start}-{end}/{total}")));
+    }
+    respond_bytes(stream, status, &mime, body, method == "HEAD", &extra)
+}
+
+fn artifact_error(stream: &mut TcpStream, status: u16, error: &str) -> Result<(), String> {
+    respond_bytes(
+        stream,
+        status,
+        "application/json",
+        format!("{{\"error\":{}}}", json_string(error)).as_bytes(),
+        false,
+        &[],
+    )
+}
+
+fn json_string(value: &str) -> String {
+    let mut out = String::from("\"");
+    for character in value.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            character if character.is_control() => out.push(' '),
+            character => out.push(character),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn normalize_mime(value: &str) -> String {
+    let value = value
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    if value == "image/jpg" {
+        "image/jpeg".to_string()
+    } else {
+        value
+    }
+}
+
+/// Safe inline types are recognized from content, never from a filename or the
+/// caller. SVG and every other type use the attachment fallback.
+fn sniff_artifact(bytes: &[u8]) -> Option<String> {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        return Some("image/png".to_string());
+    }
+    if bytes.len() >= 3 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff {
+        return Some("image/jpeg".to_string());
+    }
+    if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        return Some("image/gif".to_string());
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Some("image/webp".to_string());
+    }
+    if bytes.starts_with(b"%PDF-") {
+        return Some("application/pdf".to_string());
+    }
+    None
+}
+
+fn parse_range(value: &str, length: u64) -> Option<Result<(u64, u64), ()>> {
+    let spec = value.trim().strip_prefix("bytes=")?;
+    if spec.contains(',') || spec.is_empty() {
+        return Some(Err(()));
+    }
+    let (start, end) = spec.split_once('-')?;
+    if length == 0 {
+        return Some(Err(()));
+    }
+    if start.is_empty() {
+        let suffix = end.parse::<u64>().ok()?;
+        if suffix == 0 {
+            return Some(Err(()));
+        }
+        let start = length.saturating_sub(suffix);
+        return Some(Ok((start, length - 1)));
+    }
+    let start = start.parse::<u64>().ok()?;
+    if start >= length {
+        return Some(Err(()));
+    }
+    let end = if end.is_empty() {
+        length - 1
+    } else {
+        end.parse::<u64>().ok()?.min(length - 1)
+    };
+    if end < start {
+        return Some(Err(()));
+    }
+    Some(Ok((start, end)))
+}
+
+enum ArtifactReadError {
+    TooLarge(u64),
+    Missing,
+    Io(String),
+}
+
+fn read_vfs_bytes(root: &Path, path: &str) -> Result<Vec<u8>, ArtifactReadError> {
+    let bin = std::env::var_os("MYCELIUM_VFS_BIN")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("fungos-vfs"));
+    let sequence = ARTIFACT_SEQ.fetch_add(1, Ordering::Relaxed);
+    let artifact_path =
+        std::env::temp_dir().join(format!("files-artifact-{}-{sequence}", std::process::id()));
+    let result = Command::new(&bin)
+        .arg("--root")
+        .arg(root)
+        .arg("get")
+        .arg(path)
+        .arg("--output")
+        .arg(&artifact_path)
+        .output();
+    let output = match result {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(ArtifactReadError::Io(format!(
+                "run {}: {error}",
+                bin.display()
+            )));
+        }
+    };
+    if !output.status.success() {
+        let _ = std::fs::remove_file(&artifact_path);
+        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        if detail.contains("not found") || detail.contains("missing") {
+            return Err(ArtifactReadError::Missing);
+        }
+        return Err(ArtifactReadError::Io(if detail.is_empty() {
+            format!("{} get failed", bin.display())
+        } else {
+            detail
+        }));
+    }
+    let meta = std::fs::metadata(&artifact_path);
+    let size = meta.map(|meta| meta.len()).unwrap_or(0);
+    if size > MAX_ARTIFACT_BYTES {
+        let _ = std::fs::remove_file(&artifact_path);
+        return Err(ArtifactReadError::TooLarge(size));
+    }
+    let bytes = std::fs::read(&artifact_path).map_err(|error| {
+        ArtifactReadError::Io(format!("read {}: {error}", artifact_path.display()))
+    });
+    let _ = std::fs::remove_file(&artifact_path);
+    bytes
+}
+
+fn respond_bytes(
+    stream: &mut TcpStream,
+    status: u16,
+    kind: &str,
+    body: &[u8],
+    head_only: bool,
+    extra: &[(&str, String)],
+) -> Result<(), String> {
+    let reason = status_reason(status);
+    let mut head = format!("HTTP/1.1 {status} {reason}\r\ncontent-type: {kind}\r\n");
+    if status != 304 {
+        head.push_str(&format!("content-length: {}\r\n", body.len()));
+    }
+    for (name, value) in extra {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    head.push_str("connection: close\r\n\r\n");
+    stream
+        .write_all(head.as_bytes())
+        .and_then(|()| {
+            if head_only || status == 304 {
+                Ok(())
+            } else {
+                stream.write_all(body)
+            }
+        })
+        .and_then(|()| stream.flush())
+        .map_err(|error| format!("respond: {error}"))
+}
+
+fn status_reason(status: u16) -> &'static str {
+    match status {
+        200 => "OK",
+        206 => "Partial Content",
+        304 => "Not Modified",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        409 => "Conflict",
+        412 => "Precondition Failed",
+        413 => "Payload Too Large",
+        415 => "Unsupported Media Type",
+        416 => "Range Not Satisfiable",
+        500 => "Internal Server Error",
+        501 => "Not Implemented",
+        _ => "Error",
     }
 }
 
@@ -1136,5 +1682,47 @@ mod tests {
         assert_eq!(percent_decode("a%20b%2Fc"), "a b/c");
         assert_eq!(percent_decode("a+b"), "a b");
         assert_eq!(percent_decode("100%"), "100%");
+    }
+
+    #[test]
+    fn artifact_ranges_are_bounded_and_single() {
+        assert_eq!(parse_range("bytes=0-0", 100), Some(Ok((0, 0))));
+        assert_eq!(parse_range("bytes=10-", 100), Some(Ok((10, 99))));
+        assert_eq!(parse_range("bytes=-10", 100), Some(Ok((90, 99))));
+        assert_eq!(parse_range("bytes=0-999", 100), Some(Ok((0, 99))));
+        assert_eq!(parse_range("bytes=100-", 100), Some(Err(())));
+        assert_eq!(parse_range("bytes=9-2", 100), Some(Err(())));
+        assert_eq!(parse_range("bytes=0-1,4-5", 100), Some(Err(())));
+        assert_eq!(parse_range("items=0-1", 100), None);
+    }
+
+    #[test]
+    fn safe_inline_types_are_content_checked() {
+        assert_eq!(
+            sniff_artifact(b"\x89PNG\r\n\x1a\n"),
+            Some("image/png".to_string())
+        );
+        assert_eq!(
+            sniff_artifact(b"\xff\xd8\xff\xe0"),
+            Some("image/jpeg".to_string())
+        );
+        assert_eq!(sniff_artifact(b"GIF89a"), Some("image/gif".to_string()));
+        assert_eq!(
+            sniff_artifact(b"RIFF0000WEBP"),
+            Some("image/webp".to_string())
+        );
+        assert_eq!(
+            sniff_artifact(b"%PDF-1.7"),
+            Some("application/pdf".to_string())
+        );
+        assert_eq!(sniff_artifact(b"<svg/>"), None);
+    }
+
+    #[test]
+    fn artifact_content_ids_are_canonical() {
+        assert!(valid_content_id(&format!("blake3:{}", "a".repeat(64))));
+        assert!(!valid_content_id(&format!("blake3:{}", "A".repeat(64))));
+        assert!(!valid_content_id("sha256:abcd"));
+        assert!(!valid_content_id("blake3:abcd"));
     }
 }

@@ -53,6 +53,14 @@ Desktop are in [`docs/drive/desktop-root.png`](docs/drive/desktop-root.png),
 [`docs/drive/image-preview.png`](docs/drive/image-preview.png), and
 [`docs/drive/mobile.png`](docs/drive/mobile.png).
 
+`files-serve --artifact-only --require-identity` also exposes authenticated
+artifact delivery at `/api/vfs/raw`. It uses the existing VFS metadata and
+canonical `fungos-vfs` bytes, requires the frontdoor-verified mesh certificate
+header, returns private content-id ETags, supports HEAD and one byte range,
+inlines only byte-verified PNG/JPEG/GIF/WebP/PDF, and uses attachment fallback
+for everything else. Transcript artifacts remain MCP-only because their manifest
+principal is not available to this surface.
+
 ### The VFS, not the disk
 
 `files-serve` reads `<workspace>/.fungos/vfs.sqlite3` read-only. The default
