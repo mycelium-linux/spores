@@ -1,0 +1,76 @@
+schema = "mycelium.desktop-catalog.inventory.v1"
+created = "2026-12-08"
+store_owner_task = "mycelium-pvbq"
+note = "Inventory only. No install, no artifact checksum claim unless checksums_verified=true. Platform support is marked only from the cited upstream release evidence."
+
+[[apps]]
+id = "org.inkscape.Inkscape"
+name = "Inkscape"
+version = "1.4.4"
+license = "GPL-2.0-or-later"
+license_source = "https://inkscape.org/about/license/"
+source = "https://inkscape.org/release/1.4.4/"
+release_evidence = "https://inkscape.org/release/1.4.4/gnulinux/ ; https://inkscape.org/release/inkscape-1.4.4/mac-os-x/dmg-arm64/dl/"
+status = "inventory_only"
+checksums_verified = false
+platforms = { "macos-arm64" = { available = true, evidence = "official 1.4.4 mac-os-x dmg-arm64 release link" }, "linux-x86_64" = { available = true, evidence = "official 1.4.4 gnulinux AppImage release link" }, "linux-aarch64" = { available = false, reason = "no official aarch64 asset found on the 1.4.4 release pages" } }
+
+[[apps]]
+id = "org.kicad.KiCad"
+name = "KiCad"
+version = "10.0.8"
+license = "GPL-3.0"
+license_source = "https://api.github.com/repos/KiCad/kicad-source-mirror"
+source = "https://github.com/KiCad/kicad-source-mirror/releases/tag/10.0.8"
+release_evidence = "GitHub release assets: kicad-unified-universal-10.0.8.dmg; Linux packages via official kicad.org download"
+status = "inventory_only"
+checksums_verified = false
+platforms = { "macos-arm64" = { available = true, evidence = "official universal dmg 10.0.8" }, "linux-x86_64" = { available = true, evidence = "official Linux packages; no GitHub Linux asset" }, "linux-aarch64" = { available = false, reason = "no official aarch64 release asset found" } }
+
+[[apps]]
+id = "org.freecad.FreeCAD"
+name = "FreeCAD"
+version = "26.3"
+license = "LGPL-2.1"
+license_source = "https://api.github.com/repos/FreeCAD/FreeCAD"
+source = "https://github.com/FreeCAD/FreeCAD/releases/tag/26.3"
+release_evidence = "GitHub assets: FreeCAD_26.3-Linux-aarch64.AppImage, FreeCAD_26.3-Linux-x86_64.AppImage, FreeCAD_26.3-macOS11-arm64.dmg"
+status = "inventory_only"
+checksums_verified = false
+platforms = { "macos-arm64" = { available = true, evidence = "official FreeCAD_26.3-macOS11-arm64.dmg" }, "linux-x86_64" = { available = true, evidence = "official FreeCAD_26.3-Linux-x86_64.AppImage" }, "linux-aarch64" = { available = true, evidence = "official FreeCAD_26.3-Linux-aarch64.AppImage" } }
+
+[[apps]]
+id = "org.gimp.GIMP"
+name = "GIMP"
+version = "3.2.8"
+license = "GPL-3.0-or-later"
+license_source = "https://raw.githubusercontent.com/GNOME/gimp/master/COPYING"
+source = "https://download.gimp.org/pub/gimp/v3.2/"
+release_evidence = "official macos arm64 dmg and linux aarch64/x86_64 AppImage directories for 3.2.8"
+status = "inventory_only"
+checksums_verified = false
+platforms = { "macos-arm64" = { available = true, evidence = "official macos arm64 dmg directory" }, "linux-x86_64" = { available = true, evidence = "official linux x86_64 AppImage directory" }, "linux-aarch64" = { available = true, evidence = "official linux aarch64 AppImage directory" } }
+
+[[apps]]
+id = "org.openscad.OpenSCAD"
+name = "OpenSCAD"
+version = "2021.01"
+license = "GPL-2.0-or-later"
+license_source = "https://github.com/openscad/openscad"
+source = "https://github.com/openscad/openscad/releases/tag/openscad-2021.01"
+release_evidence = "stable GitHub release 2021.01: macOS dmg is x86_64-era; Linux AppImage x86_64; newer 2026.11-RC1 is not stable"
+status = "inventory_only"
+checksums_verified = false
+platforms = { "macos-arm64" = { available = false, reason = "stable 2021.01 macOS dmg is not an arm64 artifact; newer 2026.11 is RC only" }, "linux-x86_64" = { available = true, evidence = "official OpenSCAD-2021.01-x86_64.AppImage" }, "linux-aarch64" = { available = false, reason = "no stable aarch64 artifact found" } }
+
+[[apps]]
+id = "org.kde.krita"
+name = "Krita"
+version = "6.0.5"
+license = "GPL-3.0"
+license_source = "https://invent.kde.org/graphics/krita/-/raw/master/COPYING"
+source = "https://download.kde.org/stable/krita/6.0.5/"
+release_evidence = "official 6.0.5 signed dmg and x86_64 AppImage; no aarch64 asset in the release directory"
+status = "inventory_only"
+checksums_verified = false
+platforms = { "macos-arm64" = { available = "unknown", evidence = "official krita-6.0.5-signed.dmg; architecture not verified from Linux" }, "linux-x86_64" = { available = true, evidence = "official krita-6.0.5-x86_64.AppImage" }, "linux-aarch64" = { available = false, reason = "no aarch64 asset in the 6.0.5 release directory" } }

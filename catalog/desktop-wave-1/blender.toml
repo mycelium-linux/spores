@@ -1,0 +1,88 @@
+schema = "mycelium.desktop-catalog.recipe.v1"
+
+[app]
+id = "org.blender.Blender"
+name = "Blender"
+version = "4.5.11"
+channel = "lts"
+summary = "Open-source 3D creation suite"
+description = "Blender 4.5 LTS is the pinned official release. The catalog record carries per-platform artifacts, headless/desktop lifecycle metadata and .blend associations; no MCP/plugin is bundled."
+homepage = "https://www.blender.org"
+license = "GPL-2.0-or-later"
+license_sources = ["https://projects.blender.org/blender/blender/raw/branch/main/COPYING"]
+source_repo = "https://projects.blender.org/blender/blender"
+source_tag = "v4.5.11"
+source_commit = "4db51e9d1e1e2e7f9e96e9305607824c39f7b554"
+release_url = "https://download.blender.org/release/Blender4.5/"
+asset_digest_source = "https://download.blender.org/release/Blender4.5/blender-4.5.11.sha256"
+
+[catalog]
+categories = ["graphics", "media"]
+keywords = ["3d", "animation", "render", "modeling", "blend"]
+status = "recipe_review"
+
+[lifecycle]
+install_scope = "per-user"
+install_root_macos = "~/Applications/Mycelium/Spores/Blender.app"
+install_root_linux = "~/.local/share/mycelium/spores/blender/4.5.11"
+install_method = "upstream-archive"
+launch = "launch the pinned Blender binary from the versioned install root"
+close = "close Blender; do not stop unrelated processes"
+reopen = "reopen the same pinned version root"
+update = "new version root + atomic active-version switch; previous root retained"
+rollback = "switch active version to the retained previous root"
+uninstall = "remove only the active/versioned app roots; preserve user .blend, config and scripts"
+preserve_user_files = true
+preserve_paths = ["user documents", "user config", "user scripts", "user add-ons"]
+headless = true
+gpu_optional = true
+
+[dependencies]
+probe = "ldd on canary: no missing shared libraries"
+linux_desktop_note = "desktop GUI needs X11/GL; --background headless works without a GPU"
+macos_note = "not executed on macOS in this canary"
+system_packages_required = []
+
+[file_associations]
+".blend" = { mime = "application/x-blender", role = "primary" }
+".blend1" = { mime = "application/x-blender", role = "backup-open" }
+
+[vfs]
+association_scope = "explicit-open-path"
+requested_grants = []
+acl_review_required = true
+note = "No VFS grant is requested by this recipe. Store/ACL owner must approve scoped open/read/write paths before enabling associations."
+
+[mcp]
+native = false
+optional_plugin = false
+reviewed_code = false
+note = "No MCP/plugin is bundled or enabled. Third-party Blender MCP plugins require separate reviewed code and consent."
+
+[canary]
+linux_x86_64 = true
+macos_arm64 = false
+linux_aarch64 = false
+receipt = "artifact checksum, extraction, Blender 4.5.11 --background --version, headless Python expression, ldd no missing libraries"
+macos_blocker = "no authorized macOS canary host"
+
+[platforms."macos-arm64"]
+available = true
+artifact = "https://download.blender.org/release/Blender4.5/blender-4.5.11-macos-arm64.dmg"
+sha256 = "1fad76c7da9451c7d6db99f1a5ed3c0a1a461d0aa07bf2b639e2fb4804ca4f13"
+size = 308255028
+package = "dmg"
+signature = "upstream artifact; signature/notarization not verifiable on Linux"
+canary_verified = false
+
+[platforms."linux-x86_64"]
+available = true
+artifact = "https://download.blender.org/release/Blender4.5/blender-4.5.11-linux-x64.tar.xz"
+sha256 = "05ed7bd41bf3e61ae4f4a7cdc364c43088bf8b3fed702c2269c018fdf63a2188"
+size = 377898640
+package = "tar.xz"
+canary_verified = true
+
+[platforms."linux-aarch64"]
+available = false
+reason = "Blender 4.5.11 official release index has no Linux aarch64 artifact"

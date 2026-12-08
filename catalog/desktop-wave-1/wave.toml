@@ -1,0 +1,10 @@
+schema = "mycelium.desktop-catalog.wave.v1"
+id = "desktop-wave-1"
+created = "2026-12-08"
+canonical_store = "store.myc / soil-store signed index"
+store_owner_task = "mycelium-pvbq"
+store_epic = "mycelium-27wm"
+jupyter_task = "mcp-959z"
+recipes = ["solidcraft.toml", "blender.toml"]
+inventory = "inventory.toml"
+note = "Catalog input only. The existing soil-store publisher remains the only index/install authority; this directory is not a store or installer."
