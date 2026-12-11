@@ -1,0 +1,1 @@
+{"schema":"fpl.codex-acp-bridge.started@1","desktop_id":"official","host":"127.0.0.1","port":48932,"endpoint":"http://127.0.0.1:48932/v1/acp","sse":"http://127.0.0.1:48932/sse","codex_home":"/tmp/fpl-codex-qual.PV4m7n/official/home/codex","adapter_version":"unknown","codex_version":"unknown","agent":"codex-acp","projection":{"status":"not-configured"}}

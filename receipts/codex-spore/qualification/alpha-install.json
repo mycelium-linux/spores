@@ -1,0 +1,249 @@
+{
+  "schema": "fpl.desktop-spore-install-result@1",
+  "desktop_id": "alpha",
+  "profile": {
+    "schema": "fpl.desktop-spore-install@1",
+    "desktop_id": "alpha",
+    "install_id": "codex",
+    "profile": "codex",
+    "package": {
+      "spore_id": "fpl.codex",
+      "version": "0.1.0",
+      "lock_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
+      "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
+      "generation": "6ec30f822278c203a2db85bc759e105ad59df130d2f9156bd7a8b0af57813032",
+      "previous_generation": null,
+      "previous_package_digest": null
+    },
+    "adapter": {
+      "source": "official",
+      "acp": {
+        "name": "@agentclientprotocol/codex-acp",
+        "version": "fixture",
+        "dist_sha256": "3fc910c69635c3d7b3f6b3a17c5c62f4957262480d4f7756c846c02870562b3d",
+        "path": "/home/ajmwagar/work/fpl-codex-spore-1209/fixtures/codex-spore/mock-acp-agent.mjs"
+      },
+      "cli": {
+        "name": "@openai/codex",
+        "version": "fixture",
+        "binary_sha256": "61b0194f3bb6534439c8d26a3ed57d0805f84b884588b761795323eeb92fcf70",
+        "path": "/home/ajmwagar/.cache/agora-tmp-relocated/20261208/sqs/opt/acp/node_modules/.bin/codex"
+      },
+      "note": "The bridge runs the unmodified official ACP adapter; the Spore only projects ACP into soil:agents."
+    },
+    "command": {
+      "name": "codex-agents",
+      "spore_id": "fpl.codex",
+      "module": "module.wasm",
+      "role": "probe/control through the Desktop endpoint"
+    },
+    "config": {
+      "acp": {
+        "endpoint": "http://127.0.0.1:48931/v1/acp",
+        "config_path": "agents/codex-acp.json"
+      },
+      "codex_home": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex",
+      "bridge": {
+        "tool": "/home/ajmwagar/work/fpl-codex-spore-1209/tools/codex-spore/codex-acp-bridge.mjs",
+        "host": "127.0.0.1",
+        "port": 48931,
+        "health": "http://127.0.0.1:48931/health",
+        "sse": "http://127.0.0.1:48931/sse",
+        "permission_policy": "deny"
+      },
+      "worktree": {
+        "mode": "per-task-git",
+        "durable_session": "official Codex app-server thread id",
+        "detach": "independent execution; attach does not cancel"
+      },
+      "provider_projection": {
+        "schema": "fpl.codex.provider-projection-binding@1",
+        "configured": false,
+        "canonical_target": "inference/projections/codex.json",
+        "file": null,
+        "vfs": null,
+        "vfs_root": null,
+        "target": "inference/projections/codex.json",
+        "auto_refresh": false,
+        "refresh_ms": 1000,
+        "auto_restart_on_change": false,
+        "secret_material": "absent; the selected entry carries only an opaque host handle"
+      }
+    },
+    "auth": {
+      "default": "device-code",
+      "modes": {
+        "device-code": {
+          "supported": true,
+          "status": "official-documented-beta",
+          "command": [
+            "codex",
+            "login",
+            "--device-auth"
+          ],
+          "consent": [
+            "Enable device-code login in ChatGPT security settings for a personal account, or by the workspace admin.",
+            "Complete the browser verification and one-time code with the user's own ChatGPT plan or workspace entitlement.",
+            "Do not copy or replay the official CLI auth cache."
+          ],
+          "token_material": "owned by official Codex CLI; never read, copied, or logged by FPL"
+        },
+        "siwc-app-oauth": {
+          "supported": true,
+          "separate_entitlement": true,
+          "command": null,
+          "docs": "https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server",
+          "scopes": [
+            "openid",
+            "profile",
+            "email",
+            "offline_access",
+            "resource.invoke",
+            "chatgpt.tokens.use.direct"
+          ],
+          "resource": "https://api.openai.com/v1",
+          "consent": [
+            "The app owner separately registers an SIWC OAuth client and stable ext_agent_host_id.",
+            "The user explicitly approves that app and its ChatGPT-plan scopes.",
+            "The app-owned token is supplied to app-server; a private CLI token is never reused."
+          ],
+          "token_material": "app-owned OAuth token; separate from CLI device login"
+        },
+        "api-key": {
+          "supported": true,
+          "separate_billing": true,
+          "command": [
+            "codex",
+            "login",
+            "--with-api-key"
+          ],
+          "consent": [
+            "Use only an explicitly authorized OpenAI Platform API key and billing route."
+          ]
+        },
+        "enterprise-access-token": {
+          "supported": true,
+          "separate_billing": true,
+          "command": [
+            "codex",
+            "login",
+            "--with-access-token"
+          ],
+          "consent": [
+            "Workspace owner enables access-token creation for a trusted non-interactive workflow."
+          ]
+        }
+      },
+      "consent_required": true,
+      "executed": false,
+      "mock_only": true,
+      "siwc": "separate entitlement; not general inference authorization",
+      "shared_lane": {
+        "root": "/home/ajmwagar/work/fpl-managed-harnesses-consent-1209",
+        "contract_lock": "/home/ajmwagar/work/fpl-codex-spore-1209/tools/codex-spore/shared-contract.lock.json",
+        "command": "tools/codex-spore/shared-lane.mjs",
+        "note": "Codex delegates consent/status/revoke and normalized usage validation to the pinned shared lane"
+      }
+    },
+    "usage": {
+      "schema": "fpl.codex.usage.receipt@1",
+      "normalized_schema": "fpl.provider.usage.v1",
+      "receipt_dir": "/tmp/fpl-codex-qual.PV4m7n/alpha/receipts/codex",
+      "content": "omitted"
+    },
+    "grants": [
+      {
+        "capability": "soil:http",
+        "reason": "reach the local Codex ACP endpoint the Desktop profile allowlists"
+      },
+      {
+        "capability": "soil:vfs",
+        "reason": "read the Desktop profile and agents/codex-acp.json"
+      },
+      {
+        "capability": "soil:vfs-mut",
+        "reason": "write canonical ACP thread events in the Desktop"
+      },
+      {
+        "capability": "wasi:cli",
+        "reason": "WASI runtime imports emitted by the component target"
+      },
+      {
+        "capability": "wasi:clocks",
+        "reason": "WASI runtime imports emitted by the component target"
+      },
+      {
+        "capability": "wasi:io",
+        "reason": "WASI runtime imports emitted by the component target"
+      }
+    ],
+    "capabilities": [
+      {
+        "interface": "mycelium:acp-agents/observe@0.1.0",
+        "grant": "soil:http"
+      },
+      {
+        "interface": "mycelium:acp-agents/control@0.1.0",
+        "grant": "soil:http"
+      },
+      {
+        "interface": "mycelium:acp-agents/dispatch@0.1.0",
+        "grant": "soil:http"
+      },
+      {
+        "interface": "soil:vfs/vfs@1.0.0",
+        "grant": "soil:vfs"
+      },
+      {
+        "interface": "soil:vfs-mut/vfs-mut@0.1.0",
+        "grant": "soil:vfs-mut"
+      }
+    ],
+    "views": [],
+    "resource_handlers": [],
+    "mcp": {
+      "endpoint": "https://mcp.fpl.dev/mcp",
+      "acp_origin": "http://127.0.0.1:48931",
+      "projection_path": "spores/installs/alpha/codex.mcp.json",
+      "tool_count": 13,
+      "tools": [
+        "agents_create",
+        "agents_current_scope",
+        "agents_devices",
+        "agents_escalations",
+        "agents_get",
+        "agents_intent",
+        "agents_interrupt",
+        "agents_list",
+        "agents_models",
+        "agents_respond",
+        "agents_send",
+        "agents_stats",
+        "agents_transcript"
+      ]
+    },
+    "revision": 1,
+    "updated_at": "2026-12-11T15:42:06.715Z"
+  },
+  "loam": {
+    "roots": [
+      "/tmp/fpl-codex-qual.PV4m7n/alpha/spores"
+    ],
+    "installs": [
+      {
+        "id": "fpl.codex",
+        "root": "/tmp/fpl-codex-qual.PV4m7n/alpha/spores",
+        "version": "0.1.0",
+        "package": "codex-agents",
+        "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
+        "current": "6ec30f822278c203a2db85bc759e105ad59df130d2f9156bd7a8b0af57813032",
+        "previous": null,
+        "composition_key": null,
+        "warm": true,
+        "dev": true,
+        "dependencies": [],
+        "installed_at": 1797003726566
+      }
+    ]
+  }
+}

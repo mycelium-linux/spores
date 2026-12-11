@@ -1,0 +1,176 @@
+{
+  "schema": "fpl.codex-spore-qualification@1",
+  "host": "agora-one",
+  "package": {
+    "id": "fpl.codex",
+    "version": "0.1.0",
+    "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
+    "module_sha256": "6ab1a8e907e68aeda11a6d6a2d35c4b5103d3cb4e8be656d3f1ac83f7c118d60"
+  },
+  "alpha": {
+    "desktop_id": "alpha",
+    "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
+    "codex_home": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex",
+    "tools": 13,
+    "auth_consent_required": true,
+    "siwc_separate": true
+  },
+  "beta": {
+    "desktop_id": "beta",
+    "same_package_digest": true,
+    "distinct_codex_home": true
+  },
+  "auth": {
+    "mock_login": {
+      "schema": "fpl.managed-harness.mock-auth-result@1",
+      "desktop_id": "alpha",
+      "harness": "codex",
+      "action": "mock-login",
+      "credentials": "none",
+      "state_file": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex/auth-state.json"
+    },
+    "login_consent_status": "2",
+    "siwc_consent_status": "2",
+    "shared_pi_endpoint_untouched": true
+  },
+  "session": {
+    "created": {
+      "agentId": "mock-1",
+      "created": {
+        "modes": {
+          "availableModes": [
+            {
+              "id": "agent",
+              "name": "Agent"
+            }
+          ],
+          "currentModeId": "agent"
+        },
+        "sessionId": "mock-1"
+      },
+      "sessionId": "mock-1",
+      "status": "accepted"
+    },
+    "status_phase": "idle",
+    "usage": {
+      "contextTokens": 42,
+      "inputTokens": 30,
+      "modelTimeMs": 0,
+      "outputTokens": 12,
+      "toolCalls": 0,
+      "toolErrors": 0,
+      "turns": 2
+    },
+    "transcript_turns": 4,
+    "permission_denied": "refusal",
+    "cancel_phase": "paused"
+  },
+  "usage": {
+    "schema": "fpl.codex.usage-check@1",
+    "records": 4,
+    "bad": [],
+    "content": "omitted"
+  },
+  "official_adapter": {
+    "agents": 0,
+    "test": "official adapter ok: @agentclientprotocol/codex-acp 2.1.1, 0 existing sessions, no login attempted"
+  },
+  "uninstall": {
+    "profile_removed": true,
+    "user_work_survived": true,
+    "package_retained": true
+  },
+  "shared_lane": {
+    "grant": {
+      "schema": "fpl.provider.consent-grant.v1",
+      "decision": "allow",
+      "allowed": true,
+      "account": {
+        "schema": "fpl.managed-harness.account@1",
+        "desktop_id": "alpha",
+        "harness": "codex",
+        "provider": "openai",
+        "status": "granted",
+        "mode": "device-code",
+        "route": "official-cli",
+        "entitlement": {
+          "schema": "fpl.provider.entitlement.v1",
+          "decision": "allow",
+          "reasons": [],
+          "credential": {
+            "kind": "official-cli-owned",
+            "exportable": false,
+            "replayable": false,
+            "handle": "local-correlation-only",
+            "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL"
+          },
+          "restrictions": {
+            "cross_desktop": false,
+            "cross_user_pooling": false,
+            "quota_evasion": false,
+            "token_extraction": false,
+            "tls_interception": false,
+            "unsupported_proxy": false,
+            "subscription_proxy": false,
+            "general_api_from_subscription": false
+          },
+          "usage": {
+            "allowed": true,
+            "normalized_only": true,
+            "direct_connection": true,
+            "route": "official-cli",
+            "source": "official-codex-app-server-or-cli"
+          },
+          "checked_at": "2026-12-11T15:42:08.080Z"
+        },
+        "consent": {
+          "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+          "action": "codex.device-code.official-cli",
+          "scope": "once",
+          "granted_at": "2026-12-11T15:42:08.080Z",
+          "expires_at_ms": 1797004628080,
+          "expires_at": "2026-12-11T15:57:08.080Z",
+          "granted_by": "desktop-user",
+          "payload_digest": "sha256:a50317a458bd3260377f967018267df53d158a9a62f3fd21f93a5e0fe7beb2a1",
+          "status": "granted"
+        },
+        "credential": {
+          "handle": "oph_L8t1CRjVnOaqli4OzyV76LNVcKr_gAJfgQ8npRSFOLE",
+          "kind": "official-cli-owned",
+          "purpose": "codex:device-code:official-cli",
+          "scope": "once",
+          "expires_at_ms": 1797004628080,
+          "expires_at": "2026-12-11T15:57:08.080Z",
+          "exportable": false,
+          "replayable": false,
+          "provider_token": false,
+          "handle_is_secret": false
+        },
+        "created_at": "2026-12-11T15:42:08.080Z",
+        "updated_at": "2026-12-11T15:42:08.080Z"
+      },
+      "executed": false
+    },
+    "status_granted": "granted",
+    "revoke": {
+      "schema": "fpl.provider.revoke.v1",
+      "harness": "codex",
+      "desktop_id": "alpha",
+      "status": "revoked",
+      "credential_removed": true,
+      "provider_logout_executed": false,
+      "provider_logout_note": "use the official harness logout command with explicit user authorization",
+      "home_retained": true,
+      "profile_retained": true,
+      "user_work_untouched": true,
+      "at": "2026-12-11T15:42:08.537Z"
+    },
+    "status_revoked": "revoked"
+  },
+  "tests": {
+    "bridge": "bridge ok: 3 usage receipts, lifecycle and permission denial passed",
+    "manager": "manager ok: Desktop isolation, no global endpoint overwrite, consent gate, mock login, uninstall retention",
+    "provider_projection": "projection ok: verified digest/config, fail-closed revocation, and refresh to a new model",
+    "shared_lane": "shared lane ok: pinned entitlement/consent/grant/status/revoke/usage consumed\nTAP version 13\n# Subtest: shared contract is pinned and verified\nok 1 - shared contract is pinned and verified\n  ---\n  duration_ms: 3.538642\n  type: 'test'\n  ...\n# Subtest: Codex consumes shared entitlement, consent, grant, status, revoke, and usage\nok 2 - Codex consumes shared entitlement, consent, grant, status, revoke, and usage\n  ---\n  duration_ms: 21.16178\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 36.368577"
+  }
+}

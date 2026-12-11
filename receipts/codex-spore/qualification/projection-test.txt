@@ -1,0 +1,1 @@
+projection ok: verified digest/config, fail-closed revocation, and refresh to a new model

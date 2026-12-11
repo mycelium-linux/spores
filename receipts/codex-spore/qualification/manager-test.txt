@@ -1,0 +1,1 @@
+manager ok: Desktop isolation, no global endpoint overwrite, consent gate, mock login, uninstall retention

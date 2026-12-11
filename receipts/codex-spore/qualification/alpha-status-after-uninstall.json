@@ -1,0 +1,21 @@
+{
+  "roots": [
+    "/tmp/fpl-codex-qual.PV4m7n/alpha/spores"
+  ],
+  "installs": [
+    {
+      "id": "fpl.codex",
+      "root": "/tmp/fpl-codex-qual.PV4m7n/alpha/spores",
+      "version": "0.1.0",
+      "package": "codex-agents",
+      "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
+      "current": "6ec30f822278c203a2db85bc759e105ad59df130d2f9156bd7a8b0af57813032",
+      "previous": null,
+      "composition_key": null,
+      "warm": true,
+      "dev": true,
+      "dependencies": [],
+      "installed_at": 1797003726566
+    }
+  ]
+}

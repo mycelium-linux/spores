@@ -1,0 +1,8 @@
+{
+  "schema": "fpl.managed-harness.mock-auth-result@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "action": "mock-login",
+  "credentials": "none",
+  "state_file": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex/auth-state.json"
+}

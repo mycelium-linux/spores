@@ -1,0 +1,25 @@
+{
+  "schema": "fpl.codex.shared-harness-contract.lock@1",
+  "shared_worktree": "/home/ajmwagar/work/fpl-managed-harnesses-consent-1209",
+  "shared_commit": "11985fef712a51e43e51d5a0862ca550f4c5549d",
+  "schemas": {
+    "consent": "fpl.provider.consent-request.v1",
+    "grant": "fpl.provider.consent-grant.v1",
+    "status": "fpl.provider.status.v1",
+    "revoke": "fpl.provider.revoke.v1",
+    "entitlement": "fpl.provider.entitlement.v1",
+    "usage": "fpl.provider.usage.v1",
+    "usage_batch": "fpl.provider.usage.batch@1",
+    "usage_ingest": "fpl.provider.usage.ingest@1"
+  },
+  "files": {
+    "tools/harness-account.mjs": "722ab28add84ee579c59c541ea776682cf2916a75ac3d29e92903b8b8e73f561",
+    "tools/provider-policy.mjs": "39507345a0f464c7f5ffcdcf910d8fbbe489467a02c4de6a72d2ac4f10e8ba68",
+    "tools/usage-ingest.mjs": "8d9c84b7c7554c35b780d303c52b47768e24cb8fa12ecec7c15c6a3a4f1f3044",
+    "tools/usage-normalizer.mjs": "ee83b757caf130dc2f03b537dfe07985d43b4a439a8564f5acba1dad56589b10",
+    "tools/vfs-store.mjs": "0f66ccd715b8240f67045eb9acd5aa3a01414bbaa9656b53f35aac51b38bce2d",
+    "tools/store-select.mjs": "b22468e8de5dc5b07263818f725535bf5c745d50960dfdb64b071f76a929adc6",
+    "profiles/codex.json": "30d05601632f4cc54d8eb7ea4087e9a941250d414b30e0ec77a0e94fe5485f10"
+  },
+  "shared_receipts_commit": "44431aa96d4be04d3c26010f9ff3a92e6a38773b"
+}

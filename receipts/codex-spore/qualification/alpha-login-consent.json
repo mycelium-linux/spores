@@ -1,0 +1,118 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "mode": "device-code",
+  "command": "codex login --device-auth",
+  "consent": [
+    "Enable device-code login in ChatGPT security settings for a personal account, or by the workspace admin.",
+    "Complete the browser verification and one-time code with the user's own ChatGPT plan or workspace entitlement.",
+    "Do not copy or replay the official CLI auth cache."
+  ],
+  "token_material": "owned by official Codex CLI; never read, copied, or logged by FPL",
+  "shared_lane": {
+    "schema": "fpl.provider.consent-request.v1",
+    "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+    "desktop_id": "alpha",
+    "harness": "codex",
+    "provider": "openai",
+    "mode": "device-code",
+    "route": "official-cli",
+    "action": "codex.device-code.official-cli",
+    "payload_digest": "sha256:a50317a458bd3260377f967018267df53d158a9a62f3fd21f93a5e0fe7beb2a1",
+    "requested_scope": "once",
+    "scopes": [
+      "provider:openai",
+      "harness:codex",
+      "mode:device-code",
+      "route:official-cli"
+    ],
+    "effects": [
+      "external"
+    ],
+    "resources": [
+      "desktop:alpha",
+      "harness:codex"
+    ],
+    "consent": {
+      "required": true,
+      "texts": [
+        "Enable device code login in ChatGPT security settings for a personal account, or by the workspace admin for a workspace.",
+        "Open the displayed verification link in a browser, sign in, and enter the one-time code.",
+        "Use the user's own ChatGPT plan or workspace entitlement; do not copy the CLI auth cache."
+      ],
+      "separate": false
+    },
+    "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL",
+    "entitlement": {
+      "schema": "fpl.provider.entitlement.v1",
+      "version": 1,
+      "provider": "openai",
+      "harness": "codex",
+      "desktop_id": "alpha",
+      "mode": "device-code",
+      "route": "official-cli",
+      "decision": "allow",
+      "allowed": true,
+      "reasons": [],
+      "credential": {
+        "kind": "official-cli-owned",
+        "exportable": false,
+        "replayable": false,
+        "handle": "local-correlation-only",
+        "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL"
+      },
+      "restrictions": {
+        "cross_desktop": false,
+        "cross_user_pooling": false,
+        "quota_evasion": false,
+        "token_extraction": false,
+        "tls_interception": false,
+        "unsupported_proxy": false,
+        "subscription_proxy": false,
+        "general_api_from_subscription": false
+      },
+      "inference": {
+        "subscription": "official Codex CLI or official app-server OAuth only",
+        "route": "official-cli",
+        "allowed": true
+      },
+      "usage": {
+        "allowed": true,
+        "normalized_only": true,
+        "direct_connection": true,
+        "route": "official-cli",
+        "source": "official-codex-app-server-or-cli"
+      },
+      "consent": {
+        "required": true,
+        "texts": [
+          "Enable device code login in ChatGPT security settings for a personal account, or by the workspace admin for a workspace.",
+          "Open the displayed verification link in a browser, sign in, and enter the one-time code.",
+          "Use the user's own ChatGPT plan or workspace entitlement; do not copy the CLI auth cache."
+        ],
+        "separate": false
+      },
+      "evidence": {
+        "official_harness": "official-codex-cli-or-app-server",
+        "profile_schema": "fpl.managed-harness-profile@1",
+        "mode_status": "official-documented-beta"
+      }
+    },
+    "decision": "pending",
+    "status": "pending",
+    "created_at": "2026-12-11T15:42:07.587Z",
+    "expires_at_ms": 1797004627587,
+    "expires_at": "2026-12-11T15:57:07.587Z",
+    "executed": false,
+    "login_executed": false,
+    "provider_command": [
+      "codex",
+      "login",
+      "--device-auth"
+    ],
+    "reason": "awaiting explicit user decision; no login was attempted"
+  },
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

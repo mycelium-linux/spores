@@ -1,0 +1,120 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "mode": "siwc-app-oauth",
+  "command": "app OAuth: https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server",
+  "consent": [
+    "The app owner separately registers an SIWC OAuth client and stable ext_agent_host_id.",
+    "The user explicitly approves that app and its ChatGPT-plan scopes.",
+    "The app-owned token is supplied to app-server; a private CLI token is never reused."
+  ],
+  "token_material": "app-owned OAuth token; separate from CLI device login",
+  "shared_lane": {
+    "schema": "fpl.provider.consent-request.v1",
+    "request_id": "consent-3a92934e-32c2-4a92-9055-9a51a5d5894e",
+    "desktop_id": "alpha",
+    "harness": "codex",
+    "provider": "openai",
+    "mode": "siwc-app-oauth",
+    "route": "app-oauth",
+    "action": "codex.siwc-app-oauth.app-oauth",
+    "payload_digest": "sha256:c52240959f2c44744f72772295914437edf22464c0739e51300c8405715a8470",
+    "requested_scope": "once",
+    "scopes": [
+      "provider:openai",
+      "harness:codex",
+      "mode:siwc-app-oauth",
+      "route:app-oauth",
+      "oauth:openid",
+      "oauth:profile",
+      "oauth:email",
+      "oauth:offline_access",
+      "oauth:resource.invoke",
+      "oauth:chatgpt.tokens.use.direct"
+    ],
+    "effects": [
+      "external"
+    ],
+    "resources": [
+      "desktop:alpha",
+      "harness:codex"
+    ],
+    "consent": {
+      "required": true,
+      "texts": [
+        "App owner registers a separate SIWC OAuth client with dynamic_agent_client and a stable ext_agent_host_id.",
+        "User explicitly approves the FPL app and the ChatGPT-plan usage scopes in the browser.",
+        "The app owns and refreshes its tokens; it supplies app-server ACCESS_TOKEN and never reuses a private Codex CLI token."
+      ],
+      "separate": true
+    },
+    "token_material": "app-owned OAuth token; supplied to app-server ACCESS_TOKEN; not a CLI token",
+    "entitlement": {
+      "schema": "fpl.provider.entitlement.v1",
+      "version": 1,
+      "provider": "openai",
+      "harness": "codex",
+      "desktop_id": "alpha",
+      "mode": "siwc-app-oauth",
+      "route": "app-oauth",
+      "decision": "allow",
+      "allowed": true,
+      "reasons": [],
+      "credential": {
+        "kind": "app-owned-oauth",
+        "exportable": false,
+        "replayable": false,
+        "handle": "opaque-host-handle",
+        "token_material": "app-owned OAuth token; supplied to app-server ACCESS_TOKEN; not a CLI token"
+      },
+      "restrictions": {
+        "cross_desktop": false,
+        "cross_user_pooling": false,
+        "quota_evasion": false,
+        "token_extraction": false,
+        "tls_interception": false,
+        "unsupported_proxy": false,
+        "subscription_proxy": false,
+        "general_api_from_subscription": false
+      },
+      "inference": {
+        "subscription": "official Codex CLI or official app-server OAuth only",
+        "route": "app-oauth",
+        "allowed": true
+      },
+      "usage": {
+        "allowed": true,
+        "normalized_only": true,
+        "direct_connection": true,
+        "route": "app-oauth",
+        "source": "official-codex-app-server-or-cli"
+      },
+      "consent": {
+        "required": true,
+        "texts": [
+          "App owner registers a separate SIWC OAuth client with dynamic_agent_client and a stable ext_agent_host_id.",
+          "User explicitly approves the FPL app and the ChatGPT-plan usage scopes in the browser.",
+          "The app owns and refreshes its tokens; it supplies app-server ACCESS_TOKEN and never reuses a private Codex CLI token."
+        ],
+        "separate": true
+      },
+      "evidence": {
+        "official_harness": "official-codex-cli-or-app-server",
+        "profile_schema": "fpl.managed-harness-profile@1",
+        "mode_status": null
+      }
+    },
+    "decision": "pending",
+    "status": "pending",
+    "created_at": "2026-12-11T15:42:07.891Z",
+    "expires_at_ms": 1797004627891,
+    "expires_at": "2026-12-11T15:57:07.891Z",
+    "executed": false,
+    "login_executed": false,
+    "provider_command": null,
+    "reason": "awaiting explicit user decision; no login was attempted"
+  },
+  "executed": false,
+  "reason": "SIWC is a separate app-owned entitlement; no CLI token is reused and no OAuth app was registered"
+}
