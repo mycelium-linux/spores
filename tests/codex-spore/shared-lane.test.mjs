@@ -11,7 +11,7 @@ import {
 } from "../../tools/codex-spore/shared-lane.mjs";
 import { createMemoryStore } from "/home/ajmwagar/work/fpl-managed-harnesses-consent-1209/tools/vfs-store.mjs";
 
-const sharedRoot = process.env.FPL_MANAGED_HARNESSES_ROOT || "/home/ajmwagar/work/fpl-managed-harnesses-consent-1209";
+const sharedRoot = process.env.FPL_MANAGED_HARNESSES_ROOT || "/home/ajmwagar/work/loki-inference-connections-1211";
 
 test("shared contract is pinned and verified", () => {
   const result = verifySharedContract(sharedRoot);

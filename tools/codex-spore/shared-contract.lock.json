@@ -1,7 +1,7 @@
 {
   "schema": "fpl.codex.shared-harness-contract.lock@1",
-  "shared_worktree": "/home/ajmwagar/work/fpl-managed-harnesses-consent-1209",
-  "shared_commit": "11985fef712a51e43e51d5a0862ca550f4c5549d",
+  "shared_worktree": "/home/ajmwagar/work/loki-inference-connections-1211",
+  "shared_commit": "7ff76bd5759132b162b247f085b28d63271064b8",
   "schemas": {
     "consent": "fpl.provider.consent-request.v1",
     "grant": "fpl.provider.consent-grant.v1",
@@ -21,5 +21,5 @@
     "tools/store-select.mjs": "b22468e8de5dc5b07263818f725535bf5c745d50960dfdb64b071f76a929adc6",
     "profiles/codex.json": "30d05601632f4cc54d8eb7ea4087e9a941250d414b30e0ec77a0e94fe5485f10"
   },
-  "shared_receipts_commit": "44431aa96d4be04d3c26010f9ff3a92e6a38773b"
+  "shared_receipts_commit": "6e78997"
 }
