@@ -1,0 +1,29 @@
+[
+  {
+    "name": "fpl-codex-live-image",
+    "enabled": true,
+    "disabled_reason": null,
+    "transport": {
+      "type": "stdio",
+      "command": "/home/ajmwagar/work/loam-wit-mcp-1207/target/debug/loam-mcp",
+      "args": [
+        "--image-socket",
+        "/home/ajmwagar/work/mcp-control-candidate-1211/loamd3.sock",
+        "--image",
+        "b",
+        "--policy",
+        "/tmp/fpl-codex-mcp.WJmz23/policy.json",
+        "--actor",
+        "avery@fpl.dev",
+        "--desktop",
+        "fpl"
+      ],
+      "env": null,
+      "env_vars": [],
+      "cwd": null
+    },
+    "startup_timeout_sec": 15.0,
+    "tool_timeout_sec": 60.0,
+    "auth_status": "unsupported"
+  }
+]

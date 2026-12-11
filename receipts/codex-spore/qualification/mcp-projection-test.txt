@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: canonical WIT tools become scoped Codex MCP config
+ok 1 - canonical WIT tools become scoped Codex MCP config
+  ---
+  duration_ms: 5.387678
+  type: 'test'
+  ...
+# Subtest: tools outside the Desktop grant are refused
+ok 2 - tools outside the Desktop grant are refused
+  ---
+  duration_ms: 0.691456
+  type: 'test'
+  ...
+# Subtest: non-read-only tools and credential fields are refused
+ok 3 - non-read-only tools and credential fields are refused
+  ---
+  duration_ms: 0.601835
+  type: 'test'
+  ...
+# Subtest: projection digest detects tampering and another Desktop
+ok 4 - projection digest detects tampering and another Desktop
+  ---
+  duration_ms: 0.584655
+  type: 'test'
+  ...
+# Subtest: bridge loads the Codex MCP projection and reports the scoped catalog
+ok 5 - bridge loads the Codex MCP projection and reports the scoped catalog
+  ---
+  duration_ms: 212.193221
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 235.128226

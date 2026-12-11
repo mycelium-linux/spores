@@ -1,0 +1,60 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Loam live image capability demo:vfs-shot/shot@0.1.0.take projected from WIT. Effect: Read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "demo_vfs_shot_shot_0_1_0_take",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "items": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      }
+    }
+  ],
+  "initialized": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "_meta": {
+        "actor": "avery@fpl.dev",
+        "catalog_digest": "sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b",
+        "desktop": "fpl",
+        "image": "b"
+      },
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        }
+      },
+      "instructions": "Native Loam live-image WIT exports. Read-only and policy-scoped.",
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "loam-mcp-image",
+        "version": "0.1.0"
+      }
+    }
+  }
+}

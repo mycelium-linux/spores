@@ -39,7 +39,7 @@
       "endpoint": "http://127.0.0.1:48931/v1/acp",
       "config_path": "agents/codex-acp.json"
     },
-    "codex_home": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex",
+    "codex_home": "/tmp/fpl-codex-qual.C2nrDE/alpha/home/codex",
     "bridge": {
       "tool": "/home/ajmwagar/work/fpl-codex-spore-1209/tools/codex-spore/codex-acp-bridge.mjs",
       "host": "127.0.0.1",
@@ -65,7 +65,8 @@
       "refresh_ms": 1000,
       "auto_restart_on_change": false,
       "secret_material": "absent; the selected entry carries only an opaque host handle"
-    }
+    },
+    "mcp_projection": null
   },
   "auth": {
     "default": "device-code",
@@ -145,7 +146,7 @@
   "usage": {
     "schema": "fpl.codex.usage.receipt@1",
     "normalized_schema": "fpl.provider.usage.v1",
-    "receipt_dir": "/tmp/fpl-codex-qual.PV4m7n/alpha/receipts/codex",
+    "receipt_dir": "/tmp/fpl-codex-qual.C2nrDE/alpha/receipts/codex",
     "content": "omitted"
   },
   "grants": [
@@ -220,5 +221,5 @@
     ]
   },
   "revision": 1,
-  "updated_at": "2026-12-11T15:42:06.715Z"
+  "updated_at": "2026-12-11T16:05:19.013Z"
 }

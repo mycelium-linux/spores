@@ -42,7 +42,7 @@
         "endpoint": "http://127.0.0.1:48931/v1/acp",
         "config_path": "agents/codex-acp.json"
       },
-      "codex_home": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex",
+      "codex_home": "/tmp/fpl-codex-qual.C2nrDE/alpha/home/codex",
       "bridge": {
         "tool": "/home/ajmwagar/work/fpl-codex-spore-1209/tools/codex-spore/codex-acp-bridge.mjs",
         "host": "127.0.0.1",
@@ -68,7 +68,8 @@
         "refresh_ms": 1000,
         "auto_restart_on_change": false,
         "secret_material": "absent; the selected entry carries only an opaque host handle"
-      }
+      },
+      "mcp_projection": null
     },
     "auth": {
       "default": "device-code",
@@ -148,7 +149,7 @@
     "usage": {
       "schema": "fpl.codex.usage.receipt@1",
       "normalized_schema": "fpl.provider.usage.v1",
-      "receipt_dir": "/tmp/fpl-codex-qual.PV4m7n/alpha/receipts/codex",
+      "receipt_dir": "/tmp/fpl-codex-qual.C2nrDE/alpha/receipts/codex",
       "content": "omitted"
     },
     "grants": [
@@ -223,7 +224,7 @@
       ]
     },
     "revision": 1,
-    "updated_at": "2026-12-11T15:42:06.715Z"
+    "updated_at": "2026-12-11T16:05:19.013Z"
   },
   "mock_auth": {
     "schema": "fpl.managed-harness.mock-auth@1",
@@ -232,7 +233,7 @@
     "account": "mock:alpha:codex",
     "mock": true,
     "credentials": "none",
-    "logged_in_at": "2026-12-11T15:42:07.326Z"
+    "logged_in_at": "2026-12-11T16:05:19.695Z"
   },
   "shared_status": {
     "schema": "fpl.provider.status.v1",
@@ -275,40 +276,40 @@
           "route": "official-cli",
           "source": "official-codex-app-server-or-cli"
         },
-        "checked_at": "2026-12-11T15:42:08.080Z"
+        "checked_at": "2026-12-11T16:05:20.501Z"
       },
       "consent": {
-        "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+        "request_id": "consent-712f5e5e-192c-41ee-aca7-a7847588eda5",
         "action": "codex.device-code.official-cli",
         "scope": "once",
-        "granted_at": "2026-12-11T15:42:08.080Z",
-        "expires_at_ms": 1797004628080,
-        "expires_at": "2026-12-11T15:57:08.080Z",
+        "granted_at": "2026-12-11T16:05:20.501Z",
+        "expires_at_ms": 1797006020501,
+        "expires_at": "2026-12-11T16:20:20.501Z",
         "granted_by": "desktop-user",
         "payload_digest": "sha256:a50317a458bd3260377f967018267df53d158a9a62f3fd21f93a5e0fe7beb2a1",
         "status": "revoked"
       },
       "credential": null,
-      "created_at": "2026-12-11T15:42:08.080Z",
-      "updated_at": "2026-12-11T15:42:08.537Z",
-      "revoked_at": "2026-12-11T15:42:08.537Z",
+      "created_at": "2026-12-11T16:05:20.501Z",
+      "updated_at": "2026-12-11T16:05:20.992Z",
+      "revoked_at": "2026-12-11T16:05:20.992Z",
       "revoke_reason": "disposable canary revoke",
       "revoked_by": "desktop-user"
     },
     "credential": null,
     "remaining_ms": 0,
     "provider_token_present": false,
-    "at": "2026-12-11T15:42:08.832Z"
+    "at": "2026-12-11T16:05:21.299Z"
   },
-  "codex_home": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex",
+  "codex_home": "/tmp/fpl-codex-qual.C2nrDE/alpha/home/codex",
   "loam": {
     "roots": [
-      "/tmp/fpl-codex-qual.PV4m7n/alpha/spores"
+      "/tmp/fpl-codex-qual.C2nrDE/alpha/spores"
     ],
     "installs": [
       {
         "id": "fpl.codex",
-        "root": "/tmp/fpl-codex-qual.PV4m7n/alpha/spores",
+        "root": "/tmp/fpl-codex-qual.C2nrDE/alpha/spores",
         "version": "0.1.0",
         "package": "codex-agents",
         "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
@@ -318,7 +319,7 @@
         "warm": true,
         "dev": true,
         "dependencies": [],
-        "installed_at": 1797003726566
+        "installed_at": 1797005118862
       }
     ]
   }

@@ -93,6 +93,10 @@ if [ -d "$SHARED" ]; then
 else
   echo 'shared lane test skipped: shared root absent' > "$OUT/shared-lane-test.txt"
 fi
+node "$ROOT_DIR/tests/codex-spore/mcp-projection.test.mjs" > "$OUT/mcp-projection-test.txt" 2> "$OUT/mcp-projection-test.err"
+if [ -S "${FPL_MCP_IMAGE_SOCKET:-/home/ajmwagar/work/mcp-control-candidate-1211/loamd3.sock}" ]; then
+  "$ROOT_DIR/tools/codex-spore/qualify-mcp.sh" > "$OUT/mcp-canary.txt" 2> "$OUT/mcp-canary.err" || true
+fi
 
 # Real official adapter, initialize/session/list only. No login is attempted.
 if [ -f "$OFFICIAL" ]; then
@@ -187,11 +191,16 @@ summary={
    "revoke":load("alpha-shared-revoke.json",{}),
    "status_revoked":(load("alpha-status-shared-revoked.json",{}).get("shared_status") or {}).get("status"),
  },
+ "mcp":{
+   "projection_test":open(out/"mcp-projection-test.txt").read().strip().splitlines()[0] if (out/"mcp-projection-test.txt").exists() else None,
+   "canary":load(str(out.parents[1]/"codex-mcp/qualification/summary.json"),{}),
+ },
  "tests":{
    "bridge":open(out/"bridge-test.txt").read().strip(),
    "manager":open(out/"manager-test.txt").read().strip(),
    "provider_projection":open(out/"projection-test.txt").read().strip(),
    "shared_lane":open(out/"shared-lane-test.txt").read().strip(),
+   "mcp_projection":open(out/"mcp-projection-test.txt").read().strip().splitlines()[0] if (out/"mcp-projection-test.txt").exists() else None,
  },
 }
 (out/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")

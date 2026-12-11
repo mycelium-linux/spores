@@ -38,33 +38,33 @@
         "route": "official-cli",
         "source": "official-codex-app-server-or-cli"
       },
-      "checked_at": "2026-12-11T15:42:08.080Z"
+      "checked_at": "2026-12-11T16:05:20.501Z"
     },
     "consent": {
-      "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+      "request_id": "consent-712f5e5e-192c-41ee-aca7-a7847588eda5",
       "action": "codex.device-code.official-cli",
       "scope": "once",
-      "granted_at": "2026-12-11T15:42:08.080Z",
-      "expires_at_ms": 1797004628080,
-      "expires_at": "2026-12-11T15:57:08.080Z",
+      "granted_at": "2026-12-11T16:05:20.501Z",
+      "expires_at_ms": 1797006020501,
+      "expires_at": "2026-12-11T16:20:20.501Z",
       "granted_by": "desktop-user",
       "payload_digest": "sha256:a50317a458bd3260377f967018267df53d158a9a62f3fd21f93a5e0fe7beb2a1",
       "status": "granted"
     },
     "credential": {
-      "handle": "oph_L8t1CRjVnOaqli4OzyV76LNVcKr_gAJfgQ8npRSFOLE",
+      "handle": "oph_HbF2Xn2vwVDi9hhT-KT9zXPySm5kXo5XRnMQFn_xTs4",
       "kind": "official-cli-owned",
       "purpose": "codex:device-code:official-cli",
       "scope": "once",
-      "expires_at_ms": 1797004628080,
-      "expires_at": "2026-12-11T15:57:08.080Z",
+      "expires_at_ms": 1797006020501,
+      "expires_at": "2026-12-11T16:20:20.501Z",
       "exportable": false,
       "replayable": false,
       "provider_token": false,
       "handle_is_secret": false
     },
-    "created_at": "2026-12-11T15:42:08.080Z",
-    "updated_at": "2026-12-11T15:42:08.080Z"
+    "created_at": "2026-12-11T16:05:20.501Z",
+    "updated_at": "2026-12-11T16:05:20.501Z"
   },
   "executed": false
 }

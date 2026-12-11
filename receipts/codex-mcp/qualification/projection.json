@@ -1,0 +1,94 @@
+{
+  "schema": "fpl.codex.mcp-projection.v1",
+  "desktop_id": "alpha",
+  "principal": {
+    "actor": "avery@fpl.dev"
+  },
+  "desktop": "fpl",
+  "image_id": "b",
+  "catalog_digest": "sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b",
+  "generated_at": "2026-12-11T16:05:26.998Z",
+  "grant_digest": "sha256:3deb1cd4af77be60df04b377f95bb242155ca1c738ee9ba15b06d8795a8c798c",
+  "tools": [
+    {
+      "name": "demo_vfs_shot_shot_0_1_0_take",
+      "description": "Loam live image capability demo:vfs-shot/shot@0.1.0.take projected from WIT. Effect: Read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "items": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "server": {
+    "command": "/home/ajmwagar/work/loam-wit-mcp-1207/target/debug/loam-mcp",
+    "args": [
+      "--image-socket",
+      "/home/ajmwagar/work/mcp-control-candidate-1211/loamd3.sock",
+      "--image",
+      "b",
+      "--policy",
+      "/tmp/fpl-codex-mcp.WJmz23/policy.json",
+      "--actor",
+      "avery@fpl.dev",
+      "--desktop",
+      "fpl"
+    ],
+    "enabled_tools": [
+      "demo_vfs_shot_shot_0_1_0_take"
+    ],
+    "disabled_tools": [],
+    "startup_timeout_sec": 15,
+    "tool_timeout_sec": 60
+  },
+  "config": {
+    "mcp_servers": {
+      "fpl-codex-live-image": {
+        "command": "/home/ajmwagar/work/loam-wit-mcp-1207/target/debug/loam-mcp",
+        "args": [
+          "--image-socket",
+          "/home/ajmwagar/work/mcp-control-candidate-1211/loamd3.sock",
+          "--image",
+          "b",
+          "--policy",
+          "/tmp/fpl-codex-mcp.WJmz23/policy.json",
+          "--actor",
+          "avery@fpl.dev",
+          "--desktop",
+          "fpl"
+        ],
+        "enabled_tools": [
+          "demo_vfs_shot_shot_0_1_0_take"
+        ],
+        "disabled_tools": [],
+        "startup_timeout_sec": 15,
+        "tool_timeout_sec": 60
+      }
+    }
+  },
+  "digest": "sha256:0cccbd5856e0ad94a4771a2b22c9cae2975819ba27d817b6ab68b2b355638504"
+}

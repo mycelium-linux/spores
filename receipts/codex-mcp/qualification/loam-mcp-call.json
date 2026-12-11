@@ -1,0 +1,9 @@
+{
+  "schema": "fpl.codex.mcp-tool-call@1",
+  "tool": "demo_vfs_shot_shot_0_1_0_take",
+  "mime_type": "image/png",
+  "image_bytes": 67,
+  "image_sha256": "57a7996bb7259ef40a566aaaa745fea145cf52d69d527d8a75c445f7c9120ff6",
+  "catalog_digest": "sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b",
+  "content_omitted": true
+}

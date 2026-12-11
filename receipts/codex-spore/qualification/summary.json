@@ -10,7 +10,7 @@
   "alpha": {
     "desktop_id": "alpha",
     "package_digest": "c88f90c7d56f7b609f51d81048c5915ed310406ee45076395f8ab22995c32a6f",
-    "codex_home": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex",
+    "codex_home": "/tmp/fpl-codex-qual.C2nrDE/alpha/home/codex",
     "tools": 13,
     "auth_consent_required": true,
     "siwc_separate": true
@@ -27,7 +27,7 @@
       "harness": "codex",
       "action": "mock-login",
       "credentials": "none",
-      "state_file": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex/auth-state.json"
+      "state_file": "/tmp/fpl-codex-qual.C2nrDE/alpha/home/codex/auth-state.json"
     },
     "login_consent_status": "2",
     "siwc_consent_status": "2",
@@ -121,33 +121,33 @@
             "route": "official-cli",
             "source": "official-codex-app-server-or-cli"
           },
-          "checked_at": "2026-12-11T15:42:08.080Z"
+          "checked_at": "2026-12-11T16:05:20.501Z"
         },
         "consent": {
-          "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+          "request_id": "consent-712f5e5e-192c-41ee-aca7-a7847588eda5",
           "action": "codex.device-code.official-cli",
           "scope": "once",
-          "granted_at": "2026-12-11T15:42:08.080Z",
-          "expires_at_ms": 1797004628080,
-          "expires_at": "2026-12-11T15:57:08.080Z",
+          "granted_at": "2026-12-11T16:05:20.501Z",
+          "expires_at_ms": 1797006020501,
+          "expires_at": "2026-12-11T16:20:20.501Z",
           "granted_by": "desktop-user",
           "payload_digest": "sha256:a50317a458bd3260377f967018267df53d158a9a62f3fd21f93a5e0fe7beb2a1",
           "status": "granted"
         },
         "credential": {
-          "handle": "oph_L8t1CRjVnOaqli4OzyV76LNVcKr_gAJfgQ8npRSFOLE",
+          "handle": "oph_HbF2Xn2vwVDi9hhT-KT9zXPySm5kXo5XRnMQFn_xTs4",
           "kind": "official-cli-owned",
           "purpose": "codex:device-code:official-cli",
           "scope": "once",
-          "expires_at_ms": 1797004628080,
-          "expires_at": "2026-12-11T15:57:08.080Z",
+          "expires_at_ms": 1797006020501,
+          "expires_at": "2026-12-11T16:20:20.501Z",
           "exportable": false,
           "replayable": false,
           "provider_token": false,
           "handle_is_secret": false
         },
-        "created_at": "2026-12-11T15:42:08.080Z",
-        "updated_at": "2026-12-11T15:42:08.080Z"
+        "created_at": "2026-12-11T16:05:20.501Z",
+        "updated_at": "2026-12-11T16:05:20.501Z"
       },
       "executed": false
     },
@@ -163,14 +163,49 @@
       "home_retained": true,
       "profile_retained": true,
       "user_work_untouched": true,
-      "at": "2026-12-11T15:42:08.537Z"
+      "at": "2026-12-11T16:05:20.992Z"
     },
     "status_revoked": "revoked"
+  },
+  "mcp": {
+    "projection_test": "TAP version 13",
+    "canary": {
+      "schema": "fpl.codex.mcp-projection-canary@1",
+      "status": "pass",
+      "desktop_id": "alpha",
+      "principal": {
+        "actor": "avery@fpl.dev"
+      },
+      "desktop": "fpl",
+      "image_id": "b",
+      "catalog_digest": "sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b",
+      "projection_digest": "sha256:0cccbd5856e0ad94a4771a2b22c9cae2975819ba27d817b6ab68b2b355638504",
+      "tools": [
+        "demo_vfs_shot_shot_0_1_0_take"
+      ],
+      "tool_call": {
+        "schema": "fpl.codex.mcp-tool-call@1",
+        "tool": "demo_vfs_shot_shot_0_1_0_take",
+        "mime_type": "image/png",
+        "image_bytes": 67,
+        "image_sha256": "57a7996bb7259ef40a566aaaa745fea145cf52d69d527d8a75c445f7c9120ff6",
+        "catalog_digest": "sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b",
+        "content_omitted": true
+      },
+      "codex_config_recognized": true,
+      "enabled_tools": [
+        "demo_vfs_shot_shot_0_1_0_take"
+      ],
+      "global_config_written": false,
+      "credential_material": "absent",
+      "base": "/tmp/fpl-codex-mcp.WJmz23"
+    }
   },
   "tests": {
     "bridge": "bridge ok: 3 usage receipts, lifecycle and permission denial passed",
     "manager": "manager ok: Desktop isolation, no global endpoint overwrite, consent gate, mock login, uninstall retention",
     "provider_projection": "projection ok: verified digest/config, fail-closed revocation, and refresh to a new model",
-    "shared_lane": "shared lane ok: pinned entitlement/consent/grant/status/revoke/usage consumed\nTAP version 13\n# Subtest: shared contract is pinned and verified\nok 1 - shared contract is pinned and verified\n  ---\n  duration_ms: 3.538642\n  type: 'test'\n  ...\n# Subtest: Codex consumes shared entitlement, consent, grant, status, revoke, and usage\nok 2 - Codex consumes shared entitlement, consent, grant, status, revoke, and usage\n  ---\n  duration_ms: 21.16178\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 36.368577"
+    "shared_lane": "shared lane ok: pinned entitlement/consent/grant/status/revoke/usage consumed\nTAP version 13\n# Subtest: shared contract is pinned and verified\nok 1 - shared contract is pinned and verified\n  ---\n  duration_ms: 3.567182\n  type: 'test'\n  ...\n# Subtest: Codex consumes shared entitlement, consent, grant, status, revoke, and usage\nok 2 - Codex consumes shared entitlement, consent, grant, status, revoke, and usage\n  ---\n  duration_ms: 19.02397\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 34.784562",
+    "mcp_projection": "TAP version 13"
   }
 }

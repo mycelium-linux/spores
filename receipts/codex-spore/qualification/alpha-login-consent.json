@@ -12,7 +12,7 @@
   "token_material": "owned by official Codex CLI; never read, copied, or logged by FPL",
   "shared_lane": {
     "schema": "fpl.provider.consent-request.v1",
-    "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+    "request_id": "consent-712f5e5e-192c-41ee-aca7-a7847588eda5",
     "desktop_id": "alpha",
     "harness": "codex",
     "provider": "openai",
@@ -101,9 +101,9 @@
     },
     "decision": "pending",
     "status": "pending",
-    "created_at": "2026-12-11T15:42:07.587Z",
-    "expires_at_ms": 1797004627587,
-    "expires_at": "2026-12-11T15:57:07.587Z",
+    "created_at": "2026-12-11T16:05:19.979Z",
+    "expires_at_ms": 1797006019979,
+    "expires_at": "2026-12-11T16:20:19.979Z",
     "executed": false,
     "login_executed": false,
     "provider_command": [

@@ -4,5 +4,5 @@
   "harness": "codex",
   "action": "mock-login",
   "credentials": "none",
-  "state_file": "/tmp/fpl-codex-qual.PV4m7n/alpha/home/codex/auth-state.json"
+  "state_file": "/tmp/fpl-codex-qual.C2nrDE/alpha/home/codex/auth-state.json"
 }

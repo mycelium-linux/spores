@@ -18,6 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { readProjection } from "./provider-projection.mjs";
+import { verifyMcpProjection } from "./mcp-projection.mjs";
 
 const MAX_FRAME = 4 * 1024 * 1024;
 const MAX_TRANSCRIPT = 500;
@@ -108,6 +109,7 @@ const projectionTarget = take(args, "--projection-target", process.env.FPL_CODEX
 const projectionDesktopId = take(args, "--projection-desktop-id", desktopId);
 const projectionRefreshMs = Number(take(args, "--projection-refresh-ms", process.env.FPL_CODEX_PROJECTION_REFRESH_MS || "1000"));
 const projectionAutoRestart = flag(args, "--projection-auto-restart");
+const mcpProjectionFile = take(args, "--mcp-projection", process.env.FPL_CODEX_MCP_PROJECTION || null);
 const hasProjection = Boolean(projectionFile || (projectionVfs && projectionRoot && projectionTarget));
 if (args.length) fail(`unknown arguments: ${args.join(" ")}`);
 
@@ -128,7 +130,28 @@ const state = {
   projectionDigest: null,
   childConfigDigest: null,
   childExtraEnv: null,
+  mcpProjection: null,
+  mcpError: null,
 };
+
+function loadMcpProjection() {
+  if (!mcpProjectionFile) return null;
+  try {
+    const value = verifyMcpProjection(JSON.parse(fs.readFileSync(mcpProjectionFile, "utf8")), { desktopId });
+    state.mcpProjection = value;
+    state.mcpError = null;
+    return value;
+  } catch (error) {
+    state.mcpProjection = null;
+    state.mcpError = String(error?.message || error);
+    return null;
+  }
+}
+
+function mcpConfig(mcp) {
+  if (!mcp) return null;
+  return mcp.config?.mcp_servers ? { mcp_servers: mcp.config.mcp_servers } : null;
+}
 
 function configDigest(selected) {
   if (!selected) return null;
@@ -658,6 +681,15 @@ const server = http.createServer((req, res) => {
             auto_restart: projectionAutoRestart,
           }
         : { status: "not-configured" },
+      mcp: mcpProjectionFile
+        ? {
+            status: state.mcpProjection ? "ok" : "denied",
+            reason: state.mcpError,
+            digest: state.mcpProjection?.digest || null,
+            catalog_digest: state.mcpProjection?.catalog_digest || null,
+            tools: state.mcpProjection?.tools?.map((tool) => tool.name) || [],
+          }
+        : { status: "not-configured" },
     });
   }
   return json(res, 404, { error: "not-found" });
@@ -666,6 +698,7 @@ const server = http.createServer((req, res) => {
 function startChild() {
   const finalArgs = [agentPath];
   const selected = loadProjection();
+  const mcp = loadMcpProjection();
   const env = {
     PATH: process.env.PATH || "",
     HOME: codexHome,
@@ -674,7 +707,12 @@ function startChild() {
     ...extraEnv,
     ...(selected?.env || {}),
   };
-  state.childExtraEnv = { ...extraEnv, ...(selected?.env || {}) };
+  if (mcp) {
+    const config = { ...(selected?.config || {}) };
+    Object.assign(config, mcpConfig(mcp) || {});
+    env.CODEX_CONFIG = JSON.stringify(config);
+  }
+  state.childExtraEnv = { ...extraEnv, ...(selected?.env || {}), ...(env.CODEX_CONFIG ? { CODEX_CONFIG: env.CODEX_CONFIG } : {}) };
   state.childConfigDigest = configDigest(selected);
   // Do not pass provider credentials or the caller's full environment through.
   state.child = spawn(process.execPath, finalArgs, { stdio: ["pipe", "pipe", "pipe"], env });
@@ -746,6 +784,9 @@ server.listen(port, host, () => {
     agent: path.basename(agentPath),
     projection: hasProjection
       ? { status: state.projection ? "ok" : "denied", digest: state.projectionDigest, revision: state.projection?.catalog_revision || null, provider: state.projection?.provider_id || null, model: state.projection?.model || null }
+      : { status: "not-configured" },
+    mcp: mcpProjectionFile
+      ? { status: state.mcpProjection ? "ok" : "denied", digest: state.mcpProjection?.digest || null, tools: state.mcpProjection?.tools?.length || 0, reason: state.mcpError }
       : { status: "not-configured" },
   })}\n`);
 });

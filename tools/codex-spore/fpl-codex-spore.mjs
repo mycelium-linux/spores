@@ -239,6 +239,7 @@ function profile({ desktopId, desktopRoot, provider, status, config, mcp, adapte
         detach: "independent execution; attach does not cancel",
       },
       provider_projection: config.providerProjection || null,
+      mcp_projection: config.mcpProjection || null,
     },
     auth: {
       default: "device-code",
@@ -279,6 +280,17 @@ function profile({ desktopId, desktopRoot, provider, status, config, mcp, adapte
     },
     revision: previous ? Number(previous.revision || 0) + 1 : 1,
     updated_at: new Date().toISOString(),
+  };
+}
+function mcpProjectionRecord(file) {
+  if (!file) return null;
+  const resolved = path.resolve(file);
+  return {
+    schema: "fpl.codex.mcp-projection-binding@1",
+    path: resolved,
+    digest: fs.existsSync(resolved) ? sha256File(resolved) : null,
+    loaded_at: new Date().toISOString(),
+    note: "Codex reads this per-Desktop projection; no global MCP config is written",
   };
 }
 function parseConfig(args, defaults = {}) {
@@ -325,6 +337,7 @@ function main() {
   const projectionTarget = take(args, "--provider-projection-target", "inference/projections/codex.json");
   const projectionRefreshMs = take(args, "--provider-projection-refresh-ms", "1000");
   const projectionAutoRestart = flag(args, "--provider-projection-auto-restart");
+  const mcpProjection = take(args, "--mcp-projection", process.env.FPL_CODEX_MCP_PROJECTION || null);
   let sharedRoot = take(args, "--shared-root", process.env.FPL_MANAGED_HARNESSES_ROOT || null);
   const mode = take(args, "--mode", "device-code");
   const execute = flag(args, "--execute");
@@ -349,7 +362,7 @@ function main() {
     process.stdout.write(`${JSON.stringify({
       schema: "fpl.codex.bridge-command@1",
       command: process.execPath,
-      args: [bridgePath(), "--agent", acpPath, "--codex-home", codexHome, "--port", String(port), "--desktop-id", desktopId, "--receipts", receiptsPath(desktopRootAbs), "--adapter-version", acpVersion, "--codex-version", codexVersion, ...projectionArgs({ projectionFile, projectionVfs, projectionRoot, projectionTarget, desktopId, projectionRefreshMs, projectionAutoRestart })],
+      args: [bridgePath(), "--agent", acpPath, "--codex-home", codexHome, "--port", String(port), "--desktop-id", desktopId, "--receipts", receiptsPath(desktopRootAbs), "--adapter-version", acpVersion, "--codex-version", codexVersion, ...(mcpProjection ? ["--mcp-projection", path.resolve(mcpProjection)] : []), ...projectionArgs({ projectionFile, projectionVfs, projectionRoot, projectionTarget, desktopId, projectionRefreshMs, projectionAutoRestart })],
       env: { CODEX_HOME: codexHome, NO_BROWSER: "1" },
     }, null, 2)}\n`);
     return;
@@ -360,6 +373,7 @@ function main() {
       bridgePath(), "--agent", path.resolve(acpPath), "--codex-home", codexHome, "--port", String(port),
       "--desktop-id", desktopId, "--receipts", receiptsPath(desktopRootAbs),
       "--adapter-version", acpVersion, "--codex-version", codexVersion,
+      ...(mcpProjection ? ["--mcp-projection", path.resolve(mcpProjection)] : []),
       ...projectionArgs({ projectionFile, projectionVfs, projectionRoot, projectionTarget, desktopId, projectionRefreshMs, projectionAutoRestart }),
     ], { stdio: "inherit", env: { ...process.env, CODEX_HOME: codexHome, NO_BROWSER: "1" } });
     process.exit(child.status ?? 1);
@@ -446,7 +460,7 @@ function main() {
       codexSha256: sha256File(codexPath),
     };
     const projectionBinding = projectionRecord({ projectionFile, projectionVfs, projectionRoot, projectionTarget, desktopId, projectionRefreshMs, projectionAutoRestart });
-    const value = profile({ desktopId, desktopRoot: desktopRootAbs, provider, status, config: { endpoint, port, codexHome, providerProjection: projectionBinding, sharedRoot }, mcp, adapter, previous: command === "upgrade" ? previous : null });
+    const value = profile({ desktopId, desktopRoot: desktopRootAbs, provider, status, config: { endpoint, port, codexHome, providerProjection: projectionBinding, mcpProjection: mcpProjectionRecord(mcpProjection), sharedRoot }, mcp, adapter, previous: command === "upgrade" ? previous : null });
     const writeProfile = (target, record) => {
       const file = tempJson(record);
       try { vfsPut(vfs, vfsRoot, file, target, cas); } finally { fs.unlinkSync(file); }

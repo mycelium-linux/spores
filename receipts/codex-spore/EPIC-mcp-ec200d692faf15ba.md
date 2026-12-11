@@ -100,6 +100,15 @@ canonical remote.
 | Usage | Codex mock receipts + peer Loki fixture/Pi/OpenCode receipts | no prompts/credentials in receipts |
 | Revocation / isolation | qualified | Codex projection revoke fails closed; catalog revoke removes provider; peer canary revoke preserves user work |
 
+## Next MCP epic
+
+Epic `mcp-dbec2f0074b7f2ff`: Codex MCP projection consumes canonical
+`loamd image exports` WIT, explicit Desktop grants, and emits per-Desktop scoped
+`mcp_servers` config. Actual live-image canary passed `tools/list` and
+`tools/call` with a PNG receipt; Codex `mcp list` recognized the projected
+server. No global config or blanket grants. See
+`receipts/codex-mcp/qualification/summary.json`.
+
 ## Merge / review
 
 - Codex branch commit: `c79eaa5`.

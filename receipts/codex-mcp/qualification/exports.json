@@ -1,0 +1,88 @@
+{
+  "data": {
+    "catalog_digest": "sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b",
+    "functions": [
+      {
+        "content": "image",
+        "effect": "read",
+        "function": "take",
+        "interface": "demo:vfs-shot/shot@0.1.0",
+        "max_bytes": 65536,
+        "mime_type": "image/png",
+        "params": [],
+        "result_kind": "list<u8>",
+        "tool": {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Loam live image capability demo:vfs-shot/shot@0.1.0.take projected from WIT. Effect: Read.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          },
+          "name": "demo_vfs_shot_shot_0_1_0_take",
+          "outputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "items": {
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    ],
+    "id": "b",
+    "interface_catalog": [
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Loam live image capability demo:vfs-shot/shot@0.1.0.take projected from WIT. Effect: Read.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "demo_vfs_shot_shot_0_1_0_take",
+        "outputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "items": {
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      }
+    ],
+    "mode": "native"
+  },
+  "ok": true
+}

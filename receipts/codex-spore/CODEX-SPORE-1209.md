@@ -141,6 +141,38 @@ projection. No secret material is present.
 Codex provider-projection test receipt:
 `receipts/codex-spore/qualification/projection-test.txt`.
 
+## Codex MCP configuration projection
+
+Epic `mcp-dbec2f0074b7f2ff` adds a per-Desktop Codex MCP projection on top of the
+qualified adapter:
+
+- `tools/codex-spore/mcp-projection.mjs` consumes the canonical
+  `loamd image exports` WIT catalog and an explicit Desktop MCP grant.
+- The grant names the actor, Desktop, image, socket, policy, `loam-mcp` binary,
+  and exact allowed tool names. No blanket tool grant.
+- Only read-only tools are admitted. Every projected tool must be in both the
+  canonical WIT catalog and the grant.
+- The projection emits a scoped `mcp_servers.fpl-codex-live-image` config with
+  `command`, `args`, `enabled_tools`, `disabled_tools`, and timeouts.
+- Bridge loads `--mcp-projection` and merges it into the per-Desktop
+  `CODEX_CONFIG`; manager stores the binding in the Desktop profile.
+- No global Codex/MCP config is written.
+
+Actual canary (`receipts/codex-mcp/qualification/summary.json`):
+
+- existing scoped live image `b`, actor `avery@fpl.dev`, Desktop `fpl`;
+- canonical catalog digest
+  `sha256:85b01dd37543ed33bc9e4e14304b0c6aae7bcc83d55a84acf7686e8ea4b5093b`;
+- actual MCP `tools/list` exposed `demo_vfs_shot_shot_0_1_0_take`;
+- actual MCP `tools/call` returned a 67-byte PNG,
+  SHA-256 `57a7996bb7259ef40a566aaaa745fea145cf52d69d527d8a75c445f7c9120ff6`;
+- Codex `mcp list --json` recognized `fpl-codex-live-image`;
+- no credential material and no global config wrote.
+
+The canary used the existing MCP/Loam live-image path and did not modify the
+Loam/MCP owner worktrees. A real Codex agent-initiated MCP call still needs an
+authorized Codex model/login; the current local catalog has no Responses model.
+
 ## Epic vertical slice status
 
 The epic integration owner landed
