@@ -1,0 +1,5 @@
+{
+  "endpoint": "http://127.0.0.1:48931/v1/acp",
+  "harness": "codex",
+  "config": "spores/installs/alpha/codex.json"
+}

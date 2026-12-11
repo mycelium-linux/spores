@@ -1,0 +1,1 @@
+official adapter ok: @agentclientprotocol/codex-acp 2.1.1, 0 existing sessions, no login attempted

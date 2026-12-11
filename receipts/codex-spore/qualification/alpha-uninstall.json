@@ -1,0 +1,11 @@
+{
+  "schema": "fpl.desktop-spore-uninstall@1",
+  "desktop_id": "alpha",
+  "removed": [
+    "profile",
+    "mcp",
+    "codex-acp"
+  ],
+  "packages_retained": true,
+  "user_work_untouched": true
+}

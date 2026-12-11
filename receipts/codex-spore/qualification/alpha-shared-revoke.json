@@ -1,0 +1,13 @@
+{
+  "schema": "fpl.provider.revoke.v1",
+  "harness": "codex",
+  "desktop_id": "alpha",
+  "status": "revoked",
+  "credential_removed": true,
+  "provider_logout_executed": false,
+  "provider_logout_note": "use the official harness logout command with explicit user authorization",
+  "home_retained": true,
+  "profile_retained": true,
+  "user_work_untouched": true,
+  "at": "2026-12-11T15:42:08.537Z"
+}

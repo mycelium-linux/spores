@@ -1,0 +1,70 @@
+{
+  "schema": "fpl.provider.consent-grant.v1",
+  "decision": "allow",
+  "allowed": true,
+  "account": {
+    "schema": "fpl.managed-harness.account@1",
+    "desktop_id": "alpha",
+    "harness": "codex",
+    "provider": "openai",
+    "status": "granted",
+    "mode": "device-code",
+    "route": "official-cli",
+    "entitlement": {
+      "schema": "fpl.provider.entitlement.v1",
+      "decision": "allow",
+      "reasons": [],
+      "credential": {
+        "kind": "official-cli-owned",
+        "exportable": false,
+        "replayable": false,
+        "handle": "local-correlation-only",
+        "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL"
+      },
+      "restrictions": {
+        "cross_desktop": false,
+        "cross_user_pooling": false,
+        "quota_evasion": false,
+        "token_extraction": false,
+        "tls_interception": false,
+        "unsupported_proxy": false,
+        "subscription_proxy": false,
+        "general_api_from_subscription": false
+      },
+      "usage": {
+        "allowed": true,
+        "normalized_only": true,
+        "direct_connection": true,
+        "route": "official-cli",
+        "source": "official-codex-app-server-or-cli"
+      },
+      "checked_at": "2026-12-11T15:42:08.080Z"
+    },
+    "consent": {
+      "request_id": "consent-3f7de1a9-2a0c-493c-a985-822846bb3b39",
+      "action": "codex.device-code.official-cli",
+      "scope": "once",
+      "granted_at": "2026-12-11T15:42:08.080Z",
+      "expires_at_ms": 1797004628080,
+      "expires_at": "2026-12-11T15:57:08.080Z",
+      "granted_by": "desktop-user",
+      "payload_digest": "sha256:a50317a458bd3260377f967018267df53d158a9a62f3fd21f93a5e0fe7beb2a1",
+      "status": "granted"
+    },
+    "credential": {
+      "handle": "oph_L8t1CRjVnOaqli4OzyV76LNVcKr_gAJfgQ8npRSFOLE",
+      "kind": "official-cli-owned",
+      "purpose": "codex:device-code:official-cli",
+      "scope": "once",
+      "expires_at_ms": 1797004628080,
+      "expires_at": "2026-12-11T15:57:08.080Z",
+      "exportable": false,
+      "replayable": false,
+      "provider_token": false,
+      "handle_is_secret": false
+    },
+    "created_at": "2026-12-11T15:42:08.080Z",
+    "updated_at": "2026-12-11T15:42:08.080Z"
+  },
+  "executed": false
+}
