@@ -1,7 +1,7 @@
 {
   "schema": "fpl.codex.shared-harness-contract.lock@1",
-  "shared_worktree": "/home/ajmwagar/work/fpl-managed-harnesses-consent-1209",
-  "shared_commit": "11985fef712a51e43e51d5a0862ca550f4c5549d",
+  "shared_worktree": "/home/ajmwagar/work/loki-inference-connections-1211",
+  "shared_commit": "44431aa96d4be04d3c26010f9ff3a92e6a38773b",
   "schemas": {
     "consent": "fpl.provider.consent-request.v1",
     "grant": "fpl.provider.consent-grant.v1",
