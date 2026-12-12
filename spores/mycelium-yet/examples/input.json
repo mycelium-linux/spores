@@ -136,6 +136,13 @@
       "detail": "25 peers / 8 live at capture",
       "source": "mycelium fleet status --json",
       "task": "shared-infra-9tn"
+    },
+    {
+      "name": "Storage",
+      "state": "warning",
+      "detail": "4 nodes; agora/batty/pris ext4; studio APFS unknown; canonical CAS 6562770944 B; unique CID 3036138484 B; 88 disposable metadata roots reclaimed with metadata preserved; net metadata 786432 B; no bulk replica; no CAS deletion",
+      "source": "vfs://projections/storage-accounting/1211/latest.json",
+      "task": "SOIL-szha"
     }
   ],
   "sources": [
@@ -144,6 +151,7 @@
     "loam status --json",
     "mycelium-vfs roots --json",
     "mycelium fleet status --json",
-    "vfs://fpl/artifacts/are-we-mycelium-yet"
+    "vfs://fpl/artifacts/are-we-mycelium-yet",
+    "vfs://projections/storage-accounting/1211/latest.json"
   ]
 }

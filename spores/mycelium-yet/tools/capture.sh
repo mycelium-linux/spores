@@ -68,6 +68,23 @@ else
     printf 'warning: mycelium fleet status unavailable; Fleet detail left as committed\n' >&2
 fi
 
+# Existing canonical storage-accounting projection. Keep Studio/shared
+# attribution explicit as unknown; never infer zero from an unreachable node.
+vfs_bin=${FUNGOS_VFS_BIN:-$HOME/.local/bin/fungos-vfs}
+vfs_root=${FUNGOS_VFS_ROOT:-$HOME/.local/share/fungos/worktree-backups}
+vfs_cas=${FUNGOS_VFS_CAS:-$HOME/.local/share/fungos-vfs}
+storage_path=projections/storage-accounting/1211/latest.json
+storage_tmp=$(mktemp "${TMPDIR:-/tmp}/mycelium-yet-storage.XXXXXX")
+if [ -x "$vfs_bin" ] && "$vfs_bin" --root "$vfs_root" --cas "$vfs_cas" get "$storage_path" --output "$storage_tmp" >/dev/null 2>&1; then
+    detail=$(jq -r '"4 nodes; canonical CAS \(.nodes[\"agora-one\"].local_vfs_cas_physical_bytes) B; unique CID \(.nodes[\"agora-one\"].unique_cid_bytes) B; 88 disposable metadata roots reclaimed; no bulk replica; no CAS deletion"' "$storage_tmp")
+    sys=$(jq -nc --arg d "$detail" --arg s "vfs://$storage_path" '{name:"Storage",state:"warning",detail:$d,source:$s,task:"SOIL-szha"}')
+    jq --argjson sys "$sys" --arg s "vfs://$storage_path" '.systems = ([.systems[] | select(.name != "Storage")] + [$sys]) | .sources = ([.sources[] | select(. != $s)] + [$s])' "$tmp" > "$tmp.next"
+    mv "$tmp.next" "$tmp"
+else
+    printf 'warning: storage-accounting VFS projection unavailable; Storage detail left as committed\n' >&2
+fi
+rm -f "$storage_tmp"
+
 captured=$(date -u '+%Y-%m-%d %H:%MZ')
 jq --arg captured "$captured" '.captured = $captured' "$tmp" > "$input"
 printf 'wrote %s at %s\n' "$input" "$captured"
