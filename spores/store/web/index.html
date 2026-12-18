@@ -1,292 +1,815 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#08100d">
+<meta name="description" content="Spore Store — browse and manage the applications and capabilities on this Mycelium host.">
 <title>Spore Store</title>
-<meta name="description" content="Browse, review and install Spore packages">
 <style>
-:root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#222735; --ink:#e9ecf3; --dim:#98a1b3; --accent:#8b9dff; --good:#7ad0a3; --warn:#f2c14e; }
+/* Mycelium Spore Store — editorial field guide, not a clone of another storefront. */
+:root {
+  color-scheme: dark;
+  --bg: #07100c;
+  --bg-deep: #050b08;
+  --surface: #0d1813;
+  --surface-2: #112019;
+  --surface-3: #172a21;
+  --line: rgba(223, 239, 226, .11);
+  --line-strong: rgba(223, 239, 226, .22);
+  --ink: #f3f1e7;
+  --ink-soft: #d8dccd;
+  --muted: #94a79a;
+  --faint: #6d8174;
+  --lime: #d8f36a;
+  --mint: #7de2c3;
+  --amber: #f0b35e;
+  --violet: #b9a4ff;
+  --coral: #f28f7c;
+  --ink-on-accent: #0a110a;
+  --shadow: 0 28px 70px rgba(0, 0, 0, .45);
+  --radius-lg: 26px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+  --display: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4f1e8;
+    --bg-deep: #eae6da;
+    --surface: #fbf9f2;
+    --surface-2: #f0ecdf;
+    --surface-3: #e6e1d2;
+    --line: rgba(18, 36, 26, .12);
+    --line-strong: rgba(18, 36, 26, .24);
+    --ink: #101c16;
+    --ink-soft: #26352d;
+    --muted: #5b6c61;
+    --faint: #7e8e83;
+    --lime: #315b24;
+    --mint: #146b58;
+    --amber: #9c5d12;
+    --violet: #5b46a8;
+    --coral: #a54232;
+    --ink-on-accent: #f8f5eb;
+    --shadow: 0 24px 60px rgba(30, 40, 30, .14);
+  }
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f1e8;
+  --bg-deep: #eae6da;
+  --surface: #fbf9f2;
+  --surface-2: #f0ecdf;
+  --surface-3: #e6e1d2;
+  --line: rgba(18, 36, 26, .12);
+  --line-strong: rgba(18, 36, 26, .24);
+  --ink: #101c16;
+  --ink-soft: #26352d;
+  --muted: #5b6c61;
+  --faint: #7e8e83;
+  --lime: #315b24;
+  --mint: #146b58;
+  --amber: #9c5d12;
+  --violet: #5b46a8;
+  --coral: #a54232;
+  --ink-on-accent: #f8f5eb;
+  --shadow: 0 24px 60px rgba(30, 40, 30, .14);
+}
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 ui-sans-serif,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
-a { color:inherit; text-decoration:none; }
-header.bar { position:sticky; top:0; z-index:10; display:flex; gap:18px; align-items:center; padding:12px clamp(16px,3vw,40px); background:rgba(11,13,18,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--edge); }
-.account { display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px; border-radius:999px; border:1px solid var(--edge); background:var(--panel); color:var(--ink); font:inherit; cursor:pointer; }
-.account:hover { border-color:#3a4260; }
-.avatar { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; color:#0b0d12; background:linear-gradient(140deg,#8b9dff,#5ee0c0); }
-.account .who { display:flex; flex-direction:column; align-items:flex-start; line-height:1.2; }
-.account .who b { font-size:12.5px; font-weight:600; }
-.account .who span { font-size:10.5px; color:var(--dim); }
-.account-wrap { position:relative; }
-.account-menu { position:absolute; top:calc(100% + 8px); left:0; min-width:250px; padding:8px; border-radius:12px; border:1px solid var(--edge); background:#12161f; box-shadow:0 18px 40px rgba(0,0,0,.45); display:none; }
-.account-menu[open] { display:block; }
-.account-menu .row { padding:8px 10px; border-radius:8px; }
-.account-menu .row b { display:block; font-size:12.5px; }
-.account-menu .row span { color:var(--dim); font-size:11.5px; }
-.account-menu .row + .row { border-top:1px solid var(--edge); border-radius:0; }
-header.bar h1 { font-size:16px; margin:0; letter-spacing:-.01em; white-space:nowrap; }
-header.bar h1 span { color:var(--accent); }
-.search { flex:1; max-width:520px; position:relative; }
-.search input { width:100%; padding:9px 13px 9px 34px; border-radius:10px; border:1px solid var(--edge); background:var(--panel); color:var(--ink); font:inherit; }
-.search input:focus { outline:none; border-color:var(--accent); }
-.search svg { position:absolute; left:11px; top:10px; opacity:.5; }
-.status { margin-left:auto; color:var(--dim); font-size:12px; white-space:nowrap; }
-main { padding:22px clamp(16px,3vw,40px) 56px; max-width:none; margin:0 auto; }
-.hero { position:relative; border-radius:18px; overflow:hidden; border:1px solid var(--edge); background:linear-gradient(140deg,#1a2030,#0f1420 60%); min-height:clamp(300px,42vh,520px); display:flex; align-items:flex-end; }
-.hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.55; }
-.hero .shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(9,11,16,.1) 30%,rgba(9,11,16,.92)); }
-.hero .copy { position:relative; padding:28px; max-width:640px; }
-.hero .eyebrow { color:var(--accent); font-size:12px; text-transform:uppercase; letter-spacing:.12em; }
-.hero h2 { margin:6px 0 8px; font-size:32px; letter-spacing:-.02em; }
-.hero p { margin:0 0 14px; color:#cfd5e2; }
-.dots { position:absolute; right:20px; bottom:18px; display:flex; gap:7px; }
-.dots button { width:8px; height:8px; border-radius:50%; border:0; background:#4a5266; padding:0; cursor:pointer; }
-.dots button[aria-current="true"] { background:var(--accent); }
-.chips { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 18px; }
-.chip { padding:5px 11px; border-radius:999px; border:1px solid var(--edge); color:var(--dim); font-size:12px; cursor:pointer; background:transparent; }
-.chip[aria-pressed="true"] { color:#0b0d12; background:var(--accent); border-color:var(--accent); font-weight:600; }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
-.card { display:flex; flex-direction:column; padding:18px; border:1px solid var(--edge); border-radius:16px; background:var(--panel); transition:transform .12s ease,border-color .12s ease; }
-.card:hover { transform:translateY(-2px); border-color:#3a4260; }
-.card .top { display:flex; gap:12px; align-items:center; }
-.icon { width:56px; height:56px; border-radius:14px; object-fit:cover; background:#1d2230; display:grid; place-items:center; font-size:24px; font-weight:700; color:var(--accent); flex:0 0 56px; }
-.card .name { font-weight:650; font-size:16px; }
-.card .by { color:var(--dim); font-size:12px; }
-.card .summary { color:#c6ccdb; font-size:13.5px; margin:12px 0 14px; min-height:38px; }
-.meta { display:flex; align-items:center; gap:8px; margin-top:auto; color:var(--dim); font-size:12px; }
-.state { padding:3px 8px; border-radius:999px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
-.state.installed { background:#17281f; color:var(--good); } .state.update { background:#2a2618; color:var(--warn); } .state.available { background:#1a2130; color:var(--accent); }
-.stars { color:#f2c14e; letter-spacing:1px; }
-.detail { display:grid; gap:26px; }
-.detail .head { display:flex; gap:18px; align-items:center; }
-.detail .head .icon { width:84px; height:84px; flex:0 0 84px; font-size:34px; border-radius:20px; }
-.detail h2 { margin:0; font-size:30px; letter-spacing:-.02em; }
-.detail .lede { color:#c6ccdb; font-size:16px; }
-.shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
-.shots figure { margin:0; }
-.shots img { width:100%; border-radius:14px; border:1px solid var(--edge); display:block; }
-.shots figcaption { color:var(--dim); font-size:12px; margin-top:6px; }
-.panel { border:1px solid var(--edge); border-radius:16px; padding:22px; background:var(--panel); }
-.panel h3 { margin:0 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); }
-ul.grants { margin:0; padding-left:18px; color:#c6ccdb; }
-ul.grants code { color:var(--accent); }
-ul.reviews { list-style:none; margin:0; padding:0; display:grid; gap:14px; }
-ul.reviews li { border-top:1px solid var(--edge); padding-top:14px; }
-ul.reviews li:first-child { border-top:0; padding-top:0; }
-ul.reviews .who { color:var(--dim); font-size:12px; margin-left:8px; }
-ul.reviews p { margin:6px 0 0; color:#c6ccdb; }
-.actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
-button.primary, button.ghost { padding:10px 16px; border-radius:10px; font:inherit; cursor:pointer; }
-button.primary { background:var(--accent); color:#0b0d12; border:0; font-weight:650; }
-button.primary[disabled] { background:#2a3145; color:var(--dim); cursor:default; }
-button.ghost { background:transparent; color:var(--ink); border:1px solid var(--edge); }
-.empty { color:var(--dim); padding:40px 0; text-align:center; }
-footer { color:#6f7787; font-size:12px; padding:26px 28px; border-top:1px solid var(--edge); text-align:center; }
-@media (max-width:640px){ main{padding:16px 16px 40px} header.bar{padding:10px 14px; gap:10px} .hero h2{font-size:24px} .account .who{display:none} }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 620px at 78% -10%, rgba(125, 226, 195, .12), transparent 62%),
+    radial-gradient(900px 620px at -5% 18%, rgba(216, 243, 106, .09), transparent 58%),
+    var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .32;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+}
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; }
+button { color: inherit; }
+img { max-width: 100%; }
+::selection { background: var(--lime); color: var(--ink-on-accent); }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 8px; }
+.skip { position: fixed; left: 16px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: var(--lime); color: var(--ink-on-accent); transition: top .15s ease; }
+.skip:focus { top: 12px; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 16px clamp(18px, 4vw, 48px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 11px; flex: 0 0 auto; }
+.brand-mark { width: 32px; height: 32px; color: var(--lime); }
+.brand-copy { display: flex; flex-direction: column; line-height: 1.05; }
+.brand-copy strong { font-family: var(--display); font-size: 20px; letter-spacing: -.02em; font-weight: 600; }
+.brand-copy span { margin-top: 4px; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.nav { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.nav a { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); transition: background .16s ease, color .16s ease; }
+.nav a:hover { color: var(--ink); }
+.nav a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.search-wrap { position: relative; flex: 1 1 230px; max-width: 460px; margin-left: auto; }
+.search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--faint); pointer-events: none; }
+.search-wrap input {
+  width: 100%; padding: 10px 14px 10px 38px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-size: 13.5px; transition: border-color .16s ease, background .16s ease;
+}
+.search-wrap input::placeholder { color: var(--faint); }
+.search-wrap input:focus { outline: none; border-color: var(--line-strong); background: var(--surface-2); }
+.header-tools { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+  display: grid; place-items: center; cursor: pointer; color: var(--muted); transition: color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+.icon-btn:active { transform: scale(.96); }
+.account-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); min-height: 36px; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: linear-gradient(140deg, var(--lime), var(--mint)); color: var(--ink-on-accent); }
+.account-chip span { font-size: 11.5px; color: var(--muted); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { width: min(1320px, 100%); margin: 0 auto; padding: clamp(18px, 3vw, 36px) clamp(18px, 4vw, 48px) 72px; }
+.banner { display: flex; align-items: center; gap: 10px; padding: 11px 15px; margin-bottom: 22px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted); font-size: 13px; }
+.banner.warn { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); color: var(--amber); }
+.banner .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 18%, transparent); flex: 0 0 auto; }
+.banner.warn .dot { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 18%, transparent); }
+.banner button { margin-left: auto; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+.eyebrow { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.hero { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: clamp(22px, 4vw, 56px); align-items: center; padding: clamp(24px, 4vw, 52px) 0 clamp(30px, 5vw, 62px); border-bottom: 1px solid var(--line); }
+.hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.hero h1 { margin: 0; font-family: var(--display); font-size: clamp(42px, 6vw, 76px); line-height: .95; letter-spacing: -.035em; font-weight: 600; text-wrap: balance; }
+.hero h1 em { font-style: italic; color: var(--lime); }
+.hero .lede { margin: 0; max-width: 52ch; font-size: clamp(15px, 1.4vw, 17px); color: var(--ink-soft); line-height: 1.55; }
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--muted); font-size: 12.5px; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 4px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 10px 17px; font-size: 13.5px; font-weight: 650; cursor: pointer; transition: transform .15s ease, border-color .15s ease, background .15s ease; text-align: center; }
+.btn:hover { border-color: var(--line-strong); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--lime); border-color: var(--lime); color: var(--ink-on-accent); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 7px 12px; font-size: 12px; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .48; cursor: not-allowed; transform: none; }
+.hero-stage { position: relative; min-width: 0; }
+.hero-frame {
+  position: relative; overflow: hidden; border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong); background: var(--surface);
+  box-shadow: var(--shadow); aspect-ratio: 16 / 10;
+}
+.hero-frame::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); border-radius: inherit; pointer-events: none; }
+.hero-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 11.5px; }
+.hero-stamp { position: absolute; right: 16px; top: 16px; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--bg-deep) 84%, transparent); border: 1px solid var(--line-strong); backdrop-filter: blur(12px); }
+.hero-stamp .icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--lime); color: var(--ink-on-accent); overflow: hidden; }
+.hero-stamp .icon img { width: 100%; height: 100%; object-fit: cover; }
+.hero-stamp strong { display: block; font-size: 12.5px; }
+.hero-stamp small { display: block; font-size: 10.5px; color: var(--muted); }
+.section { padding: clamp(28px, 4vw, 48px) 0 0; }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.section-head h2 { margin: 4px 0 0; font-family: var(--display); font-size: clamp(24px, 2.7vw, 34px); line-height: 1.05; letter-spacing: -.025em; font-weight: 600; }
+.section-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; max-width: 64ch; }
+.section-link { color: var(--muted); font-size: 12.5px; font-weight: 600; border-bottom: 1px solid transparent; }
+.section-link:hover { color: var(--ink); border-color: var(--line-strong); }
+.featured-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+.feature-card { grid-column: span 6; position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); box-shadow: 0 14px 38px rgba(0,0,0,.14); transition: transform .18s ease, border-color .18s ease; min-width: 0; }
+.feature-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+.feature-card .shot { aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.feature-card .shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.feature-card .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.item-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.icon { width: 46px; height: 46px; border-radius: 13px; flex: 0 0 46px; display: grid; place-items: center; overflow: hidden; background: var(--surface-3); color: var(--ink); font-size: 16px; font-weight: 800; box-shadow: inset 0 0 0 1px var(--line); }
+.icon.small { width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px; font-size: 13px; }
+.icon.large { width: 78px; height: 78px; flex-basis: 78px; border-radius: 21px; font-size: 26px; }
+.icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.item-title { min-width: 0; flex: 1; }
+.item-title strong { display: block; font-size: 16px; line-height: 1.2; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-title small { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feature-card p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--line); color: var(--muted); background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.pill.good { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 35%, var(--line)); }
+.pill.warm { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, var(--line)); }
+.pill.accent { color: var(--lime); border-color: color-mix(in srgb, var(--lime) 35%, var(--line)); }
+.pill.violet { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 35%, var(--line)); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.card { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); transition: transform .18s ease, border-color .18s ease; min-width: 0; cursor: pointer; }
+.card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+.card .shot { aspect-ratio: 16 / 10; background: var(--surface-2); border-bottom: 1px solid var(--line); overflow: hidden; position: relative; }
+.card .shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; transition: transform .35s ease; }
+.card:hover .shot img { transform: scale(1.02); }
+.card .shot.empty { display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--mint) 16%, transparent), transparent 55%), var(--surface-2); }
+.card .shot.empty .icon { width: 56px; height: 56px; flex-basis: 56px; border-radius: 16px; font-size: 20px; }
+.card .body { padding: 15px 16px 16px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+.card .body p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.category-bar { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.category-bar::-webkit-scrollbar { display: none; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: color .15s ease, border-color .15s ease, background .15s ease; }
+.chip:hover { color: var(--ink); border-color: var(--line-strong); }
+.chip[aria-pressed="true"], .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.category-sections { display: grid; gap: 34px; }
+.category-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.category-head h3 { margin: 0; font-family: var(--display); font-size: 23px; letter-spacing: -.02em; font-weight: 600; }
+.category-head span { color: var(--faint); font-size: 11.5px; }
+.preview-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.preview-card { position: relative; overflow: hidden; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); min-height: 260px; display: flex; flex-direction: column; transition: transform .18s ease, border-color .18s ease; }
+.preview-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+.preview-card .shot { aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-2); }
+.preview-card .shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+.preview-card:hover .shot img { transform: scale(1.03); }
+.preview-body { padding: 12px 14px 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.preview-body p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.preview-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+.preview-foot a { color: var(--lime); font-size: 12px; font-weight: 700; }
+.preview-note { margin: 14px 0 0; color: var(--faint); font-size: 11.5px; }
+.list { display: grid; gap: 9px; }
+.row-card { display: flex; align-items: center; gap: 13px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; transition: border-color .15s ease, background .15s ease; }
+.row-card:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.row-main { flex: 1; min-width: 0; }
+.row-main strong { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-main small { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.view-head h1 { margin: 4px 0 0; font-family: var(--display); font-size: clamp(32px, 4vw, 48px); line-height: 1; letter-spacing: -.03em; font-weight: 600; }
+.view-head p { margin: 7px 0 0; color: var(--muted); max-width: 62ch; font-size: 13px; }
+.meta-list { display: flex; flex-wrap: wrap; gap: 7px 10px; color: var(--muted); font-size: 12px; }
+.update-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.update-card strong { display: block; font-size: 14.5px; }
+.update-card small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+.update-reason { color: var(--ink-soft); font-size: 12.5px; }
+.detail-wrap { max-width: 1120px; margin: 0 auto; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 20px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.back-link:hover { color: var(--ink); }
+.detail-head { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; margin-bottom: 26px; }
+.detail-head h1 { margin: 4px 0 2px; font-family: var(--display); font-size: clamp(34px, 5vw, 56px); line-height: .98; letter-spacing: -.035em; font-weight: 600; }
+.detail-head .byline { color: var(--muted); font-size: 13px; }
+.detail-head .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 28px; }
+.gallery-main { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface); aspect-ratio: 16 / 10; box-shadow: var(--shadow); }
+.gallery-main img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--bg-deep); }
+.gallery-cap { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--muted); font-size: 11.5px; }
+.thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 4px; }
+.thumb { flex: 0 0 170px; border: 1px solid var(--line); background: var(--surface); padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; aspect-ratio: 16 / 10; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb[aria-current="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 25%, transparent); }
+.detail-copy { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); gap: 28px; align-items: start; }
+.prose h2, .facts h2 { margin: 0 0 10px; font-family: var(--display); font-size: 23px; letter-spacing: -.02em; font-weight: 600; }
+.prose p { margin: 0 0 14px; color: var(--ink-soft); font-size: 14px; line-height: 1.65; }
+.facts { display: grid; gap: 14px; }
+.panel { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 16px 17px; }
+.panel h3 { margin: 0 0 10px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.kv { display: grid; gap: 8px; margin: 0; }
+.kv div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12.5px; }
+.kv div:first-child { border-top: 0; padding-top: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; text-align: right; color: var(--ink-soft); word-break: break-word; }
+.kv code, .grants code { font-family: var(--mono); font-size: 11.5px; }
+.grants { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.grants li { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-soft); font-size: 12.5px; }
+.grants li::before { content: "◆"; color: var(--mint); font-size: 8px; margin-top: 5px; flex: 0 0 auto; }
+.empty-note { border: 1px dashed var(--line-strong); border-radius: var(--radius-md); padding: 20px; color: var(--muted); font-size: 13px; background: color-mix(in srgb, var(--surface) 65%, transparent); }
+.empty-state { padding: 48px 18px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.empty-state h3 { margin: 0 0 6px; font-family: var(--display); font-size: 24px; font-weight: 600; }
+.empty-state p { margin: 0 auto; color: var(--muted); font-size: 13px; max-width: 46ch; }
+.loading { display: grid; gap: 14px; padding: 18px 0; }
+.skeleton { height: 16px; border-radius: 8px; background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton.tall { height: 220px; border-radius: var(--radius-md); }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); max-width: min(520px, calc(100vw - 32px)); padding: 11px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 80; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+footer.foot { border-top: 1px solid var(--line); margin-top: 54px; padding: 22px 0 0; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; color: var(--faint); font-size: 11.5px; }
+footer.foot code { font-family: var(--mono); color: var(--muted); }
+.copy-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.copy-row code { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.mini-link { border: 0; background: none; color: var(--lime); font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; }
+@media (max-width: 1040px) {
+  .preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feature-card { grid-column: span 12; }
+}
+@media (max-width: 820px) {
+  .topbar { padding: 12px 16px; gap: 10px; }
+  .search-wrap { order: 3; flex-basis: 100%; max-width: none; margin-left: 0; }
+  .nav { order: 4; width: 100%; justify-content: space-between; }
+  .nav a { flex: 1; text-align: center; }
+  .header-tools { margin-left: auto; }
+  .account-chip span { display: none; }
+  .account-chip { padding: 4px; }
+  .hero { grid-template-columns: 1fr; gap: 24px; }
+  .hero h1 { font-size: clamp(42px, 11vw, 62px); }
+  .detail-head { grid-template-columns: auto 1fr; }
+  .detail-head .actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .detail-copy { grid-template-columns: 1fr; }
+  .row-side .hide-mobile { display: none; }
+}
+@media (max-width: 620px) {
+  main { padding: 16px 14px 56px; }
+  .brand-copy span { display: none; }
+  .brand-copy strong { font-size: 18px; }
+  .cards, .preview-grid { grid-template-columns: 1fr; }
+  .update-card { grid-template-columns: auto 1fr; }
+  .update-card > :last-child { grid-column: 1 / -1; justify-self: start; }
+  .gallery-main { border-radius: var(--radius-md); }
+  .row-card { align-items: flex-start; }
+  .row-side { flex-direction: column; align-items: flex-end; }
+  .icon.large { width: 58px; height: 58px; flex-basis: 58px; border-radius: 16px; font-size: 20px; }
+  .detail-head { gap: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="Spore Store home">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="4.2" fill="currentColor"/>
+      <circle cx="8.5" cy="11.5" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="31.5" cy="10.5" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="30.5" cy="30" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="9.5" cy="29" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M16.8 17.5 11.2 13.2M23.3 17.4l5.6-4.6M23.4 22.7l4.6 5M16.7 22.8l-4.8 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-copy"><strong>Spore Store</strong><span>Mycelium</span></span>
+  </a>
+  <nav class="nav" aria-label="Store views">
+    <a href="#/" data-nav="discover">Discover</a>
+    <a href="#/installed" data-nav="installed">Installed</a>
+    <a href="#/updates" data-nav="updates">Updates</a>
+  </nav>
+  <label class="search-wrap" aria-label="Search the store">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <input id="search" type="search" placeholder="Search Spores, capabilities, categories" autocomplete="off" spellcheck="false">
+  </label>
+  <div class="header-tools">
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+      <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+    </button>
+    <div class="account-chip" id="account-chip" title="Local Mycelium session">
+      <span class="avatar" id="avatar">L</span><span id="account-label">Local session</span>
+    </div>
+  </div>
+</header>
+<main id="content" aria-live="polite">
+  <div class="loading" id="boot-loading"><div class="skeleton" style="width:34%"></div><div class="skeleton tall"></div></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-// The store is a Spore: this page is its view, and the service is somebody
-// else's. `STORE_API` is empty when the page is served by that service (or by
-// the gateway in front of it); a host web view sets it to the store's origin.
-const API = window.STORE_API || '';
-const app = document.getElementById('app');
-const state = { rows: [], source: null, query: '', category: null, error: null, loading: true };
-// Who this session is, as far as the page can tell. `/api/whoami` is the store
-// saying what the gateway authenticated; a store with no gateway answers
-// nothing and the page says so instead of inventing a user.
-const account = { principal: null, store: null };
-
-const initial = () => (account.principal || 'local').replace(/^[^:]*:/, '').replace(/[^a-z0-9]/gi, '').slice(0, 1).toUpperCase() || 'L';
-const accountName = () => account.principal ? account.principal.replace(/^[^:]*:/, '') : 'Local session';
-const accountSub = () => account.principal ? 'signed in' : 'this machine';
-
-function headerHtml(options = {}) {
-  const withSearch = options.withSearch !== false;
-  const status = options.back
-    ? '<a href="#/">← All Spores</a>'
-    : state.source ? `${esc(state.source.name)}${state.source.verified ? ' · verified' : ' · unsigned'}` : '';
-  return `<header class="bar"><div class="account-wrap"><button class="account" id="account" aria-haspopup="true" aria-expanded="false"><span class="avatar">${esc(initial())}</span><span class="who"><b>${esc(accountName())}</b><span>${esc(accountSub())}</span></span></button><div class="account-menu" id="account-menu" role="menu"><div class="row"><b>${esc(account.principal || 'Local session')}</b><span>${account.principal ? 'Authenticated by the gateway' : 'No gateway identity on this page yet'}</span></div><div class="row"><b>${esc(account.store || state.source?.name || 'fungos')}</b><span>Active store source</span></div><div class="row"><b>Switch account</b><span>Use the gateway’s OIDC or mTLS session — the page never holds a credential</span></div></div></div><h1>Spore <span>Store</span></h1>${withSearch ? '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search the store" value="' + esc(state.query) + '" autocomplete="off"></label>' : ''}<span class="status">${status}</span></header>`;
-}
-
-function wireAccount() {
-  const button = document.getElementById('account');
-  const menu = document.getElementById('account-menu');
-  if (!button || !menu) return;
-  button.addEventListener('click', (event) => {
-    event.stopPropagation();
-    const open = menu.hasAttribute('open');
-    menu.toggleAttribute('open', !open);
-    button.setAttribute('aria-expanded', String(!open));
-  });
-  document.addEventListener('click', () => {
-    menu.removeAttribute('open');
-    button.setAttribute('aria-expanded', 'false');
-  });
-}
-
-async function whoami() {
-  try {
-    const me = await get('/api/whoami');
-    account.principal = me.principal || null;
-    account.store = me.store || null;
-  } catch {
-    account.principal = null;
+(() => {
+  // The page never embeds artwork addresses: screenshots, icons, captions and
+  // listing prose all hydrate from the signed catalog's listing records. The
+  // only fixed links here are the existing host web surfaces for Open actions.
+  const OPEN_URLS = {
+    "dev.fungos.store": "https://store.myc/",
+    "dev.fungos.contacts": "https://contacts.myc/",
+    "dev.fungos.deadwax": "https://deadwax.myc/",
+    "dev.fungos.spore-browser": "https://home.myc/",
+    "org.mycelium.notes": "https://notes.myc/",
+    "org.mycelium.contacts": "https://contacts.myc/",
+    "org.mycelium.home": "https://home.myc/",
+    "dev.fungos.files": "https://files.myc/"
+  };
+  const state = {
+    rows: [], apps: [], plan: null, whoami: null, source: null,
+    loading: true, error: null, query: "", category: "all",
+    detailGallery: 0, detailReviews: null
+  };
+  const app = document.getElementById("content");
+  const toastEl = document.getElementById("toast");
+  let toastTimer = 0;
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
   }
-}
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const media = (cid) => cid ? `/media/${String(cid).replace(/^ipfs:\/\//, "")}` : "";
+  const doc = (row) => (row && row.document) || {};
+  const short = (value) => { const s = String(value || ""); return s.length > 16 ? `${s.slice(0, 9)}…${s.slice(-4)}` : s; };
+  const categoryLabel = (id) => String(id || "uncategorized").split("-").map((p) => p ? p[0].toUpperCase() + p.slice(1) : "").join(" ");
+  const stateLabel = (s) => ({ installed: "Installed", update: "Update", get: "Available", available: "Available" }[s] || "Available");
+  const stateTone = (s) => s === "installed" ? "good" : s === "update" ? "warm" : "accent";
+  const isInstalled = (s) => s === "installed" || s === "update";
 
-const media = (ref) => ref ? `${API}/media/${String(ref).replace('ipfs://', '')}` : null;
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const doc = (row) => row.document || {};
-
-async function get(path) {
-  const response = await fetch(API + path, { headers: { accept: 'application/json' } });
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return response.json();
-}
-
-function rating(row) {
-  const value = row.ratings && row.ratings.current;
-  if (!value || !value.count) return '';
-  const stars = '★★★★★'.slice(0, Math.max(1, Math.round(value.weighted))) + '☆☆☆☆☆'.slice(0, 5 - Math.max(1, Math.round(value.weighted)));
-  return `<span class="stars" title="${value.weighted.toFixed(1)} of this build, ${row.ratings.all.count} across all versions">${stars}</span> ${value.weighted.toFixed(1)}`;
-}
-
-function hero() {
-  const featured = state.rows.filter((row) => (doc(row).screenshots || []).length);
-  if (!featured.length) {
-    const first = state.rows[0];
-    if (!first) return '';
-    return `<section class="hero"><div class="shade"></div><div class="copy"><div class="eyebrow">${esc(state.source?.name || 'store')}</div><h2>${esc(doc(first).name || first.id)}</h2><p>${esc(doc(first).summary || '')}</p><a class="" href="#/s/${esc(first.id)}"><button class="primary">Open</button></a></div></section>`;
+  function applyTheme() {
+    const saved = localStorage.getItem("mycelium.store.theme") || "auto";
+    document.documentElement.dataset.theme = saved;
+    document.getElementById("theme-icon").innerHTML = saved === "light"
+      ? '<path d="M20.3 14.2A8.2 8.2 0 0 1 9.8 3.7 8.4 8.4 0 1 0 20.3 14.2Z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>';
   }
-  return `<section class="hero" id="hero">${featured.slice(0, 3).map((row, index) => {
-    const shot = (doc(row).screenshots || [])[0];
-    return `<img data-slide="${index}" src="${media(shot.cid)}" alt="${esc(shot.caption)}" style="display:${index === 0 ? 'block' : 'none'}">`;
-  }).join('')}<div class="shade"></div><div class="copy" id="hero-copy"></div><div class="dots">${featured.slice(0, 3).map((_, index) => `<button data-dot="${index}" aria-current="${index === 0}" aria-label="Screenshot ${index + 1}"></button>`).join('')}</div></section>`;
-}
-
-function paintHero(index) {
-  const featured = state.rows.filter((row) => (doc(row).screenshots || []).length).slice(0, 3);
-  const row = featured[index];
-  if (!row) return;
-  document.querySelectorAll('[data-slide]').forEach((img) => { img.style.display = Number(img.dataset.slide) === index ? 'block' : 'none'; });
-  document.querySelectorAll('[data-dot]').forEach((dot) => dot.setAttribute('aria-current', String(Number(dot.dataset.dot) === index)));
-  document.getElementById('hero-copy').innerHTML = `<div class="eyebrow">${esc(state.source?.name || 'store')} · featured</div><h2>${esc(doc(row).name || row.id)}</h2><p>${esc(doc(row).summary || '')}</p><div class="actions"><a href="#/s/${esc(row.id)}"><button class="primary">Open</button></a><span class="meta">${rating(row)}</span></div>`;
-}
-
-function categories() {
-  const seen = new Set();
-  state.rows.forEach((row) => (doc(row).categories || []).forEach((value) => seen.add(value)));
-  return [...seen].sort();
-}
-
-function card(row) {
-  const item = doc(row);
-  const icon = item.icon ? `<img class="icon" src="${media(item.icon)}" alt="">` : `<div class="icon">${esc(item.badge || (item.name || row.id)[0].toUpperCase())}</div>`;
-  return `<a class="card" href="#/s/${esc(row.id)}"><div class="top">${icon}<div><div class="name">${esc(item.name || row.id)}</div><div class="by">${esc(row.publisher || 'unknown publisher')}</div></div></div><div class="summary">${esc(item.summary || '')}</div><div class="meta"><span class="state ${esc(row.state || 'available')}">${row.state === 'update' ? 'update' : row.state === 'installed' ? 'installed' : 'get'}</span>${rating(row)}<span style="margin-left:auto">${esc((item.categories || [])[0] || '')}</span></div></a>`;
-}
-
-function grid() {
-  if (state.loading) return `<div class="empty">Reading the catalog…</div>`;
-  if (state.error) return `<div class="empty">${esc(state.error)}<br><small>Set <code>STORE_API</code> to the store's origin if this page is not served by it.</small></div>`;
-  if (!state.rows.length) return `<div class="empty">Nothing matches${state.query ? ` “${esc(state.query)}”` : ''}.</div>`;
-  return `<div class="grid">${state.rows.map(card).join('')}</div>`;
-}
-
-async function render() {
-  const route = currentRoute();
-  if (route.startsWith('/s/')) return renderDetail(route.slice(3));
-  app.innerHTML = `${headerHtml()}<main>${hero()}<div class="chips">${[''].concat(categories()).map((value) => `<button class="chip" data-cat="${esc(value)}" aria-pressed="${String((state.category || '') === value)}">${esc(value || 'All')}</button>`).join('')}</div>${grid()}</main><footer>Reads a signed catalog over soil:http · installs go through the host's consent</footer>`;
-  if (!state.loading && !state.error) paintHero(0);
-  wire();
-}
-
-function wire() {
-  wireAccount();
-  const input = document.getElementById('q');
-  let timer;
-  input?.addEventListener('input', () => {
-    clearTimeout(timer);
-    state.query = input.value.trim();
-    timer = setTimeout(load, 140);
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const now = document.documentElement.dataset.theme || "auto";
+    const next = now === "light" ? "dark" : "light";
+    localStorage.setItem("mycelium.store.theme", next);
+    applyTheme();
   });
-  document.querySelectorAll('[data-cat]').forEach((button) => button.addEventListener('click', () => {
-    state.category = button.dataset.cat || null;
-    load();
-  }));
-  document.querySelectorAll('[data-dot]').forEach((dot) => dot.addEventListener('click', () => { heroIndex = Number(dot.dataset.dot); paintHero(heroIndex); }));
-}
+  applyTheme();
 
-let heroIndex = 0;
-setInterval(() => {
-  if (!document.getElementById('hero')) return;
-  const count = document.querySelectorAll('[data-slide]').length;
-  if (count < 2) return;
-  heroIndex = (heroIndex + 1) % count;
-  paintHero(heroIndex);
-}, 6000);
-
-async function load() {
-  state.loading = true;
-  state.error = null;
-  render();
-  try {
-    const query = new URLSearchParams();
-    if (state.query) query.set('q', state.query);
-    if (state.category) query.set('category', state.category);
-    const path = query.toString() ? `/api/search?${query}` : '/api/catalog';
-    const body = await get(path);
-    state.rows = body.entries || [];
-    state.source = body.source || state.source;
-  } catch (error) {
-    state.error = `Could not reach the store (${error.message}).`;
+  async function getJson(path) {
+    const response = await fetch(path, { headers: { accept: "application/json" }, cache: "no-store" });
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return response.json();
   }
-  state.loading = false;
-  render();
-}
+  async function load() {
+    state.loading = true; state.error = null;
+    render();
+    try {
+      const [catalog, apps, plan, whoami] = await Promise.all([
+        getJson("/api/catalog"), getJson("/api/apps"), getJson("/api/plan"), getJson("/api/whoami").catch(() => null)
+      ]);
+      state.rows = catalog.entries || [];
+      state.source = catalog.source || apps.source || null;
+      state.apps = apps.apps || [];
+      state.plan = plan;
+      state.whoami = whoami;
+    } catch (error) {
+      state.error = error.message || "The store service did not answer.";
+    }
+    state.loading = false;
+    render();
+  }
 
-async function renderDetail(id) {
-  app.innerHTML = `${headerHtml({ back: true })}<main><div class="empty">Opening ${esc(id)}…</div></main>`;
-  try {
-    const body = await get('/api/catalog');
-    state.rows = body.entries || [];
-    state.source = body.source || state.source;
-    const row = state.rows.find((entry) => entry.id === id);
-    if (!row) { app.innerHTML = `${headerHtml({ back: true })}<main><div class="empty">No such Spore in this catalog.</div></main>`; return; }
-    const item = doc(row);
-    const reviews = row.digest ? await get(`/api/reviews?digest=${row.digest}`).catch(() => null) : null;
-    const shots = (item.screenshots || []).map((shot) => `<figure><img src="${media(shot.cid)}" alt="${esc(shot.caption)}"><figcaption>${esc(shot.caption)}</figcaption></figure>`).join('');
-    const grants = (row.grants || []).map((grant) => `<li><code>${esc(grant)}</code></li>`).join('') || '<li>No host capabilities requested.</li>';
-    const bodies = reviews ? reviews.reviews.map((review) => `<li><span class="stars">${'★'.repeat(review.rating)}</span><strong>${esc(review.principal)}</strong><p>${esc(review.body)}</p></li>`).join('') : '';
-    const summary = reviews && reviews.ratings.current.count
-      ? `<p class="meta">${rating(row)} of this build · ${reviews.ratings.all.weighted.toFixed(1)} across all versions (${reviews.ratings.all.count})</p>`
-      : `<p class="meta">No reviews of this build yet.</p>`;
-    app.innerHTML = `${headerHtml({ back: true })}<main><div class="detail"><div class="head">${item.icon ? `<img class="icon" src="${media(item.icon)}" alt="">` : `<div class="icon">${esc(item.badge || (item.name || id)[0].toUpperCase())}</div>`}<div><h2>${esc(item.name || id)}</h2><div class="meta">${esc(row.publisher || 'unknown publisher')} · ${esc(item.license || '')} · ${esc(row.version)}</div></div></div><p class="lede">${esc(item.description || item.summary || '')}</p><div class="actions"><button class="primary" id="install" ${window.soil?.install ? '' : 'disabled'}>${row.state === 'update' ? 'Update' : 'Install'}</button><button class="ghost" id="share">Copy link</button><span class="meta">${rating(row)}</span></div>${shots ? `<div class="shots">${shots}</div>` : ''}<div class="panel"><h3>What it can reach</h3><ul class="grants">${grants}</ul></div><div class="panel"><h3>Reviews</h3>${summary}<ul class="reviews">${bodies}</ul></div><footer style="border:0;padding:0">${esc(row.id)} · ${esc(row.digest)}</footer></div></main>`;
-    document.getElementById('share')?.addEventListener('click', () => {
-      const link = `${location.origin}/s/${id}`;
-      navigator.clipboard?.writeText(link);
-      location.hash = `#/s/${id}`;
+  function iconHtml(item, cls = "") {
+    const icon = item.icon || null;
+    const label = item.badge && item.badge !== "?" ? item.badge : String(item.name || item.title || item.id || "?").slice(0, 1).toUpperCase();
+    const color = item.color && /^#[0-9a-f]{3,8}$/i.test(item.color) ? item.color : "var(--ink-soft)";
+    if (icon) return `<span class="icon ${cls}"><img src="${media(icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>`;
+    return `<span class="icon ${cls}" style="color:${esc(color)}" aria-hidden="true">${esc(label)}</span>`;
+  }
+
+  function catalogRow(id) { return state.rows.find((row) => row.id === id) || null; }
+  function appRow(id) { return state.apps.find((row) => row.id === id) || null; }
+  function mergedItem(row) {
+    const d = doc(row);
+    const app = appRow(row.id) || {};
+    return {
+      ...app, ...row,
+      name: d.name || app.name || row.name || row.id,
+      title: d.name || app.name || row.name || row.id,
+      summary: d.summary || app.summary || "",
+      description: d.description || app.description || d.summary || app.summary || "",
+      icon: d.icon || null,
+      badge: d.badge || app.badge || null,
+      color: d.color || app.color || null,
+      categories: d.categories || row.categories || (app.category ? [app.category] : []),
+      keywords: d.keywords || [],
+      license: d.license || app.license || row.license || "",
+      homepage: d.homepage || app.homepage || null,
+      screenshots: d.screenshots || [],
+      grants: row.grants || d.grants || []
+    };
+  }
+  function itemFromApp(appItem) {
+    const row = catalogRow(appItem.id);
+    if (row) return mergedItem(row);
+    return {
+      ...appItem, title: appItem.name, categories: appItem.category ? [appItem.category] : [],
+      screenshots: [], grants: [], available: false, source: "local"
+    };
+  }
+  function matches(row, query) {
+    if (!query) return true;
+    const hay = [row.id, row.title, row.name, row.version, row.summary, row.description, (row.categories || []).join(" "), (row.keywords || []).join(" "), row.publisher || ""].join(" ").toLowerCase();
+    return query.toLowerCase().split(/\s+/).filter(Boolean).every((word) => hay.includes(word));
+  }
+  function activeCategoryRows() {
+    const rows = state.rows.map(mergedItem);
+    return rows.filter((row) => (state.category === "all" || (row.categories || []).includes(state.category)) && matches(row, state.query));
+  }
+  function allCategories() {
+    const counts = new Map();
+    for (const row of state.rows.map(mergedItem)) {
+      for (const cat of row.categories || []) counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+
+  function headerTab(route) {
+    const nav = { discover: "#/", installed: "#/installed", updates: "#/updates" }[route];
+    document.querySelectorAll("[data-nav]").forEach((link) => {
+      if (link.dataset.nav === route) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
     });
-    document.getElementById('install')?.addEventListener('click', () => {
-      if (window.soil?.install) window.soil.install({ id: row.id, digest: row.digest, package: row.package });
-    });
-  } catch (error) {
-    app.innerHTML = `${headerHtml({ back: true })}<main><div class="empty">${esc(error.message)}</div></main>`;
+    void nav;
   }
-}
+  function banner() {
+    if (state.error) return `<div class="banner warn"><span class="dot"></span><span>The store service could not be reached: ${esc(state.error)}</span><button type="button" data-action="retry">Retry</button></div>`;
+    if (!state.loading && state.source && state.source.verified === false) return `<div class="banner warn"><span class="dot"></span><span>This catalog source is not verified. Browsing is read-only; no install or update action is offered from an unverified source.</span></div>`;
+    return "";
+  }
+  function updateAction(row, big = false) {
+    const cls = big ? "btn primary" : "btn small primary";
+    if (row.state === "update") return `<button class="${cls}" type="button" data-action="update" data-id="${esc(row.id)}">Update</button>`;
+    if (row.state === "installed") return `<a class="${big ? "btn primary" : "btn small primary"}" href="#/s/${esc(row.id)}">View</a>`;
+    return `<button class="${cls}" type="button" data-action="install" data-id="${esc(row.id)}">${big ? "Get" : "Get"}</button>`;
+  }
+  function openLink(row, attrs = "") {
+    const url = OPEN_URLS[row.id];
+    if (!url) return "";
+    return `<a class="${attrs || "btn ghost"}" href="${esc(url)}" target="_blank" rel="noopener">Open</a>`;
+  }
 
-// A shareable link is `/s/<id>`; the in-page route is `#/s/<id>`. One reader
-// for both, so a copied URL opens the same listing the click does.
-function currentRoute() {
-  if (location.hash) return location.hash.replace(/^#/, '') || '/';
-  const path = location.pathname.replace(/\/+$/, '');
-  return path.startsWith('/s/') ? path : '/';
-}
+  function heroRow() {
+    const rows = state.rows.map(mergedItem);
+    return rows.find((row) => row.id === "dev.fungos.vitals-view" && row.screenshots.length)
+      || rows.find((row) => row.screenshots.length) || rows[0] || null;
+  }
+  function heroHtml() {
+    const row = heroRow();
+    if (!row) return "";
+    const shot = row.screenshots[0];
+    return `<section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Verified catalog · ${esc(state.source?.name || "source")}</span>
+        <h1>Software that feels <em>at home</em> on your machine.</h1>
+        <p class="lede">${esc(row.description || row.summary || "Explore the signed catalog of Spores available for this Mycelium host.")}</p>
+        <div class="hero-meta"><span>${esc(row.title)}</span><span>·</span><span>${esc(row.publisher || "unknown publisher")}</span><span>·</span><span>v${esc(row.version)}</span><span>·</span><span>${esc((row.categories || [])[0] ? categoryLabel(row.categories[0]) : "Utilities")}</span></div>
+        <div class="hero-actions">
+          <a class="btn primary" href="#/s/${esc(row.id)}">Explore ${esc(row.title)}</a>
+          ${updateAction(row)}
+          ${openLink(row)}
+        </div>
+      </div>
+      <div class="hero-stage">
+        <div class="hero-frame">
+          ${shot ? `<img src="${media(shot.cid)}" alt="${esc(shot.caption || row.title)}" onerror="this.remove()">` : `<div class="empty-note">No render published for this build yet.</div>`}
+          <div class="hero-stamp">${iconHtml(row)}<span><strong>${esc(row.title)}</strong><small>${esc(stateLabel(row.state))} · v${esc(row.version)}</small></span></div>
+        </div>
+        <div class="hero-caption"><span>${esc(shot?.caption || "Signed catalog listing")}</span><span>Real app render</span></div>
+      </div>
+    </section>`;
+  }
 
-addEventListener('hashchange', render);
-whoami().then(load);
+  function featureCardHtml(row) {
+    const shot = (row.screenshots || [])[0];
+    return `<article class="feature-card">
+      <a href="#/s/${esc(row.id)}" aria-label="Open ${esc(row.title)}" style="display:block">
+        <div class="shot">${shot ? `<img src="${media(shot.cid)}" alt="${esc(shot.caption || row.title)}" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('empty');this.remove()">` : `<div class="empty-note" style="border:0;height:100%;display:grid;place-items:center">${iconHtml(row, "large")}</div>`}</div>
+      </a>
+      <div class="body">
+        <div class="item-head">${iconHtml(row)}<div class="item-title"><strong><a href="#/s/${esc(row.id)}">${esc(row.title)}</a></strong><small>${esc(row.publisher || "unknown publisher")} · v${esc(row.version)}</small></div></div>
+        <p>${esc(row.summary || row.description || "")}</p>
+        <div class="card-bottom"><div class="pills"><span class="pill ${stateTone(row.state)}">${esc(stateLabel(row.state))}</span>${(row.categories || []).slice(0, 1).map((cat) => `<span class="pill">${esc(categoryLabel(cat))}</span>`).join("")}</div><div class="pills">${openLink(row, "btn ghost small")}${row.state === "installed" ? `<a class="btn small primary" href="#/s/${esc(row.id)}">View</a>` : updateAction(row)}</div></div>
+      </div>
+    </article>`;
+  }
+  function cardHtml(row) {
+    const shot = (row.screenshots || [])[0];
+    return `<article class="card" data-card="${esc(row.id)}">
+      <a href="#/s/${esc(row.id)}" aria-label="Open ${esc(row.title)}">
+        <div class="shot ${shot ? "" : "empty"}">${shot ? `<img src="${media(shot.cid)}" alt="${esc(shot.caption || row.title)}" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('empty');this.replaceWith(document.createTextNode(''))">` : iconHtml(row, "large")}</div>
+      </a>
+      <div class="body">
+        <div class="item-head">${iconHtml(row, "small")}<div class="item-title"><strong><a href="#/s/${esc(row.id)}">${esc(row.title)}</a></strong><small>${esc(row.publisher || "unknown publisher")} · v${esc(row.version)}</small></div></div>
+        <p>${esc(row.summary || row.description || "")}</p>
+        <div class="card-bottom"><div class="pills"><span class="pill ${stateTone(row.state)}">${esc(stateLabel(row.state))}</span></div><div class="pills">${openLink(row, "btn ghost small")}${row.state === "installed" ? `<a class="btn small" href="#/s/${esc(row.id)}">View</a>` : updateAction(row)}</div></div>
+      </div>
+    </article>`;
+  }
+  function discoverView() {
+    const featured = state.rows.map(mergedItem).filter((row) => row.screenshots.length);
+    const categories = allCategories();
+    const rows = activeCategoryRows();
+    const shown = state.category === "all" ? rows : rows;
+    const featuredIds = new Set(featured.slice(0, 2).map((row) => row.id));
+    const rest = shown.filter((row) => !featuredIds.has(row.id) || state.category !== "all" || state.query);
+    let categorySections = "";
+    if (state.category === "all" && !state.query) {
+      const byCat = new Map();
+      for (const row of rows) {
+        const cat = (row.categories || ["utilities"])[0];
+        if (!byCat.has(cat)) byCat.set(cat, []);
+        byCat.get(cat).push(row);
+      }
+      categorySections = [...byCat.entries()].map(([cat, list]) => `<div class="category-block"><div class="category-head"><h3>${esc(categoryLabel(cat))}</h3><span>${list.length} ${list.length === 1 ? "Spore" : "Spores"} in the verified catalog</span></div><div class="cards">${list.map(cardHtml).join("")}</div></div>`).join("");
+    } else {
+      categorySections = shown.length ? `<div class="cards">${shown.map(cardHtml).join("")}</div>` : `<div class="empty-state"><h3>No Spores match that search</h3><p>Try a name, capability, category or digest — or clear the search to browse the signed catalog.</p></div>`;
+    }
+    return `${banner()}${heroHtml()}
+      ${featured.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">From the signed catalog</span><h2>Worth a closer look</h2><p>Every card is backed by the verified index; install and update actions are performed by the host, never by this page.</p></div><a class="section-link" href="#/updates">Review updates →</a></div><div class="featured-grid">${featured.slice(0, 2).map(featureCardHtml).join("")}</div></section>` : ""}
+      <section class="section" id="catalog">
+        <div class="section-head"><div><span class="eyebrow">Browse</span><h2>${state.query ? `Results for “${esc(state.query)}”` : "The collection"}</h2><p>${state.rows.length} verified catalog ${state.rows.length === 1 ? "entry" : "entries"}${state.source?.index ? ` · index ${esc(short(state.source.index))}` : ""}.</p></div></div>
+        <div class="category-bar" role="group" aria-label="Filter by category">
+          <button class="chip" type="button" data-cat="all" aria-pressed="${state.category === "all"}">All</button>
+          ${categories.map(([cat, count]) => `<button class="chip" type="button" data-cat="${esc(cat)}" aria-pressed="${state.category === cat}">${esc(categoryLabel(cat))} <span style="opacity:.55">${count}</span></button>`).join("")}
+        </div>
+        <div class="category-sections" style="margin-top:22px">${categorySections}</div>
+      </section>
+      <footer class="foot"><span>Served on loopback by <code>soil-store</code> · catalog signature verified at startup</span><span>${esc(state.source?.verified ? "Verified source" : "Unverified source")} · ${state.rows.length} catalog entries · ${state.apps.filter((a) => isInstalled(a.state)).length} installed</span></footer>`;
+  }
+
+  function openUrlFor(row) { return OPEN_URLS[row.id] || null; }
+  function installedRows() {
+    const rows = state.apps.map(itemFromApp).filter((row) => isInstalled(row.state) || row.state === "get");
+    return rows.filter((row) => matches(row, state.query)).sort((a, b) => {
+      const ai = isInstalled(a.state) ? 0 : 1;
+      const bi = isInstalled(b.state) ? 0 : 1;
+      return ai - bi || String(a.title).localeCompare(String(b.title));
+    });
+  }
+  function installedView() {
+    const rows = installedRows();
+    const installedCount = state.apps.filter((a) => isInstalled(a.state)).length;
+    const updates = state.plan?.updates || [];
+    const list = rows.map((row) => {
+      const catalog = catalogRow(row.id);
+      const shot = (row.screenshots || [])[0];
+      const open = openUrlFor(row);
+      const action = catalog ? `<a class="btn small" href="#/s/${esc(row.id)}">Details</a>` : `<span class="pill">Local</span>`;
+      const upd = row.state === "update" ? `<button class="btn small primary" type="button" data-action="update" data-id="${esc(row.id)}">Update</button>` : "";
+      return `<article class="row-card">
+        ${iconHtml(row, "small")}
+        <div class="row-main"><strong><a href="${catalog ? `#/s/${esc(row.id)}` : (open || "#/installed")}" ${catalog ? "" : 'target="_blank" rel="noopener"'}>${esc(row.title)}</a></strong><small>${esc(row.summary || row.description || "Installed Spore package")} · v${esc(row.version)}${row.categories?.[0] ? ` · ${esc(categoryLabel(row.categories[0]))}` : ""}</small></div>
+        <div class="row-side"><span class="pill ${stateTone(row.state)}">${esc(stateLabel(row.state))}</span>${upd}${open ? `<a class="btn small ghost" href="${esc(open)}" target="_blank" rel="noopener">Open</a>` : ""}${action}</div>
+      </article>`;
+    }).join("");
+    return `${banner()}<div class="view-head"><div><span class="eyebrow">This machine</span><h1>Installed</h1><p>${installedCount} managed applications on this host${updates.length ? ` · ${updates.length} ${updates.length === 1 ? "update" : "updates"} ready` : " · everything matches the active source"}.</p></div><div class="pills"><span class="pill good">Managed install state</span><span class="pill">${esc(state.source?.name || "source")}</span></div></div>
+      ${rows.length ? `<div class="list">${list}</div>` : `<div class="empty-state"><h3>No installed Spores match that search</h3><p>Clear the search to see the managed packages on this host.</p></div>`}
+      <footer class="foot"><span>State is read from Loam managed install records; no separate activation state.</span><span>${installedCount} installed · ${updates.length} updates</span></footer>`;
+  }
+  function updatesView() {
+    const updates = state.plan?.updates || [];
+    const rows = updates.map((update) => {
+      const row = catalogRow(update.id) ? mergedItem(catalogRow(update.id)) : { id: update.id, title: update.id, version: update.from };
+      const open = openUrlFor(row);
+      return `<article class="update-card">
+        ${iconHtml(row)}
+        <div><strong>${esc(row.title)} <span style="color:var(--muted);font-weight:500">${update.from === update.to ? `v${esc(update.to)} · new build` : `v${esc(update.from)} → v${esc(update.to)}`}</span></strong><small>${esc(update.reason || "A newer signed build is available")}. <span class="update-reason">Update class: ${esc(update.class)}</span></small></div>
+        <div class="pills"><span class="pill warm">${esc(update.class)}</span><button class="btn small primary" type="button" data-action="update" data-id="${esc(update.id)}">Update</button>${open ? `<a class="btn small ghost" href="${esc(open)}" target="_blank" rel="noopener">Open</a>` : ""}</div>
+      </article>`;
+    }).join("");
+    const pending = state.plan?.pending || {};
+    return `${banner()}<div class="view-head"><div><span class="eyebrow">Signed catalog reconciliation</span><h1>Updates</h1><p>Changes the active catalog offers for the versions installed on this host. The Store classifies each change; the host applies it with consent and rollback.</p></div><div class="pills">${pending.consent ? `<span class="pill warm">${pending.consent} consent</span>` : ""}${pending.reboot ? `<span class="pill violet">${pending.reboot} restart</span>` : ""}${pending.hold ? `<span class="pill">${pending.hold} held</span>` : ""}</div></div>
+      ${rows ? `<div class="list">${rows}</div>` : `<div class="empty-state"><h3>Everything is current</h3><p>Every installed Spore matches the active signed catalog. Nothing needs a restart or a new capability approval.</p></div>`}
+      <footer class="foot"><span>Update classes come from the signed catalog plan: live, restart, consent, system, hold.</span><span>${updates.length} pending</span></footer>`;
+  }
+
+  function detailItem(id) {
+    const row = catalogRow(id);
+    if (row) return mergedItem(row);
+    const appItem = appRow(id);
+    if (appItem) return itemFromApp(appItem);
+    return null;
+  }
+  function detailView(id) {
+    const item = detailItem(id);
+    if (!item) return `${banner()}<div class="empty-state"><h3>That Spore is not in this store</h3><p>The verified catalog and installed inventory do not contain <code>${esc(id)}</code>.</p><a class="btn primary" href="#/" style="margin-top:14px">Back to Discover</a></div>`;
+    const shots = item.screenshots || [];
+    const idx = Math.min(state.detailGallery, Math.max(0, shots.length - 1));
+    const active = shots[idx] || null;
+    const gallery = shots.length ? `<section class="gallery">
+      <div class="gallery-main"><img id="gallery-main" src="${media(active.cid)}" alt="${esc(active.caption || item.title)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'empty-note',textContent:'This render is not available in the local media store.'}))"></div>
+      <div class="gallery-cap"><span id="gallery-caption">${esc(active.caption || "")}</span><span>${idx + 1} / ${shots.length} · real app render</span></div>
+      ${shots.length > 1 ? `<div class="thumbs" role="list">${shots.map((shot, i) => `<button class="thumb" type="button" role="listitem" data-shot="${i}" aria-label="Show screenshot ${i + 1}: ${esc(shot.caption || "")}" aria-current="${i === idx}"><img src="${media(shot.cid)}" alt="${esc(shot.caption || "")}" loading="lazy" decoding="async" onerror="this.remove()"></button>`).join("")}</div>` : ""}
+    </section>` : "";
+    const grants = (item.grants || []).length ? `<ul class="grants">${item.grants.map((grant) => `<li><code>${esc(grant)}</code></li>`).join("")}</ul>` : `<p style="margin:0;color:var(--muted);font-size:12.5px">No host capabilities requested by this package.</p>`;
+    const open = openUrlFor(item);
+    const catalog = catalogRow(item.id);
+    const sourceVerified = state.source?.verified === true;
+    const installBtn = item.state === "update"
+      ? `<button class="btn primary" type="button" data-action="update" data-id="${esc(item.id)}">Update</button>`
+      : item.state === "installed"
+        ? (open ? `<a class="btn primary" href="${esc(open)}" target="_blank" rel="noopener">Open</a>` : `<span class="pill good">Installed</span>`)
+        : `<button class="btn primary" type="button" data-action="install" data-id="${esc(item.id)}" ${sourceVerified ? "" : "disabled"}>Get</button>`;
+    return `${banner()}<div class="detail-wrap">
+      <a class="back-link" href="#/">← All Spores</a>
+      <header class="detail-head">
+        ${iconHtml(item, "large")}
+        <div><span class="eyebrow">${esc((item.categories || []).map(categoryLabel).join(" · ") || "Spore")}</span><h1>${esc(item.title)}</h1><div class="byline">${esc(item.publisher || (catalog ? "unknown publisher" : "installed on this host"))} · v${esc(item.version)}${item.license ? ` · ${esc(item.license)}` : ""}</div></div>
+        <div class="actions">${installBtn}${open && item.state !== "installed" ? `<a class="btn ghost" href="${esc(open)}" target="_blank" rel="noopener">Open</a>` : ""}${item.state === "installed" && catalog ? `<button class="btn ghost" type="button" data-action="share" data-id="${esc(item.id)}">Copy link</button>` : ""}</div>
+      </header>
+      ${gallery || `<div class="empty-note" style="margin-bottom:28px">No screenshot has been published for this build. The listing still shows the real manifest, version and permissions.</div>`}
+      <div class="detail-copy">
+        <section class="prose"><h2>About this Spore</h2><p>${esc(item.description || item.summary || "No description is published for this build.")}</p>${item.summary && item.description && item.summary !== item.description ? `<p style="color:var(--muted);font-size:13px">${esc(item.summary)}</p>` : ""}${item.keywords?.length ? `<div class="pills" style="margin-top:16px">${item.keywords.slice(0, 10).map((word) => `<span class="pill">${esc(word)}</span>`).join("")}</div>` : ""}</section>
+        <aside class="facts">
+          <div class="panel"><h3>Permissions</h3>${grants}</div>
+          <div class="panel"><h3>Release</h3><dl class="kv">
+            <div><dt>Version</dt><dd>${esc(item.version)}</dd></div>
+            <div><dt>Package digest</dt><dd><code title="${esc(item.digest || "")}">${esc(short(item.digest || "—"))}</code></dd></div>
+            <div><dt>State</dt><dd>${esc(stateLabel(item.state))}</dd></div>
+            ${item.system ? `<div><dt>System role</dt><dd>${esc(item.system)}</dd></div>` : ""}
+            ${catalog ? `<div><dt>Catalog source</dt><dd>${esc(state.source?.verified ? "Signed index · verified" : "Unverified")}</dd></div>` : ""}
+            ${catalog ? `<div><dt>Signature</dt><dd>${catalog.signature ? "Publisher signature listed" : "No signature listed"}</dd></div>` : ""}
+            ${item.homepage ? `<div><dt>Homepage</dt><dd><a href="${esc(item.homepage)}" target="_blank" rel="noopener" style="color:var(--lime)">Open ↗</a></dd></div>` : ""}
+          </dl></div>
+          ${catalog ? `<div class="panel"><h3>Catalog record</h3><div class="copy-row"><code>${esc(catalog.id)}</code><button class="mini-link" type="button" data-action="share" data-id="${esc(catalog.id)}">Copy link</button></div><p style="margin:8px 0 0;color:var(--muted);font-size:12px">${item.screenshots?.length ? `${item.screenshots.length} real app ${item.screenshots.length === 1 ? "render" : "renders"} from the signed listing.` : "No screenshots in this listing."}</p></div>` : ""}
+        </aside>
+      </div>
+      <footer class="foot"><span>${esc(item.id)} · ${esc(item.version)}</span><span>${esc(item.publisher || "local package")}</span></footer>
+    </div>`;
+  }
+
+  function currentRoute() {
+    const hash = location.hash.replace(/^#/, "");
+    if (hash) return hash;
+    const path = location.pathname.replace(/\/+$/, "");
+    if (path.startsWith("/s/")) return `/s/${path.slice(3)}`;
+    return "/";
+  }
+  function render() {
+    if (state.loading) {
+      app.innerHTML = `<div class="loading"><div class="skeleton" style="width:26%"></div><div class="skeleton tall"></div><div class="skeleton" style="width:62%"></div><div class="skeleton" style="width:42%"></div></div>`;
+      return;
+    }
+    const route = currentRoute();
+    const detail = route.startsWith("/s/") ? decodeURIComponent(route.slice(3).split("?")[0]) : null;
+    const tab = route.startsWith("/installed") ? "installed" : route.startsWith("/updates") ? "updates" : "discover";
+    headerTab(tab);
+    if (detail) { app.innerHTML = detailView(detail); wireDetail(detail); return; }
+    if (tab === "installed") app.innerHTML = installedView();
+    else if (tab === "updates") app.innerHTML = updatesView();
+    else app.innerHTML = discoverView();
+    wire();
+  }
+  function wireDetail(id) {
+    wire();
+    app.querySelectorAll("[data-shot]").forEach((btn) => btn.addEventListener("click", () => {
+      state.detailGallery = Number(btn.dataset.shot) || 0;
+      render();
+    }));
+    const item = detailItem(id);
+    const row = catalogRow(id);
+    if (row && row.digest) {
+      getJson(`/api/reviews?digest=${encodeURIComponent(row.digest)}`).then((reviews) => {
+        if (!reviews || !(reviews.reviews || []).length) return;
+        const section = document.createElement("section");
+        section.className = "section";
+        section.innerHTML = `<div class="section-head"><div><span class="eyebrow">From this host</span><h2>Reviews of this build</h2></div></div><div class="list">${reviews.reviews.map((review) => `<div class="row-card"><div class="row-main"><strong>${esc(review.principal || "local reviewer")}</strong><small>${esc(review.body || "")}</small></div><span class="pill">${esc(review.rating || "")}/5</span></div>`).join("")}</div>`;
+        const wrap = app.querySelector(".detail-wrap");
+        if (wrap && wrap.querySelector(".detail-copy")) wrap.querySelector(".detail-copy").after(section);
+      }).catch(() => {});
+    }
+    void item;
+  }
+  function wire() {
+    app.querySelectorAll("[data-cat]").forEach((button) => button.addEventListener("click", () => {
+      state.category = button.dataset.cat || "all";
+      render();
+    }));
+    app.querySelectorAll("[data-card]").forEach((card) => card.addEventListener("click", (event) => {
+      if (event.target.closest("a,button")) return;
+      location.hash = `#/s/${encodeURIComponent(card.dataset.card)}`;
+    }));
+    app.querySelectorAll("[data-action='retry']").forEach((button) => button.addEventListener("click", load));
+    app.querySelectorAll("[data-action='share']").forEach((button) => button.addEventListener("click", async () => {
+      const link = `${location.origin}/s/${encodeURIComponent(button.dataset.id)}`;
+      try { await navigator.clipboard.writeText(link); toast("Link copied to clipboard"); }
+      catch { toast(link); }
+    }));
+    app.querySelectorAll("[data-action='install'],[data-action='update']").forEach((button) => button.addEventListener("click", () => {
+      const id = button.dataset.id;
+      const row = catalogRow(id) ? mergedItem(catalogRow(id)) : (appRow(id) || null);
+      if (!row || !state.source?.verified) { toast("This source is not verified; no install action is available."); return; }
+      if (!window.soil || typeof window.soil.install !== "function") {
+        toast("Install and update are host actions. Open this Store in Mycelium to apply the change.");
+        return;
+      }
+      try {
+        window.soil.install({ id: row.id, digest: row.digest, package: row.package });
+        toast(button.dataset.action === "update" ? "Update sent to the host for verification." : "Install sent to the host for verification.");
+      } catch (error) { toast(String(error?.message || error)); }
+    }));
+  }
+  let searchTimer = 0;
+  document.getElementById("search").addEventListener("input", (event) => {
+    clearTimeout(searchTimer);
+    const value = event.target.value.trim();
+    searchTimer = setTimeout(() => { state.query = value; render(); }, 110);
+  });
+  document.getElementById("theme-toggle").addEventListener("click", () => {});
+  async function identity() {
+    const who = state.whoami;
+    const principal = who?.principal || "local";
+    const label = principal.replace(/^[^:]*:/, "") || "Local session";
+    document.getElementById("account-label").textContent = label;
+    document.getElementById("avatar").textContent = (label[0] || "L").toUpperCase();
+  }
+  const originalLoad = load;
+  load = async function() { await originalLoad(); await identity(); };
+  addEventListener("hashchange", () => { state.detailGallery = 0; render(); });
+  render();
+  load();
+})();
 </script>
 </body>
 </html>
