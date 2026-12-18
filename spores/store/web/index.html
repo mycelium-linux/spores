@@ -1,292 +1,935 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#09120d">
+<meta name="description" content="Spore Store — a dense marketplace for signed Spore listings on this Mycelium host.">
 <title>Spore Store</title>
-<meta name="description" content="Browse, review and install Spore packages">
 <style>
-:root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#222735; --ink:#e9ecf3; --dim:#98a1b3; --accent:#8b9dff; --good:#7ad0a3; --warn:#f2c14e; }
+/* Spore Store — a Mycelium marketplace workspace, not a landing page.
+   Dense shelves, inline state actions, and every listing image hydrated from
+   the signed catalog document. */
+:root {
+  color-scheme: dark;
+  --bg: #08110c;
+  --bg-deep: #050a07;
+  --side: #09130e;
+  --surface: #0e1a14;
+  --surface-2: #122219;
+  --surface-3: #182d21;
+  --line: rgba(223, 239, 226, .105);
+  --line-strong: rgba(223, 239, 226, .22);
+  --ink: #f1f0e5;
+  --ink-soft: #d4dccf;
+  --muted: #8fa398;
+  --faint: #687d72;
+  --lime: #d8f36a;
+  --mint: #79dcc0;
+  --amber: #efb15b;
+  --violet: #b6a2ff;
+  --danger: #ee8c78;
+  --accent-ink: #0a110a;
+  --shadow: 0 18px 46px rgba(0, 0, 0, .32);
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+  --display: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f0e7;
+  --bg-deep: #e8e5da;
+  --side: #e9e6da;
+  --surface: #fbfaf4;
+  --surface-2: #f1eee3;
+  --surface-3: #e7e2d4;
+  --line: rgba(20, 38, 28, .13);
+  --line-strong: rgba(20, 38, 28, .26);
+  --ink: #111f17;
+  --ink-soft: #293a30;
+  --muted: #5d7064;
+  --faint: #7c8c81;
+  --lime: #345f23;
+  --mint: #146b59;
+  --amber: #9b5d12;
+  --violet: #5743a4;
+  --danger: #a23d2c;
+  --accent-ink: #f8f6ed;
+  --shadow: 0 16px 42px rgba(30, 40, 30, .14);
+}
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 ui-sans-serif,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
-a { color:inherit; text-decoration:none; }
-header.bar { position:sticky; top:0; z-index:10; display:flex; gap:18px; align-items:center; padding:12px clamp(16px,3vw,40px); background:rgba(11,13,18,.82); backdrop-filter:blur(14px); border-bottom:1px solid var(--edge); }
-.account { display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px; border-radius:999px; border:1px solid var(--edge); background:var(--panel); color:var(--ink); font:inherit; cursor:pointer; }
-.account:hover { border-color:#3a4260; }
-.avatar { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; color:#0b0d12; background:linear-gradient(140deg,#8b9dff,#5ee0c0); }
-.account .who { display:flex; flex-direction:column; align-items:flex-start; line-height:1.2; }
-.account .who b { font-size:12.5px; font-weight:600; }
-.account .who span { font-size:10.5px; color:var(--dim); }
-.account-wrap { position:relative; }
-.account-menu { position:absolute; top:calc(100% + 8px); left:0; min-width:250px; padding:8px; border-radius:12px; border:1px solid var(--edge); background:#12161f; box-shadow:0 18px 40px rgba(0,0,0,.45); display:none; }
-.account-menu[open] { display:block; }
-.account-menu .row { padding:8px 10px; border-radius:8px; }
-.account-menu .row b { display:block; font-size:12.5px; }
-.account-menu .row span { color:var(--dim); font-size:11.5px; }
-.account-menu .row + .row { border-top:1px solid var(--edge); border-radius:0; }
-header.bar h1 { font-size:16px; margin:0; letter-spacing:-.01em; white-space:nowrap; }
-header.bar h1 span { color:var(--accent); }
-.search { flex:1; max-width:520px; position:relative; }
-.search input { width:100%; padding:9px 13px 9px 34px; border-radius:10px; border:1px solid var(--edge); background:var(--panel); color:var(--ink); font:inherit; }
-.search input:focus { outline:none; border-color:var(--accent); }
-.search svg { position:absolute; left:11px; top:10px; opacity:.5; }
-.status { margin-left:auto; color:var(--dim); font-size:12px; white-space:nowrap; }
-main { padding:22px clamp(16px,3vw,40px) 56px; max-width:none; margin:0 auto; }
-.hero { position:relative; border-radius:18px; overflow:hidden; border:1px solid var(--edge); background:linear-gradient(140deg,#1a2030,#0f1420 60%); min-height:clamp(300px,42vh,520px); display:flex; align-items:flex-end; }
-.hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.55; }
-.hero .shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(9,11,16,.1) 30%,rgba(9,11,16,.92)); }
-.hero .copy { position:relative; padding:28px; max-width:640px; }
-.hero .eyebrow { color:var(--accent); font-size:12px; text-transform:uppercase; letter-spacing:.12em; }
-.hero h2 { margin:6px 0 8px; font-size:32px; letter-spacing:-.02em; }
-.hero p { margin:0 0 14px; color:#cfd5e2; }
-.dots { position:absolute; right:20px; bottom:18px; display:flex; gap:7px; }
-.dots button { width:8px; height:8px; border-radius:50%; border:0; background:#4a5266; padding:0; cursor:pointer; }
-.dots button[aria-current="true"] { background:var(--accent); }
-.chips { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 18px; }
-.chip { padding:5px 11px; border-radius:999px; border:1px solid var(--edge); color:var(--dim); font-size:12px; cursor:pointer; background:transparent; }
-.chip[aria-pressed="true"] { color:#0b0d12; background:var(--accent); border-color:var(--accent); font-weight:600; }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
-.card { display:flex; flex-direction:column; padding:18px; border:1px solid var(--edge); border-radius:16px; background:var(--panel); transition:transform .12s ease,border-color .12s ease; }
-.card:hover { transform:translateY(-2px); border-color:#3a4260; }
-.card .top { display:flex; gap:12px; align-items:center; }
-.icon { width:56px; height:56px; border-radius:14px; object-fit:cover; background:#1d2230; display:grid; place-items:center; font-size:24px; font-weight:700; color:var(--accent); flex:0 0 56px; }
-.card .name { font-weight:650; font-size:16px; }
-.card .by { color:var(--dim); font-size:12px; }
-.card .summary { color:#c6ccdb; font-size:13.5px; margin:12px 0 14px; min-height:38px; }
-.meta { display:flex; align-items:center; gap:8px; margin-top:auto; color:var(--dim); font-size:12px; }
-.state { padding:3px 8px; border-radius:999px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
-.state.installed { background:#17281f; color:var(--good); } .state.update { background:#2a2618; color:var(--warn); } .state.available { background:#1a2130; color:var(--accent); }
-.stars { color:#f2c14e; letter-spacing:1px; }
-.detail { display:grid; gap:26px; }
-.detail .head { display:flex; gap:18px; align-items:center; }
-.detail .head .icon { width:84px; height:84px; flex:0 0 84px; font-size:34px; border-radius:20px; }
-.detail h2 { margin:0; font-size:30px; letter-spacing:-.02em; }
-.detail .lede { color:#c6ccdb; font-size:16px; }
-.shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
-.shots figure { margin:0; }
-.shots img { width:100%; border-radius:14px; border:1px solid var(--edge); display:block; }
-.shots figcaption { color:var(--dim); font-size:12px; margin-top:6px; }
-.panel { border:1px solid var(--edge); border-radius:16px; padding:22px; background:var(--panel); }
-.panel h3 { margin:0 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); }
-ul.grants { margin:0; padding-left:18px; color:#c6ccdb; }
-ul.grants code { color:var(--accent); }
-ul.reviews { list-style:none; margin:0; padding:0; display:grid; gap:14px; }
-ul.reviews li { border-top:1px solid var(--edge); padding-top:14px; }
-ul.reviews li:first-child { border-top:0; padding-top:0; }
-ul.reviews .who { color:var(--dim); font-size:12px; margin-left:8px; }
-ul.reviews p { margin:6px 0 0; color:#c6ccdb; }
-.actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
-button.primary, button.ghost { padding:10px 16px; border-radius:10px; font:inherit; cursor:pointer; }
-button.primary { background:var(--accent); color:#0b0d12; border:0; font-weight:650; }
-button.primary[disabled] { background:#2a3145; color:var(--dim); cursor:default; }
-button.ghost { background:transparent; color:var(--ink); border:1px solid var(--edge); }
-.empty { color:var(--dim); padding:40px 0; text-align:center; }
-footer { color:#6f7787; font-size:12px; padding:26px 28px; border-top:1px solid var(--edge); text-align:center; }
-@media (max-width:640px){ main{padding:16px 16px 40px} header.bar{padding:10px 14px; gap:10px} .hero h2{font-size:24px} .account .who{display:none} }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13.5px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .22;
+  background:
+    radial-gradient(900px 520px at 80% -10%, rgba(121, 220, 192, .16), transparent 60%),
+    radial-gradient(720px 500px at 0% 8%, rgba(216, 243, 106, .10), transparent 58%);
+}
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; }
+button { color: inherit; }
+img { max-width: 100%; }
+::selection { background: var(--lime); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 7px; }
+.skip { position: fixed; top: -60px; left: 12px; z-index: 100; padding: 9px 12px; border-radius: 8px; background: var(--lime); color: var(--accent-ink); transition: top .15s; }
+.skip:focus { top: 10px; }
+.shell { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+/* Sidebar shell */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 50;
+  width: 214px; display: flex; flex-direction: column; gap: 16px;
+  padding: 16px 11px 12px;
+  background:
+    radial-gradient(260px 180px at 18% 0%, rgba(216, 243, 106, .08), transparent 65%),
+    var(--side);
+  border-right: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 9px; padding: 2px 7px 10px; min-width: 0; }
+.brand svg { width: 27px; height: 27px; color: var(--lime); flex: 0 0 auto; }
+.brand-copy { display: flex; flex-direction: column; min-width: 0; }
+.brand-copy strong { font-family: var(--display); font-size: 18px; line-height: 1; letter-spacing: -.02em; font-weight: 650; }
+.brand-copy small { margin-top: 3px; font-size: 8px; letter-spacing: .19em; text-transform: uppercase; color: var(--faint); }
+.side-nav { display: grid; gap: 2px; }
+.nav-link { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 600; transition: background .14s, color .14s; }
+.nav-link svg { width: 15px; height: 15px; flex: 0 0 auto; opacity: .85; }
+.nav-link:hover { color: var(--ink); background: color-mix(in srgb, var(--surface-2) 65%, transparent); }
+.nav-link[aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--lime) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 22%, transparent); }
+.nav-link[aria-current="page"] svg { color: var(--lime); opacity: 1; }
+.nav-count { margin-left: auto; min-width: 17px; padding: 1px 5px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font: 10px/1.35 var(--mono); text-align: center; }
+.nav-count.warm { color: var(--amber); background: color-mix(in srgb, var(--amber) 13%, transparent); }
+.side-cats { padding: 2px 5px 0; }
+.side-label { margin: 0 4px 7px; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.cat-links { display: grid; gap: 1px; }
+.cat-link { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; color: var(--muted); font-size: 12px; }
+.cat-link:hover { color: var(--ink); background: color-mix(in srgb, var(--surface-2) 65%, transparent); }
+.cat-link.active { color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, transparent); }
+.cat-link .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
+.cat-link.active .dot { background: var(--lime); }
+.cat-link .num { margin-left: auto; color: var(--faint); font: 10px var(--mono); }
+.side-foot { margin-top: auto; padding: 10px 5px 2px; border-top: 1px solid var(--line); display: grid; gap: 7px; }
+.source-chip { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.source-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 14%, transparent); }
+.source-chip strong { color: var(--ink-soft); font-weight: 600; }
+.source-chip em { margin-left: auto; font-style: normal; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--mint); }
+.source-chip.warn .dot { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 15%, transparent); }
+.source-chip.warn em { color: var(--amber); }
+.principal { display: flex; align-items: center; gap: 7px; color: var(--faint); font-size: 11px; }
+.avatar { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(140deg, var(--lime), var(--mint)); color: var(--accent-ink); font-size: 10px; font-weight: 800; }
+.principal span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Workspace top bar */
+.workspace { flex: 1; min-width: 0; margin-left: 214px; }
+.topbar {
+  position: sticky; top: 0; z-index: 40; height: 52px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 clamp(16px, 2.4vw, 28px);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+.search { position: relative; flex: 1 1 360px; max-width: 430px; }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--faint); pointer-events: none; }
+.search input { width: 100%; height: 33px; padding: 0 12px 0 32px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 12.5px; transition: border-color .15s, background .15s; }
+.search input::placeholder { color: var(--faint); }
+.search input:focus { outline: none; border-color: var(--line-strong); background: var(--surface-2); }
+.top-tools { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+.icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; color: var(--muted); transition: color .15s, border-color .15s; }
+.icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+.search-clear { border: 0; background: transparent; color: var(--faint); cursor: pointer; padding: 2px 4px; font-size: 11px; display: none; }
+.search.has-query .search-clear { display: inline; }
+.search-clear:hover { color: var(--ink); }
+.search.has-query input { padding-right: 54px; }
+.search .search-clear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); }
+main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw, 28px) 54px; }
+
+/* Shared controls and text */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 650; cursor: pointer; white-space: nowrap; transition: border-color .15s, background .15s, transform .12s; }
+.btn:hover { border-color: color-mix(in srgb, var(--ink) 38%, transparent); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--lime); border-color: var(--lime); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink-soft); }
+.btn.ghost:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.btn.sm { min-height: 27px; padding: 0 10px; font-size: 11.5px; border-radius: 7px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.icon { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; display: grid; place-items: center; overflow: hidden; background: var(--surface-3); color: var(--ink); font-size: 12px; font-weight: 800; box-shadow: inset 0 0 0 1px var(--line); }
+.icon.xs { width: 24px; height: 24px; flex-basis: 24px; border-radius: 7px; font-size: 5px; }
+.icon.xs img { width: 24px; height: 24px; }
+.icon.sm { width: 30px; height: 30px; flex-basis: 30px; border-radius: 8px; font-size: 11px; }
+.icon.lg { width: 56px; height: 56px; flex-basis: 56px; border-radius: 14px; font-size: 19px; }
+.icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.eyebrow { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.muted { color: var(--muted); }
+.page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 2px 0 14px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; font-family: var(--display); font-size: 27px; line-height: 1.05; letter-spacing: -.025em; font-weight: 650; }
+.page-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.page-head .head-aside { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+.banner { display: flex; align-items: center; gap: 8px; padding: 9px 11px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); font-size: 12px; }
+.banner.warn { border-color: color-mix(in srgb, var(--amber) 42%, var(--line)); color: var(--amber); }
+.banner .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); flex: 0 0 auto; }
+.banner.warn .dot { background: var(--amber); }
+.banner button { margin-left: auto; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.sec-head h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -.005em; }
+.sec-head span { color: var(--faint); font-size: 10.5px; }
+.page-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10.5px; }
+.page-foot code { font-family: var(--mono); color: var(--muted); }
+
+/* Featured row — compact editorial, never a hero */
+.spotlight { margin-bottom: 20px; }
+.spotlight-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.feature-tile { display: grid; grid-template-columns: 156px minmax(0, 1fr); height: 110px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); transition: border-color .15s, transform .15s; min-width: 0; }
+.feature-tile:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.feature-media { display: block; background: var(--surface-3); overflow: hidden; height: 100%; }
+.feature-media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; transition: transform .3s ease; }
+.feature-tile:hover .feature-media img { transform: scale(1.025); }
+.feature-media .icon { width: 100%; height: 100%; border-radius: 0; box-shadow: none; font-size: 26px; }
+.feature-body { min-width: 0; padding: 9px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+.feature-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.feature-top strong { font-size: 13px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feature-top span { color: var(--faint); font: 9.5px var(--mono); flex: 0 0 auto; }
+.feature-body p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.feature-foot { margin-top: auto; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.feature-foot .cap { color: var(--faint); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.feature-foot .btn { flex: 0 0 auto; }
+
+/* Scrollable category shelves */
+.shelves { display: grid; gap: 18px; min-width: 0; }
+.shelf { min-width: 0; }
+.shelf-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.shelf-head h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -.005em; }
+.shelf-head .count { color: var(--faint); font-size: 10.5px; }
+.shelf-head .more { margin-left: auto; color: var(--muted); font-size: 10.5px; }
+.shelf-head .more:hover { color: var(--lime); }
+.shelf-row { max-width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 274px; gap: 8px; overflow-x: auto; padding: 0 0 5px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
+.shelf-row::-webkit-scrollbar { height: 6px; }
+.shelf-row::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 99px; }
+.app-tile { scroll-snap-align: start; display: grid; grid-template-columns: 92px minmax(0, 1fr); height: 98px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; transition: border-color .15s, transform .15s; }
+.app-tile:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.tile-media { display: block; width: 92px; height: 100%; background: var(--surface-2); overflow: hidden; border-right: 1px solid var(--line); }
+.tile-media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.tile-media.artless { display: grid; place-items: center; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--mint) 15%, transparent), transparent 58%), var(--surface-2); }
+.tile-media .icon { width: 38px; height: 38px; flex-basis: 38px; border-radius: 11px; font-size: 14px; }
+.tile-body { padding: 7px 8px 7px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tile-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tile-name { min-width: 0; flex: 1; }
+.tile-name a { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.18; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-name small { display: block; margin-top: 1px; color: var(--faint); font: 9px var(--mono); }
+.tile-summary { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 27px; }
+.tile-foot { margin-top: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 24px; }
+.tile-foot .btn.sm { min-height: 24px; padding: 0 8px; font-size: 10.5px; }
+.tile-state { display: none; }
+
+/* Dense lists */
+.list { display: grid; gap: 5px; }
+.app-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; transition: border-color .14s, background .14s; }
+.app-row:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface-2) 72%, var(--surface)); }
+.row-thumb { width: 68px; height: 43px; flex: 0 0 68px; overflow: hidden; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); }
+.row-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.row-copy { min-width: 0; flex: 1; }
+.row-title { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.row-title a, .row-title strong { font-size: 13px; font-weight: 700; letter-spacing: -.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-title .ver { color: var(--faint); font: 10px var(--mono); flex: 0 0 auto; }
+.row-title .tag { color: var(--amber); font-size: 10px; font-weight: 600; flex: 0 0 auto; }
+.row-copy p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-side { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.row-note { color: var(--faint); font-size: 10.5px; text-align: right; }
+.state-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
+.state-dot.installed { background: var(--mint); }
+.state-dot.update { background: var(--amber); }
+.class-chip { padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+.class-chip.consent { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, var(--line)); }
+.class-chip.restart, .class-chip.reboot { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 35%, var(--line)); }
+.class-chip.live { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 35%, var(--line)); }
+.empty-state { padding: 30px 18px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); background: color-mix(in srgb, var(--surface) 50%, transparent); }
+.empty-state strong { display: block; margin-bottom: 4px; color: var(--ink-soft); font-size: 14px; }
+.empty-state p { margin: 0 auto; max-width: 48ch; font-size: 12px; }
+.inline-empty { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 11.5px; }
+
+/* Categories */
+.cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.cat-panel { border: 1px solid var(--line); border-radius: 11px; background: var(--surface); overflow: hidden; }
+.cat-panel-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 11px 7px; border-bottom: 1px solid var(--line); }
+.cat-panel-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
+.cat-panel-head span { color: var(--faint); font-size: 10.5px; }
+.cat-panel-head a { margin-left: auto; color: var(--muted); font-size: 10.5px; }
+.cat-panel-head a:hover { color: var(--lime); }
+.cat-rows { display: grid; gap: 0; }
+.cat-mini { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); min-width: 0; }
+.cat-mini:last-child { border-bottom: 0; }
+.cat-mini:hover { background: var(--surface-2); }
+.cat-mini-copy { min-width: 0; flex: 1; }
+.cat-mini-copy strong { display: block; font-size: 12px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-mini-copy small { display: block; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+
+/* Detail */
+.back-link { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 10px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.back-link:hover { color: var(--ink); }
+.detail-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 13px; align-items: center; margin-bottom: 14px; }
+.detail-head h1 { margin: 0; font-family: var(--display); font-size: clamp(28px, 3.4vw, 38px); line-height: 1; letter-spacing: -.03em; font-weight: 650; }
+.detail-meta { margin-top: 5px; color: var(--muted); font-size: 11.5px; }
+.detail-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+.gallery { margin-bottom: 18px; }
+.shot-stage { position: relative; height: clamp(250px, 37vw, 440px); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 14px; background: #060c08; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+.shot-backdrop { position: absolute; inset: -34px; width: calc(100% + 68px); height: calc(100% + 68px); object-fit: cover; filter: blur(26px) saturate(.72) brightness(.4); opacity: .86; pointer-events: none; }
+.shot-main { position: relative; z-index: 1; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+.gallery-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--muted); font-size: 11px; }
+.gallery-caption { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-count { color: var(--faint); font: 10px var(--mono); flex: 0 0 auto; }
+.thumbs { display: flex; align-items: center; gap: 7px; overflow-x: auto; padding: 1px 0 2px; margin-top: 8px; }
+.thumb { flex: 0 0 88px; height: 55px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.thumb[aria-current="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 22%, transparent); }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .8fr); gap: 18px; align-items: start; }
+.prose h2, .panel h2 { margin: 0 0 7px; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.prose p { margin: 0 0 9px; color: var(--ink-soft); font-size: 13px; line-height: 1.58; max-width: 72ch; }
+.prose .summary-note { color: var(--muted); font-size: 12.5px; }
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); color: var(--muted); font-size: 10.5px; }
+.side-panels { display: grid; gap: 10px; }
+.panel { border: 1px solid var(--line); border-radius: 11px; background: var(--surface); padding: 12px 13px; }
+.kv { display: grid; gap: 6px; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 11.5px; }
+.kv > div:first-child { border-top: 0; padding-top: 0; }
+.kv dt { color: var(--muted); flex: 0 0 auto; }
+.kv dd { margin: 0; text-align: right; color: var(--ink-soft); min-width: 0; overflow-wrap: anywhere; }
+.kv code { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.grants { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.grants li { display: flex; align-items: flex-start; gap: 7px; color: var(--ink-soft); font-size: 11.5px; }
+.grants li::before { content: "◆"; color: var(--mint); font-size: 7px; line-height: 1.6; flex: 0 0 auto; }
+.grants code { font-family: var(--mono); font-size: 10.5px; overflow-wrap: anywhere; }
+.copy-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.copy-row code { color: var(--faint); font: 10px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-link { border: 0; background: none; padding: 0; color: var(--lime); font-size: 10.5px; font-weight: 650; cursor: pointer; flex: 0 0 auto; }
+
+/* Feedback */
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 90; max-width: min(520px, calc(100vw - 28px)); padding: 10px 14px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .16s, transform .16s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.loading { display: grid; gap: 10px; padding: 4px 0; }
+.skeleton { height: 13px; border-radius: 6px; background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+.skeleton.bar { height: 104px; border-radius: 12px; }
+.skeleton.rows { height: 220px; border-radius: 11px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Responsive */
+@media (max-width: 1060px) {
+  .spotlight-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spotlight-row > :nth-child(3) { display: none; }
+}
+@media (max-width: 860px) {
+  .shell { display: block; }
+  .sidebar { position: sticky; top: 0; inset: auto; width: 100%; height: 48px; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .brand { padding: 0; gap: 7px; flex: 0 0 auto; }
+  .brand svg { width: 22px; height: 22px; }
+  .brand-copy strong { font-size: 15px; }
+  .brand-copy small { display: none; }
+  .side-cats, .side-foot { display: none; }
+  .side-nav { display: flex; flex-direction: row; gap: 1px; margin-left: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .side-nav::-webkit-scrollbar { display: none; }
+  .nav-link { min-height: 30px; padding: 0 6px; font-size: 11.5px; gap: 4px; }
+  .nav-link svg { display: none; }
+  .nav-count { display: none; }
+  .workspace { margin-left: 0; }
+  .topbar { position: sticky; top: 48px; height: 48px; padding: 0 12px; }
+  .search { max-width: none; flex-basis: 100%; }
+  main { padding: 14px 12px 42px; }
+  .spotlight-row { grid-template-columns: 1fr; }
+  .spotlight-row > :nth-child(3) { display: grid; }
+  .cat-grid { grid-template-columns: 1fr; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .detail-head { grid-template-columns: auto minmax(0, 1fr); }
+  .detail-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (max-width: 620px) {
+  .brand-copy strong { font-size: 14px; }
+  .feature-tile { grid-template-columns: 118px minmax(0, 1fr); height: 104px; }
+  .shelf-row { grid-auto-columns: 258px; }
+  .row-thumb { width: 56px; height: 36px; flex-basis: 56px; }
+  .row-copy p { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .row-note { display: none; }
+  .detail-head h1 { font-size: 28px; }
+  .shot-stage { height: clamp(190px, 56vw, 280px); border-radius: 11px; }
+  .page-foot { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<a class="skip" href="#content">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="Store navigation">
+    <a class="brand" href="#/" aria-label="Spore Store home">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="4.2" fill="currentColor"/>
+        <circle cx="8.5" cy="11.5" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="31.5" cy="10.5" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="30.5" cy="30" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="9.5" cy="29" r="2.7" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M16.8 17.5 11.2 13.2M23.3 17.4l5.6-4.6M23.4 22.7l4.6 5M16.7 22.8l-4.8 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-copy"><strong>Spore Store</strong><small>Mycelium</small></span>
+    </a>
+    <nav class="side-nav" aria-label="Store views">
+      <a class="nav-link" href="#/" data-nav="discover">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+        <span>Discover</span>
+      </a>
+      <a class="nav-link" href="#/categories" data-nav="categories">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/></svg>
+        <span>Categories</span>
+      </a>
+      <a class="nav-link" href="#/installed" data-nav="installed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+        <span>Installed</span>
+        <span class="nav-count" id="nav-installed">0</span>
+      </a>
+      <a class="nav-link" href="#/updates" data-nav="updates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+        <span>Updates</span>
+        <span class="nav-count warm" id="nav-updates">0</span>
+      </a>
+    </nav>
+    <div class="side-cats">
+      <p class="side-label">Categories</p>
+      <div class="cat-links" id="side-cats"></div>
+    </div>
+    <div class="side-foot">
+      <div class="source-chip" id="source-chip"><span class="dot"></span><span id="source-name">catalog</span><em id="source-state">loading</em></div>
+      <div class="principal"><span class="avatar" id="avatar">L</span><span id="principal-label">local session</span></div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <label class="search" id="search-wrap" aria-label="Search the signed catalog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.5 15.5 4.3 4.3"/></svg>
+        <input id="search" type="search" placeholder="Search Spores, capabilities, categories" autocomplete="off" spellcheck="false">
+        <button class="search-clear" id="search-clear" type="button" aria-label="Clear search">Clear</button>
+      </label>
+      <div class="top-tools">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+          <svg id="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </header>
+    <main id="content" aria-live="polite"></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-// The store is a Spore: this page is its view, and the service is somebody
-// else's. `STORE_API` is empty when the page is served by that service (or by
-// the gateway in front of it); a host web view sets it to the store's origin.
-const API = window.STORE_API || '';
-const app = document.getElementById('app');
-const state = { rows: [], source: null, query: '', category: null, error: null, loading: true };
-// Who this session is, as far as the page can tell. `/api/whoami` is the store
-// saying what the gateway authenticated; a store with no gateway answers
-// nothing and the page says so instead of inventing a user.
-const account = { principal: null, store: null };
+(() => {
+  // Open actions use existing host web surfaces only; every image, icon,
+  // caption and listing fact below hydrates from the signed catalog document.
+  const OPEN_URLS = {
+    "dev.fungos.store": "https://store.myc/",
+    "dev.fungos.contacts": "https://contacts.myc/",
+    "dev.fungos.deadwax": "https://deadwax.myc/",
+    "dev.fungos.spore-browser": "https://home.myc/",
+    "org.mycelium.home": "https://home.myc/"
+  };
+  const state = {
+    rows: [], apps: [], plan: null, whoami: null, source: null,
+    loading: true, error: null, query: "", detailGallery: 0
+  };
+  const content = document.getElementById("content");
+  const searchInput = document.getElementById("search");
+  const searchWrap = document.getElementById("search-wrap");
+  const searchClear = document.getElementById("search-clear");
+  const toastEl = document.getElementById("toast");
+  let toastTimer = 0;
 
-const initial = () => (account.principal || 'local').replace(/^[^:]*:/, '').replace(/[^a-z0-9]/gi, '').slice(0, 1).toUpperCase() || 'L';
-const accountName = () => account.principal ? account.principal.replace(/^[^:]*:/, '') : 'Local session';
-const accountSub = () => account.principal ? 'signed in' : 'this machine';
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const media = (cid) => cid ? `/media/${String(cid).replace(/^ipfs:\/\//, "")}` : "";
+  const doc = (row) => (row && row.document) || {};
+  const short = (value, n = 14) => { const s = String(value || ""); return s.length > n ? `${s.slice(0, Math.min(8, n - 4))}…${s.slice(-4)}` : s; };
+  const categoryLabel = (id) => String(id || "uncategorized").split(/[-_]/).map((p) => p ? p[0].toUpperCase() + p.slice(1) : "").join(" ");
+  const isInstalled = (s) => s === "installed" || s === "update";
+  const stateText = (s) => s === "installed" ? "Installed" : s === "update" ? "Update" : "";
+  const sourceVerified = () => state.source && state.source.verified === true;
+  const openUrl = (id) => OPEN_URLS[id] || null;
 
-function headerHtml(options = {}) {
-  const withSearch = options.withSearch !== false;
-  const status = options.back
-    ? '<a href="#/">← All Spores</a>'
-    : state.source ? `${esc(state.source.name)}${state.source.verified ? ' · verified' : ' · unsigned'}` : '';
-  return `<header class="bar"><div class="account-wrap"><button class="account" id="account" aria-haspopup="true" aria-expanded="false"><span class="avatar">${esc(initial())}</span><span class="who"><b>${esc(accountName())}</b><span>${esc(accountSub())}</span></span></button><div class="account-menu" id="account-menu" role="menu"><div class="row"><b>${esc(account.principal || 'Local session')}</b><span>${account.principal ? 'Authenticated by the gateway' : 'No gateway identity on this page yet'}</span></div><div class="row"><b>${esc(account.store || state.source?.name || 'fungos')}</b><span>Active store source</span></div><div class="row"><b>Switch account</b><span>Use the gateway’s OIDC or mTLS session — the page never holds a credential</span></div></div></div><h1>Spore <span>Store</span></h1>${withSearch ? '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search the store" value="' + esc(state.query) + '" autocomplete="off"></label>' : ''}<span class="status">${status}</span></header>`;
-}
-
-function wireAccount() {
-  const button = document.getElementById('account');
-  const menu = document.getElementById('account-menu');
-  if (!button || !menu) return;
-  button.addEventListener('click', (event) => {
-    event.stopPropagation();
-    const open = menu.hasAttribute('open');
-    menu.toggleAttribute('open', !open);
-    button.setAttribute('aria-expanded', String(!open));
-  });
-  document.addEventListener('click', () => {
-    menu.removeAttribute('open');
-    button.setAttribute('aria-expanded', 'false');
-  });
-}
-
-async function whoami() {
-  try {
-    const me = await get('/api/whoami');
-    account.principal = me.principal || null;
-    account.store = me.store || null;
-  } catch {
-    account.principal = null;
+  function applyTheme() {
+    const saved = localStorage.getItem("mycelium.store.theme") || "auto";
+    const dark = saved === "auto" ? !(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) : saved === "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.getElementById("theme-icon").innerHTML = dark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>'
+      : '<path d="M20.3 14.2A8.2 8.2 0 0 1 9.8 3.7 8.4 8.4 0 1 0 20.3 14.2Z"/>';
   }
-}
-
-const media = (ref) => ref ? `${API}/media/${String(ref).replace('ipfs://', '')}` : null;
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const doc = (row) => row.document || {};
-
-async function get(path) {
-  const response = await fetch(API + path, { headers: { accept: 'application/json' } });
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return response.json();
-}
-
-function rating(row) {
-  const value = row.ratings && row.ratings.current;
-  if (!value || !value.count) return '';
-  const stars = '★★★★★'.slice(0, Math.max(1, Math.round(value.weighted))) + '☆☆☆☆☆'.slice(0, 5 - Math.max(1, Math.round(value.weighted)));
-  return `<span class="stars" title="${value.weighted.toFixed(1)} of this build, ${row.ratings.all.count} across all versions">${stars}</span> ${value.weighted.toFixed(1)}`;
-}
-
-function hero() {
-  const featured = state.rows.filter((row) => (doc(row).screenshots || []).length);
-  if (!featured.length) {
-    const first = state.rows[0];
-    if (!first) return '';
-    return `<section class="hero"><div class="shade"></div><div class="copy"><div class="eyebrow">${esc(state.source?.name || 'store')}</div><h2>${esc(doc(first).name || first.id)}</h2><p>${esc(doc(first).summary || '')}</p><a class="" href="#/s/${esc(first.id)}"><button class="primary">Open</button></a></div></section>`;
-  }
-  return `<section class="hero" id="hero">${featured.slice(0, 3).map((row, index) => {
-    const shot = (doc(row).screenshots || [])[0];
-    return `<img data-slide="${index}" src="${media(shot.cid)}" alt="${esc(shot.caption)}" style="display:${index === 0 ? 'block' : 'none'}">`;
-  }).join('')}<div class="shade"></div><div class="copy" id="hero-copy"></div><div class="dots">${featured.slice(0, 3).map((_, index) => `<button data-dot="${index}" aria-current="${index === 0}" aria-label="Screenshot ${index + 1}"></button>`).join('')}</div></section>`;
-}
-
-function paintHero(index) {
-  const featured = state.rows.filter((row) => (doc(row).screenshots || []).length).slice(0, 3);
-  const row = featured[index];
-  if (!row) return;
-  document.querySelectorAll('[data-slide]').forEach((img) => { img.style.display = Number(img.dataset.slide) === index ? 'block' : 'none'; });
-  document.querySelectorAll('[data-dot]').forEach((dot) => dot.setAttribute('aria-current', String(Number(dot.dataset.dot) === index)));
-  document.getElementById('hero-copy').innerHTML = `<div class="eyebrow">${esc(state.source?.name || 'store')} · featured</div><h2>${esc(doc(row).name || row.id)}</h2><p>${esc(doc(row).summary || '')}</p><div class="actions"><a href="#/s/${esc(row.id)}"><button class="primary">Open</button></a><span class="meta">${rating(row)}</span></div>`;
-}
-
-function categories() {
-  const seen = new Set();
-  state.rows.forEach((row) => (doc(row).categories || []).forEach((value) => seen.add(value)));
-  return [...seen].sort();
-}
-
-function card(row) {
-  const item = doc(row);
-  const icon = item.icon ? `<img class="icon" src="${media(item.icon)}" alt="">` : `<div class="icon">${esc(item.badge || (item.name || row.id)[0].toUpperCase())}</div>`;
-  return `<a class="card" href="#/s/${esc(row.id)}"><div class="top">${icon}<div><div class="name">${esc(item.name || row.id)}</div><div class="by">${esc(row.publisher || 'unknown publisher')}</div></div></div><div class="summary">${esc(item.summary || '')}</div><div class="meta"><span class="state ${esc(row.state || 'available')}">${row.state === 'update' ? 'update' : row.state === 'installed' ? 'installed' : 'get'}</span>${rating(row)}<span style="margin-left:auto">${esc((item.categories || [])[0] || '')}</span></div></a>`;
-}
-
-function grid() {
-  if (state.loading) return `<div class="empty">Reading the catalog…</div>`;
-  if (state.error) return `<div class="empty">${esc(state.error)}<br><small>Set <code>STORE_API</code> to the store's origin if this page is not served by it.</small></div>`;
-  if (!state.rows.length) return `<div class="empty">Nothing matches${state.query ? ` “${esc(state.query)}”` : ''}.</div>`;
-  return `<div class="grid">${state.rows.map(card).join('')}</div>`;
-}
-
-async function render() {
-  const route = currentRoute();
-  if (route.startsWith('/s/')) return renderDetail(route.slice(3));
-  app.innerHTML = `${headerHtml()}<main>${hero()}<div class="chips">${[''].concat(categories()).map((value) => `<button class="chip" data-cat="${esc(value)}" aria-pressed="${String((state.category || '') === value)}">${esc(value || 'All')}</button>`).join('')}</div>${grid()}</main><footer>Reads a signed catalog over soil:http · installs go through the host's consent</footer>`;
-  if (!state.loading && !state.error) paintHero(0);
-  wire();
-}
-
-function wire() {
-  wireAccount();
-  const input = document.getElementById('q');
-  let timer;
-  input?.addEventListener('input', () => {
-    clearTimeout(timer);
-    state.query = input.value.trim();
-    timer = setTimeout(load, 140);
+  applyTheme();
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("mycelium.store.theme", next);
+    applyTheme();
   });
-  document.querySelectorAll('[data-cat]').forEach((button) => button.addEventListener('click', () => {
-    state.category = button.dataset.cat || null;
-    load();
-  }));
-  document.querySelectorAll('[data-dot]').forEach((dot) => dot.addEventListener('click', () => { heroIndex = Number(dot.dataset.dot); paintHero(heroIndex); }));
-}
 
-let heroIndex = 0;
-setInterval(() => {
-  if (!document.getElementById('hero')) return;
-  const count = document.querySelectorAll('[data-slide]').length;
-  if (count < 2) return;
-  heroIndex = (heroIndex + 1) % count;
-  paintHero(heroIndex);
-}, 6000);
-
-async function load() {
-  state.loading = true;
-  state.error = null;
-  render();
-  try {
-    const query = new URLSearchParams();
-    if (state.query) query.set('q', state.query);
-    if (state.category) query.set('category', state.category);
-    const path = query.toString() ? `/api/search?${query}` : '/api/catalog';
-    const body = await get(path);
-    state.rows = body.entries || [];
-    state.source = body.source || state.source;
-  } catch (error) {
-    state.error = `Could not reach the store (${error.message}).`;
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
   }
-  state.loading = false;
-  render();
-}
+  async function getJson(path) {
+    const response = await fetch(path, { headers: { accept: "application/json" }, cache: "no-store" });
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return response.json();
+  }
+  async function load() {
+    state.loading = true;
+    state.error = null;
+    render();
+    try {
+      const [catalog, apps, plan, whoami] = await Promise.all([
+        getJson("/api/catalog"), getJson("/api/apps"), getJson("/api/plan"), getJson("/api/whoami").catch(() => null)
+      ]);
+      state.rows = catalog.entries || [];
+      state.source = catalog.source || apps.source || null;
+      state.apps = apps.apps || [];
+      state.plan = plan;
+      state.whoami = whoami;
+    } catch (error) {
+      state.error = error.message || "The store service did not answer.";
+    }
+    state.loading = false;
+    render();
+    identity();
+  }
 
-async function renderDetail(id) {
-  app.innerHTML = `${headerHtml({ back: true })}<main><div class="empty">Opening ${esc(id)}…</div></main>`;
-  try {
-    const body = await get('/api/catalog');
-    state.rows = body.entries || [];
-    state.source = body.source || state.source;
-    const row = state.rows.find((entry) => entry.id === id);
-    if (!row) { app.innerHTML = `${headerHtml({ back: true })}<main><div class="empty">No such Spore in this catalog.</div></main>`; return; }
-    const item = doc(row);
-    const reviews = row.digest ? await get(`/api/reviews?digest=${row.digest}`).catch(() => null) : null;
-    const shots = (item.screenshots || []).map((shot) => `<figure><img src="${media(shot.cid)}" alt="${esc(shot.caption)}"><figcaption>${esc(shot.caption)}</figcaption></figure>`).join('');
-    const grants = (row.grants || []).map((grant) => `<li><code>${esc(grant)}</code></li>`).join('') || '<li>No host capabilities requested.</li>';
-    const bodies = reviews ? reviews.reviews.map((review) => `<li><span class="stars">${'★'.repeat(review.rating)}</span><strong>${esc(review.principal)}</strong><p>${esc(review.body)}</p></li>`).join('') : '';
-    const summary = reviews && reviews.ratings.current.count
-      ? `<p class="meta">${rating(row)} of this build · ${reviews.ratings.all.weighted.toFixed(1)} across all versions (${reviews.ratings.all.count})</p>`
-      : `<p class="meta">No reviews of this build yet.</p>`;
-    app.innerHTML = `${headerHtml({ back: true })}<main><div class="detail"><div class="head">${item.icon ? `<img class="icon" src="${media(item.icon)}" alt="">` : `<div class="icon">${esc(item.badge || (item.name || id)[0].toUpperCase())}</div>`}<div><h2>${esc(item.name || id)}</h2><div class="meta">${esc(row.publisher || 'unknown publisher')} · ${esc(item.license || '')} · ${esc(row.version)}</div></div></div><p class="lede">${esc(item.description || item.summary || '')}</p><div class="actions"><button class="primary" id="install" ${window.soil?.install ? '' : 'disabled'}>${row.state === 'update' ? 'Update' : 'Install'}</button><button class="ghost" id="share">Copy link</button><span class="meta">${rating(row)}</span></div>${shots ? `<div class="shots">${shots}</div>` : ''}<div class="panel"><h3>What it can reach</h3><ul class="grants">${grants}</ul></div><div class="panel"><h3>Reviews</h3>${summary}<ul class="reviews">${bodies}</ul></div><footer style="border:0;padding:0">${esc(row.id)} · ${esc(row.digest)}</footer></div></main>`;
-    document.getElementById('share')?.addEventListener('click', () => {
-      const link = `${location.origin}/s/${id}`;
-      navigator.clipboard?.writeText(link);
-      location.hash = `#/s/${id}`;
+  function iconHtml(item, cls = "") {
+    const icon = item.icon || null;
+    const label = item.badge && item.badge !== "?" ? item.badge : String(item.name || item.title || item.id || "?").slice(0, 1).toUpperCase();
+    const color = item.color && /^#[0-9a-f]{3,8}$/i.test(item.color) ? item.color : "var(--ink-soft)";
+    if (icon) return `<span class="icon ${cls}"><img src="${media(icon)}" alt="" data-fallback="${esc(label)}" loading="lazy" decoding="async" onerror="var p=this.parentElement;if(p){p.textContent=this.dataset.fallback||'?';}this.remove()"></span>`;
+    return `<span class="icon ${cls}" style="color:${esc(color)}" aria-hidden="true">${esc(label)}</span>`;
+  }
+  function catalogRow(id) { return state.rows.find((row) => row.id === id) || null; }
+  function appRow(id) { return state.apps.find((row) => row.id === id) || null; }
+  function mergedItem(row) {
+    const d = doc(row);
+    const app = appRow(row.id) || {};
+    return {
+      ...app, ...row,
+      name: d.name || app.name || row.name || row.id,
+      title: d.name || app.name || row.name || row.id,
+      summary: d.summary || app.summary || "",
+      description: d.description || app.description || d.summary || app.summary || "",
+      icon: d.icon || null,
+      badge: d.badge || app.badge || null,
+      color: d.color || app.color || null,
+      categories: d.categories || row.categories || (app.category ? [app.category] : []),
+      keywords: d.keywords || [],
+      license: d.license || app.license || row.license || "",
+      homepage: d.homepage || app.homepage || null,
+      screenshots: d.screenshots || [],
+      grants: row.grants || d.grants || []
+    };
+  }
+  function itemFromApp(appItem) {
+    const row = catalogRow(appItem.id);
+    if (row) return mergedItem(row);
+    return { ...appItem, title: appItem.name, categories: appItem.category ? [appItem.category] : [], screenshots: [], grants: [], local: true };
+  }
+  function allCatalogItems() { return state.rows.map(mergedItem); }
+  function categoryCounts() {
+    const counts = new Map();
+    for (const item of allCatalogItems()) for (const cat of item.categories || []) counts.set(cat, (counts.get(cat) || 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+  function rankItems(items) {
+    const order = (s) => s === "update" ? 0 : s === "installed" ? 1 : 2;
+    return [...items].sort((a, b) => (b.screenshots?.length || 0) - (a.screenshots?.length || 0) || order(a.state) - order(b.state) || String(a.title).localeCompare(String(b.title)));
+  }
+  function matches(item, query) {
+    if (!query) return true;
+    const hay = [item.id, item.title, item.name, item.version, item.summary, item.description, (item.categories || []).join(" "), (item.keywords || []).join(" "), item.publisher || ""].join(" ").toLowerCase();
+    return query.toLowerCase().split(/\s+/).filter(Boolean).every((word) => hay.includes(word));
+  }
+
+  function primaryAction(item, opts = {}) {
+    const small = opts.small === false ? "" : " sm";
+    const ghost = opts.ghost ? " ghost" : "";
+    if (item.state === "update") {
+      return `<button class="btn${small} primary" type="button" data-action="update" data-id="${esc(item.id)}" ${sourceVerified() ? "" : "disabled"}>Update</button>`;
+    }
+    if (isInstalled(item.state)) {
+      const url = openUrl(item.id);
+      return url
+        ? `<a class="btn${small}${ghost}" href="${esc(url)}" target="_blank" rel="noopener">Open</a>`
+        : `<a class="btn${small}${ghost}" href="#/s/${encodeURIComponent(item.id)}">Details</a>`;
+    }
+    return `<button class="btn${small} primary" type="button" data-action="install" data-id="${esc(item.id)}" ${sourceVerified() ? "" : "disabled"}>Get</button>`;
+  }
+
+  function banner() {
+    if (state.error) return `<div class="banner warn"><span class="dot"></span><span>The store service could not be reached: ${esc(state.error)}</span><button class="btn sm" type="button" data-action="retry">Retry</button></div>`;
+    if (!state.loading && state.source && state.source.verified === false) return `<div class="banner warn"><span class="dot"></span><span>This catalog source is not verified. Browsing is read-only; install actions are unavailable.</span></div>`;
+    return "";
+  }
+
+  function featureTile(item) {
+    const shot = (item.screenshots || [])[0];
+    const mediaHtml = shot
+      ? `<img src="${media(shot.cid)}" alt="${esc(shot.caption || item.title)}" loading="eager" decoding="async" onerror="this.parentElement.classList.add('artless');this.remove()">`
+      : iconHtml(item, "lg");
+    return `<article class="feature-tile">
+      <a class="feature-media" href="#/s/${encodeURIComponent(item.id)}" aria-label="Open ${esc(item.title)}">${mediaHtml}</a>
+      <div class="feature-body">
+        <div class="feature-top"><strong><a href="#/s/${encodeURIComponent(item.id)}">${esc(item.title)}</a></strong><span>v${esc(item.version)}</span></div>
+        <p>${esc(item.summary || item.description || "")}</p>
+        <div class="feature-foot"><span class="cap">${esc(shot?.caption || item.publisher || "")}</span>${primaryAction(item)}</div>
+      </div>
+    </article>`;
+  }
+  function appTile(item) {
+    const shot = (item.screenshots || [])[0];
+    const mediaHtml = shot
+      ? `<img src="${media(shot.cid)}" alt="${esc(shot.caption || item.title)}" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('artless');this.replaceWith(Object.assign(document.createElement('span'),{className:'icon',textContent:'${esc((item.badge && item.badge !== '?' ? item.badge : item.title.slice(0,1)))}'}))">`
+      : iconHtml(item, "");
+    const st = stateText(item.state);
+    return `<article class="app-tile">
+      <a class="tile-media ${shot ? "" : "artless"}" href="#/s/${encodeURIComponent(item.id)}" aria-label="Open ${esc(item.title)}">${mediaHtml}</a>
+      <div class="tile-body">
+        <div class="tile-title">${iconHtml(item, "xs")}<div class="tile-name"><a href="#/s/${encodeURIComponent(item.id)}">${esc(item.title)}</a><small>v${esc(item.version)}</small></div></div>
+        <p class="tile-summary">${esc(item.summary || item.description || "")}</p>
+        <div class="tile-foot"><span class="tile-state ${esc(item.state)}">${esc(st)}</span>${primaryAction(item)}</div>
+      </div>
+    </article>`;
+  }
+  function catalogRowHtml(item, opts = {}) {
+    const shot = opts.thumb ? (item.screenshots || [])[0] : null;
+    const updateTag = "";
+    return `<article class="app-row">
+      ${shot ? `<a class="row-thumb" href="#/s/${encodeURIComponent(item.id)}" aria-label="${esc(item.title)}"><img src="${media(shot.cid)}" alt="${esc(shot.caption || item.title)}" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'icon sm',textContent:'${esc((item.badge && item.badge !== '?' ? item.badge : item.title.slice(0,1)))}'}))"></a>` : ""}
+      ${iconHtml(item, shot ? "sm" : "")}
+      <div class="row-copy">
+        <div class="row-title"><a href="#/s/${encodeURIComponent(item.id)}">${esc(item.title)}</a><span class="ver">v${esc(item.version)}</span>${updateTag}</div>
+        <p>${esc(item.summary || item.description || "")}</p>
+      </div>
+      <div class="row-side">${primaryAction(item)}</div>
+    </article>`;
+  }
+
+  function updateIdentityDom() {
+    const installed = state.apps.filter((a) => isInstalled(a.state)).length;
+    const updates = (state.plan?.updates || []).length;
+    document.getElementById("nav-installed").textContent = String(installed);
+    const up = document.getElementById("nav-updates");
+    up.textContent = String(updates);
+    up.style.display = updates ? "" : "none";
+    const chip = document.getElementById("source-chip");
+    chip.classList.toggle("warn", !sourceVerified() && !state.loading);
+    document.getElementById("source-name").textContent = state.source?.name || "catalog";
+    document.getElementById("source-state").textContent = state.loading ? "loading" : sourceVerified() ? "verified" : "unverified";
+    const cats = categoryCounts();
+    const route = currentRoute();
+    const activeCat = route.path.startsWith("/c/") ? decodeURIComponent(route.path.slice(3)) : null;
+    document.getElementById("side-cats").innerHTML = cats.map(([cat, count]) => `<a class="cat-link ${activeCat === cat ? "active" : ""}" href="#/c/${encodeURIComponent(cat)}"><span class="dot"></span><span>${esc(categoryLabel(cat))}</span><span class="num">${count}</span></a>`).join("");
+    const tab = route.path.startsWith("/c/") ? "discover" : route.path === "/" || route.path === "/discover" ? "discover" : route.path === "/categories" ? "categories" : route.path === "/installed" ? "installed" : route.path === "/updates" ? "updates" : "";
+    document.querySelectorAll("[data-nav]").forEach((link) => {
+      if (link.dataset.nav === tab) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
     });
-    document.getElementById('install')?.addEventListener('click', () => {
-      if (window.soil?.install) window.soil.install({ id: row.id, digest: row.digest, package: row.package });
-    });
-  } catch (error) {
-    app.innerHTML = `${headerHtml({ back: true })}<main><div class="empty">${esc(error.message)}</div></main>`;
   }
-}
+  function identity() {
+    const principal = state.whoami?.principal || "local";
+    const label = principal.replace(/^[^:]*:/, "") || "local";
+    document.getElementById("principal-label").textContent = label;
+    document.getElementById("avatar").textContent = (label[0] || "L").toUpperCase();
+  }
 
-// A shareable link is `/s/<id>`; the in-page route is `#/s/<id>`. One reader
-// for both, so a copied URL opens the same listing the click does.
-function currentRoute() {
-  if (location.hash) return location.hash.replace(/^#/, '') || '/';
-  const path = location.pathname.replace(/\/+$/, '');
-  return path.startsWith('/s/') ? path : '/';
-}
+  function currentRoute() {
+    const raw = location.hash.replace(/^#/, "");
+    const clean = raw || "/";
+    const [path, query = ""] = clean.split("?");
+    return { path: path || "/", params: new URLSearchParams(query) };
+  }
 
-addEventListener('hashchange', render);
-whoami().then(load);
+  function discoverView() {
+    const q = state.query.trim();
+    const rows = rankItems(allCatalogItems());
+    if (q) {
+      const hits = rows.filter((item) => matches(item, q));
+      return `${banner()}
+        <div class="page-head"><div><h1>Search</h1><p>${hits.length} ${hits.length === 1 ? "result" : "results"} for “${esc(q)}” in the verified catalog.</p></div></div>
+        ${hits.length ? `<div class="list">${hits.map((item) => catalogRowHtml(item, { thumb: true })).join("")}</div>` : `<div class="empty-state"><strong>No Spores match “${esc(q)}”</strong><p>Try an app name, capability, category or package digest — or clear the search to browse the shelves.</p></div>`}
+        <footer class="page-foot"><span>Search runs over signed catalog listing text only.</span><span>${rows.length} catalog entries</span></footer>`;
+    }
+    const featured = rows.filter((item) => (item.screenshots || []).length).slice(0, 3);
+    const categories = categoryCounts();
+    const shelves = categories.map(([cat, count]) => {
+      const items = rankItems(allCatalogItems().filter((item) => (item.categories || []).includes(cat)));
+      if (!items.length) return "";
+      const limit = items.slice(0, 8);
+      return `<section class="shelf">
+        <div class="shelf-head"><h2>${esc(categoryLabel(cat))}</h2><span class="count">${count} ${count === 1 ? "Spore" : "Spores"}</span><a class="more" href="#/c/${encodeURIComponent(cat)}">All ${esc(categoryLabel(cat))} →</a></div>
+        <div class="shelf-row" role="list">${limit.map(appTile).join("")}</div>
+      </section>`;
+    }).join("");
+    return `${banner()}
+      <div class="page-head"><div><h1>Discover</h1><p>${state.rows.length} signed ${state.rows.length === 1 ? "Spore" : "Spores"} for this host · ${featured.length} with real app renders.</p></div><span class="head-aside">${sourceVerified() ? "Signed catalog · verified" : "Read-only catalog"}</span></div>
+      ${featured.length ? `<section class="spotlight"><div class="sec-head"><h2>Featured</h2><span>real app renders from signed listings</span></div><div class="spotlight-row">${featured.map(featureTile).join("")}</div></section>` : ""}
+      <div class="shelves">${shelves || `<div class="empty-state"><strong>The catalog is empty</strong><p>No verified catalog entries are available on this host.</p></div>`}</div>
+      <footer class="page-foot"><span>Artwork, captions and prose hydrate from signed listing records.</span><span><code>${esc(state.source?.name || "source")}</code> · ${sourceVerified() ? "verified" : "unverified"} · ${state.rows.length} entries</span></footer>`;
+  }
+
+  function updatedRowHtml(update) {
+    const row = catalogRow(update.id) ? mergedItem(catalogRow(update.id)) : { id: update.id, title: update.id, version: update.from, state: "update", screenshots: [], grants: [] };
+    const same = update.from === update.to;
+    return `<article class="app-row">
+      ${iconHtml(row)}
+      <div class="row-copy">
+        <div class="row-title"><a href="#/s/${encodeURIComponent(update.id)}">${esc(row.title)}</a><span class="ver">${same ? `v${esc(update.to)} · new build` : `v${esc(update.from)} → v${esc(update.to)}`}</span></div>
+        <p>${esc(update.reason || "A newer signed build is available in the catalog.")}</p>
+      </div>
+      <div class="row-side"><span class="class-chip ${esc(update.class)}">${esc(update.class)}</span><button class="btn sm primary" type="button" data-action="update" data-id="${esc(update.id)}" ${sourceVerified() ? "" : "disabled"}>Update</button></div>
+    </article>`;
+  }
+  function updatesView() {
+    const updates = state.plan?.updates || [];
+    const q = state.query.trim();
+    const shown = updates.filter((u) => {
+      if (!q) return true;
+      const row = catalogRow(u.id) ? mergedItem(catalogRow(u.id)) : { id: u.id, title: u.id, summary: "", categories: [] };
+      return matches(row, q) || String(u.reason || "").toLowerCase().includes(q.toLowerCase());
+    });
+    const pending = state.plan?.pending || {};
+    const summary = [pending.consent ? `${pending.consent} consent` : "", pending.reboot ? `${pending.reboot} restart` : "", pending.hold ? `${pending.hold} held` : ""].filter(Boolean).join(" · ");
+    return `${banner()}
+      <div class="page-head"><div><h1>Updates</h1><p>${updates.length} catalog changes for installed Spores${summary ? ` · ${esc(summary)}` : ""}.</p></div></div>
+      ${shown.length ? `<div class="list">${shown.map(updatedRowHtml).join("")}</div>` : `<div class="empty-state"><strong>${updates.length ? "No updates match that search" : "Everything is current"}</strong><p>${updates.length ? "Clear the search to see the classified update queue." : "Every installed Spore matches the active signed catalog. Nothing needs a restart or new consent."}</p></div>`}
+      <footer class="page-foot"><span>Update classes come from the signed catalog plan: live, restart, consent, system, hold.</span><span>${updates.length} pending</span></footer>`;
+  }
+  function installedRowHtml(item) {
+    const catalog = !!catalogRow(item.id);
+    const open = openUrl(item.id);
+    let actions = "";
+    if (item.state === "update") {
+      actions += `<button class="btn sm primary" type="button" data-action="update" data-id="${esc(item.id)}" ${sourceVerified() ? "" : "disabled"}>Update</button>`;
+      actions += open ? `<a class="btn sm ghost" href="${esc(open)}" target="_blank" rel="noopener">Open</a>` : (catalog ? `<a class="btn sm ghost" href="#/s/${encodeURIComponent(item.id)}">Details</a>` : "");
+    } else if (open) {
+      actions += `<a class="btn sm ghost" href="${esc(open)}" target="_blank" rel="noopener">Open</a>`;
+      if (catalog) actions += `<a class="btn sm ghost" href="#/s/${encodeURIComponent(item.id)}">Details</a>`;
+    } else if (catalog) {
+      actions += `<a class="btn sm ghost" href="#/s/${encodeURIComponent(item.id)}">Details</a>`;
+    }
+    return `<article class="app-row">
+      ${iconHtml(item)}
+      <div class="row-copy">
+        <div class="row-title">${catalog ? `<a href="#/s/${encodeURIComponent(item.id)}">${esc(item.title)}</a>` : `<strong>${esc(item.title)}</strong>`}<span class="ver">v${esc(item.version)}</span></div>
+        <p>${esc(item.summary || item.description || "Installed Spore package")}</p>
+      </div>
+      <div class="row-side"><span class="state-dot ${esc(item.state)}" title="${esc(stateText(item.state) || "Available")}"></span>${actions}</div>
+    </article>`;
+  }
+  function installedRows() {
+    const q = state.query.trim();
+    const rows = state.apps.map(itemFromApp).filter((item) => isInstalled(item.state) || item.state === "get");
+    return rows.filter((item) => matches(item, q)).sort((a, b) => {
+      const ai = a.state === "update" ? 0 : a.state === "installed" ? 1 : 2;
+      const bi = b.state === "update" ? 0 : b.state === "installed" ? 1 : 2;
+      return ai - bi || String(a.title).localeCompare(String(b.title));
+    });
+  }
+  function installedView() {
+    const rows = installedRows();
+    const installedCount = state.apps.filter((a) => isInstalled(a.state)).length;
+    const updates = (state.plan?.updates || []).length;
+    const q = state.query.trim();
+    return `${banner()}
+      <div class="page-head"><div><h1>Installed</h1><p>${installedCount} managed ${installedCount === 1 ? "application" : "applications"} on this host${updates ? ` · ${updates} ${updates === 1 ? "update" : "updates"} available` : ""}.</p></div><span class="head-aside">${esc(state.source?.name || "source")}</span></div>
+      ${rows.length ? `<div class="list">${rows.map(installedRowHtml).join("")}</div>` : `<div class="empty-state"><strong>${q ? "No installed Spores match that search" : "No installed Spores"}</strong><p>${q ? "Clear the search to see the managed packages on this host." : "Install a signed listing from Discover to populate this inventory."}</p></div>`}
+      <footer class="page-foot"><span>State is read from Loam managed install records; no separate activation state.</span><span>${installedCount} installed · ${updates} updates</span></footer>`;
+  }
+  function categoriesView() {
+    const q = state.query.trim();
+    const categories = categoryCounts();
+    const panels = categories.map(([cat, count]) => {
+      const items = rankItems(allCatalogItems().filter((item) => (item.categories || []).includes(cat) && matches(item, q)));
+      if (!items.length) return "";
+      return `<section class="cat-panel">
+        <div class="cat-panel-head"><h2>${esc(categoryLabel(cat))}</h2><span>${count}</span><a href="#/c/${encodeURIComponent(cat)}">Open category →</a></div>
+        <div class="cat-rows">${items.map((item) => `<div class="cat-mini">${iconHtml(item, "xs")}<a class="cat-mini-copy" href="#/s/${encodeURIComponent(item.id)}"><strong>${esc(item.title)} · v${esc(item.version)}</strong><small>${esc(item.summary || item.description || "")}</small></a>${primaryAction(item)}</div>`).join("")}</div>
+      </section>`;
+    }).join("");
+    return `${banner()}
+      <div class="page-head"><div><h1>Categories</h1><p>Browse the signed catalog by what a Spore is for.</p></div></div>
+      ${panels ? `<div class="cat-grid">${panels}</div>` : `<div class="empty-state"><strong>No categories match that search</strong><p>Clear the search to browse all categories.</p></div>`}
+      <footer class="page-foot"><span>Categories come from the signed listing documents.</span><span>${categories.length} categories</span></footer>`;
+  }
+  function categoryView(cat) {
+    const q = state.query.trim();
+    const items = rankItems(allCatalogItems().filter((item) => (item.categories || []).includes(cat))).filter((item) => matches(item, q));
+    return `${banner()}
+      <a class="back-link" href="#/categories">← All categories</a>
+      <div class="page-head"><div><h1>${esc(categoryLabel(cat))}</h1><p>${items.length} ${items.length === 1 ? "Spore" : "Spores"} in this category.</p></div></div>
+      ${items.length ? `<div class="list">${items.map((item) => catalogRowHtml(item, { thumb: true })).join("")}</div>` : `<div class="empty-state"><strong>No Spores here</strong><p>No signed listing in this category matches the current search.</p></div>`}
+      <footer class="page-foot"><span>Category derived from the signed listing record.</span><span><code>${esc(cat)}</code></span></footer>`;
+  }
+
+  function detailItem(id) {
+    const row = catalogRow(id);
+    if (row) return mergedItem(row);
+    const appItem = appRow(id);
+    if (appItem) return itemFromApp(appItem);
+    return null;
+  }
+  function detailActions(item) {
+    let html = "";
+    if (item.state === "update") {
+      html += `<button class="btn primary" type="button" data-action="update" data-id="${esc(item.id)}" ${sourceVerified() ? "" : "disabled"}>Update</button>`;
+      html += openUrl(item.id) ? `<a class="btn ghost" href="${esc(openUrl(item.id))}" target="_blank" rel="noopener">Open</a>` : "";
+    } else if (isInstalled(item.state)) {
+      if (openUrl(item.id)) html += `<a class="btn primary" href="${esc(openUrl(item.id))}" target="_blank" rel="noopener">Open</a>`;
+    } else {
+      html += `<button class="btn primary" type="button" data-action="install" data-id="${esc(item.id)}" ${sourceVerified() ? "" : "disabled"}>Get</button>`;
+    }
+    if (catalogRow(item.id)) html += `<button class="btn ghost" type="button" data-action="share" data-id="${esc(item.id)}">Copy link</button>`;
+    return html;
+  }
+  function detailView(id) {
+    const item = detailItem(id);
+    if (!item) return `${banner()}<div class="empty-state"><strong>That Spore is not in this catalog</strong><p>The verified catalog and installed inventory do not contain <code>${esc(id)}</code>.</p><a class="btn primary" href="#/" style="margin-top:12px">Back to Discover</a></div>`;
+    const shots = item.screenshots || [];
+    const idx = Math.min(state.detailGallery, Math.max(0, shots.length - 1));
+    const active = shots[idx] || null;
+    const gallery = shots.length ? `<section class="gallery">
+      <div class="shot-stage">
+        ${active ? `<img class="shot-backdrop" id="shot-backdrop" src="${media(active.cid)}" alt="" aria-hidden="true" onerror="this.remove()">
+        <img class="shot-main" id="shot-main" src="${media(active.cid)}" alt="${esc(active.caption || item.title)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'inline-empty',textContent:'This render is not available in the local media store.'}))">` : ""}
+      </div>
+      <div class="gallery-bar"><span class="gallery-caption" id="gallery-caption">${esc(active?.caption || "")}</span><span class="gallery-count" id="gallery-count">${idx + 1} / ${shots.length}</span></div>
+      ${shots.length > 1 ? `<div class="thumbs" role="list">${shots.map((shot, i) => `<button class="thumb" type="button" role="listitem" data-shot="${i}" aria-label="Show screenshot ${i + 1}: ${esc(shot.caption || "")}" aria-current="${i === idx}"><img src="${media(shot.cid)}" alt="${esc(shot.caption || "")}" loading="lazy" decoding="async" onerror="this.remove()"></button>`).join("")}</div>` : ""}
+    </section>` : "";
+    const grants = (item.grants || []).length
+      ? `<ul class="grants">${item.grants.map((grant) => `<li><code>${esc(grant)}</code></li>`).join("")}</ul>`
+      : `<span class="mini-link" aria-disabled="true">No host permissions requested</span>`;
+    const row = catalogRow(item.id);
+    return `${banner()}
+      <a class="back-link" href="#/">← Discover</a>
+      <header class="detail-head">
+        ${iconHtml(item, "lg")}
+        <div><h1>${esc(item.title)}</h1><div class="detail-meta">${esc(item.publisher || (row ? "unknown publisher" : "installed on this host"))} · v${esc(item.version)}${item.license ? ` · ${esc(item.license)}` : ""}${(item.categories || []).length ? ` · ${esc(item.categories.map(categoryLabel).join(" / "))}` : ""}</div></div>
+        <div class="detail-actions">${detailActions(item)}</div>
+      </header>
+      ${gallery}
+      <div class="detail-grid">
+        <section class="prose">
+          <h2>About this Spore</h2>
+          <p>${esc(item.description || item.summary || "No description is published for this build.")}</p>
+          ${item.summary && item.description && item.summary !== item.description ? `<p class="summary-note">${esc(item.summary)}</p>` : ""}
+          ${(item.keywords || []).length ? `<div class="pills" style="margin-top:10px">${item.keywords.slice(0, 12).map((word) => `<span class="pill">${esc(word)}</span>`).join("")}</div>` : ""}
+        </section>
+        <aside class="side-panels">
+          <section class="panel"><h2>Requirements</h2><dl class="kv">
+            <div><dt>Host</dt><dd>Mycelium · Loam managed lifecycle</dd></div>
+            <div><dt>Surface</dt><dd>${esc(item.system ? `${item.system} role` : "Spore workspace app")}</dd></div>
+            <div><dt>Catalog</dt><dd>${row ? (sourceVerified() ? "Signed index · verified" : "Unverified source") : "Installed inventory"}</dd></div>
+            <div><dt>Signature</dt><dd>${row ? (row.signature ? "Publisher signature present" : "No signature listed") : "Local package"}</dd></div>
+          </dl></section>
+          <section class="panel"><h2>Version &amp; release</h2><dl class="kv">
+            <div><dt>Version</dt><dd>${esc(item.version)}</dd></div>
+            <div><dt>License</dt><dd>${esc(item.license || "not published")}</dd></div>
+            <div><dt>Package digest</dt><dd><code title="${esc(item.digest || "")}">${esc(short(item.digest || "—", 20))}</code></dd></div>
+            <div><dt>State</dt><dd>${esc(item.state === "update" ? "Update available" : item.state === "installed" ? "Installed" : "Available")}</dd></div>
+            ${item.homepage ? `<div><dt>Homepage</dt><dd><a href="${esc(item.homepage)}" target="_blank" rel="noopener" style="color:var(--lime)">Open ↗</a></dd></div>` : ""}
+          </dl></section>
+          <section class="panel"><h2>Permissions</h2>${grants}${row ? `<div class="copy-row"><code>${esc(item.id)}</code><button class="mini-link" type="button" data-action="share" data-id="${esc(item.id)}">Copy link</button></div>` : ""}</section>
+        </aside>
+      </div>
+      <footer class="page-foot"><span>${esc(item.id)} · v${esc(item.version)}</span><span>${esc(item.publisher || "local package")}</span></footer>`;
+  }
+
+  function skeleton() {
+    return `<div class="loading"><div class="skeleton" style="width:180px"></div><div class="skeleton bar"></div><div class="skeleton bar"></div><div class="skeleton" style="width:220px"></div><div class="skeleton rows"></div></div>`;
+  }
+  function render() {
+    const route = currentRoute();
+    updateIdentityDom();
+    if (state.loading) { content.innerHTML = skeleton(); return; }
+    if (route.path.startsWith("/s/")) {
+      const id = decodeURIComponent(route.path.slice(3).split("/")[0]);
+      content.innerHTML = detailView(id);
+      wireDetail(id);
+      return;
+    }
+    if (route.path === "/categories") content.innerHTML = categoriesView();
+    else if (route.path.startsWith("/c/")) content.innerHTML = categoryView(decodeURIComponent(route.path.slice(3)));
+    else if (route.path === "/installed") content.innerHTML = installedView();
+    else if (route.path === "/updates") content.innerHTML = updatesView();
+    else content.innerHTML = discoverView();
+    wire();
+  }
+  function wireDetail(id) {
+    wire();
+    content.querySelectorAll("[data-shot]").forEach((button) => button.addEventListener("click", () => {
+      const item = detailItem(id);
+      if (!item) return;
+      const index = Number(button.dataset.shot) || 0;
+      const shot = (item.screenshots || [])[index];
+      if (!shot) return;
+      state.detailGallery = index;
+      const main = document.getElementById("shot-main");
+      const backdrop = document.getElementById("shot-backdrop");
+      if (main) main.src = media(shot.cid);
+      if (backdrop) backdrop.src = media(shot.cid);
+      const cap = document.getElementById("gallery-caption");
+      const count = document.getElementById("gallery-count");
+      if (cap) cap.textContent = shot.caption || "";
+      if (count) count.textContent = `${index + 1} / ${(item.screenshots || []).length}`;
+      content.querySelectorAll("[data-shot]").forEach((b) => b.setAttribute("aria-current", String(b === button)));
+    }));
+  }
+  function wire() {
+    content.querySelectorAll("[data-action='retry']").forEach((button) => button.addEventListener("click", load));
+    content.querySelectorAll("[data-action='share']").forEach((button) => button.addEventListener("click", async () => {
+      const url = `${location.origin}${location.pathname}#/s/${encodeURIComponent(button.dataset.id)}`;
+      try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast(url); }
+    }));
+    content.querySelectorAll("[data-action='install'],[data-action='update']").forEach((button) => button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = button.dataset.id;
+      if (!sourceVerified()) { toast("This catalog source is not verified; no install action is available."); return; }
+      if (!window.soil || typeof window.soil.install !== "function") {
+        toast("Install and update are host actions. Open this Store in Mycelium to apply the change.");
+        return;
+      }
+      try {
+        window.soil.install({ id });
+        toast(button.dataset.action === "update" ? "Update sent to the host for verification." : "Install sent to the host for verification.");
+      } catch (error) { toast(String(error?.message || error)); }
+    }));
+  }
+
+  let searchTimer = 0;
+  searchInput.addEventListener("input", () => {
+    const value = searchInput.value.trim();
+    searchWrap.classList.toggle("has-query", value.length > 0);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.query = value; render(); }, 90);
+  });
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    state.query = "";
+    searchWrap.classList.remove("has-query");
+    searchInput.focus();
+    render();
+  });
+  addEventListener("hashchange", () => { state.detailGallery = 0; render(); });
+  addEventListener("DOMContentLoaded", () => {});
+  load();
+})();
 </script>
 </body>
 </html>
