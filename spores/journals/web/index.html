@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journals — Executed Soil notebooks</title>
+<meta name="description" content="Journals is a portable reading room for executed Soil notebooks, delivered as a Spore and routed by Loam and Mycelium.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to journal</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="Journal library">
+    <header class="brand">
+      <img src="icon.svg" alt="" class="brand-mark">
+      <div class="brand-copy">
+        <strong>Journals</strong>
+        <span>Soil · Loam · Mycelium</span>
+      </div>
+    </header>
+    <label class="search" for="search">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m14.2 14.2 4 4M8.5 15.2a6.7 6.7 0 1 1 0-13.4 6.7 6.7 0 0 1 0 13.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Find a journal" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+    <nav class="filters" id="filters" aria-label="Categories"></nav>
+    <div class="sidebar-note">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>Reading offline from the installed Spore. Kernel execution stays in Loam.</span>
+    </div>
+  </aside>
+
+  <main id="main" class="workspace">
+    <header class="topbar">
+      <div class="crumbs"><span id="crumb-category">Library</span><span class="slash">/</span><strong id="crumb-title">Loading…</strong></div>
+      <div class="top-actions">
+        <button class="ghost" id="theme-toggle" type="button" aria-label="Toggle colour theme" title="Toggle colour theme">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.4 12.4A6.8 6.8 0 0 1 7.6 4.6a6.8 6.8 0 1 0 7.8 7.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Theme</span>
+        </button>
+        <a class="primary-link" id="live-link" href="https://jupyter.fpl.dev/" target="_blank" rel="noreferrer">Open live JupyterLab <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <div class="views" id="views">
+      <section class="library-view" id="library-view" aria-labelledby="library-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Portable journals · <span id="journal-count">0</span> notebooks</p>
+            <h1 id="library-title">Notebooks that leave<br>the workbench with you.</h1>
+            <p class="hero-lede">A quiet reading room for executed Soil notebooks: cells, tables, plots and audio rendered directly from the package. Installed once, served by Loam, named by Mycelium.</p>
+          </div>
+          <div class="hero-card" aria-hidden="true">
+            <div class="hero-card-top"><span class="node"></span><span>journals.myc</span><span class="pill">Spore</span></div>
+            <div class="hero-lines"><i></i><i></i><i class="short"></i><i></i><i class="mid"></i></div>
+            <div class="hero-stamp"><img src="icon.svg" alt=""><div><strong>Journals</strong><small>installed · offline ready</small></div></div>
+          </div>
+        </div>
+        <div class="section-head">
+          <div><p class="eyebrow">The shelf</p><h2>Start with a journal</h2></div>
+          <p class="muted" id="source-note">Curated from the Soil Journals workbench.</p>
+        </div>
+        <div class="shelf" id="shelf"></div>
+      </section>
+
+      <section class="reader-view" id="reader-view" aria-labelledby="reader-title" hidden>
+        <div class="reader-head">
+          <button class="back" id="back" type="button">← Library</button>
+          <div class="reader-title-row">
+            <div class="reader-title-copy">
+              <p class="eyebrow" id="reader-category">Journal</p>
+              <h1 id="reader-title">Journal</h1>
+              <p class="reader-summary" id="reader-summary"></p>
+            </div>
+            <div class="reader-actions">
+              <a class="primary-link" id="reader-live-link" href="https://jupyter.fpl.dev/" target="_blank" rel="noreferrer">Run live <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="meta-grid">
+            <div><span>Notebook</span><strong id="meta-source">—</strong></div>
+            <div><span>Cells</span><strong id="meta-cells">—</strong></div>
+            <div><span>Digest</span><code id="meta-digest">—</code></div>
+            <div><span>Mode</span><strong>Cached outputs · offline</strong></div>
+          </div>
+          <div class="tag-row" id="reader-tags"></div>
+        </div>
+        <div class="notebook" id="notebook" aria-live="polite"></div>
+      </section>
+
+      <section class="error-view" id="error-view" hidden>
+        <h1>Could not open the journal</h1>
+        <p id="error-message" class="muted"></p>
+        <button class="primary-link" id="retry" type="button">Try again</button>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

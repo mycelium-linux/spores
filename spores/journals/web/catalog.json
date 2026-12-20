@@ -1,0 +1,267 @@
+{
+  "schema": "fungos.journals.catalog/1",
+  "title": "Journals",
+  "subtitle": "Executed Soil journals, rendered as a portable reading room",
+  "entries": [
+    {
+      "id": "GettingStarted",
+      "title": "Start Here",
+      "category": "Start here",
+      "summary": "Concise task-oriented onboarding with safe cached outputs and live index links.",
+      "kind": "live-soil-entry-point",
+      "source": "notebooks/GettingStarted.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/Getting%20Started/Start%20Here.ipynb",
+      "code_cells": 3,
+      "outputs": 3,
+      "tags": [
+        "live-soil-entry-point",
+        "text",
+        "table",
+        "Soil kernel"
+      ],
+      "evidence": [
+        "evidence/journals-qualification-1210.json",
+        "evidence/getting-started.png",
+        "evidence/journals-visual-1211.json"
+      ],
+      "digest": "509f2b8b259079c67d28c75592e23a4fdd613e518859937acd0b6a133b283c0f"
+    },
+    {
+      "id": "Showcase",
+      "title": "Showcase",
+      "category": "Start here",
+      "summary": "Plot-first live index of the best-qualified Journals with rich Present outputs.",
+      "kind": "live-soil-showcase-index",
+      "source": "notebooks/Showcase.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb",
+      "code_cells": 4,
+      "outputs": 0,
+      "tags": [
+        "live-soil-showcase-index",
+        "svg",
+        "table",
+        "audio",
+        "image",
+        "Soil kernel"
+      ],
+      "evidence": [
+        "evidence/journals-qualification-showcase-1211.json",
+        "evidence/SHOWCASE-1211.md",
+        "evidence/after-mu-gallery-light.png"
+      ],
+      "digest": "0afb171b58373e32f7d6c5d273cc7dd201eda2508234f4dee4cca3b07bd655a5"
+    },
+    {
+      "id": "SignalLab",
+      "title": "Signal Lab",
+      "category": "Interactive labs",
+      "summary": "Reactive Soil signal lab with typed versioned signal/Mu libraries, inferred axes/defaults, typed controls and canonical outputs.",
+      "kind": "mu-signal-lab-reactive",
+      "source": "notebooks/SignalLab.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/SignalLab.ipynb",
+      "code_cells": 2,
+      "outputs": 5,
+      "tags": [
+        "mu-signal-lab-reactive",
+        "typed reactive controls",
+        "json Mu line specs",
+        "typed HTML table",
+        "audio",
+        "lib/signal.soil 1.0.0"
+      ],
+      "evidence": [
+        "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
+        "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
+        "artifacts/journals-reactive-hard-timeout-1211/tend-lock-native.json"
+      ],
+      "digest": "f752c07711de53e20c0eecca7fca7d24344351e66a8098061710e575856e99bd"
+    },
+    {
+      "id": "MathLab",
+      "title": "Math Lab",
+      "category": "Interactive labs",
+      "summary": "Polished bounded symbolic worksheet over the Tend math wrapper, with native MathJax and Mu presentation and no raw JSON.",
+      "kind": "symbolic-native-plugin-reactive",
+      "source": "notebooks/MathLab.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/MathLab.ipynb",
+      "code_cells": 4,
+      "outputs": 5,
+      "tags": [
+        "symbolic-native-plugin-reactive",
+        "text/latex",
+        "text fallback",
+        "typed timeout error",
+        "journals-runtime@1.0.0",
+        "lib/math.soil 1.0.0"
+      ],
+      "evidence": [
+        "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
+        "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
+        "artifacts/journals-reactive-hard-timeout-1211/tend-lock-native.json"
+      ],
+      "digest": "e15dc5ca7c471618fabe82cdb861d2f6e0712387e81aa5870312e90bc04119dd"
+    },
+    {
+      "id": "ChaosLab",
+      "title": "Chaos Lab",
+      "category": "Interactive labs",
+      "summary": "Lorenz-63 RK4 phase portrait and measured initial-condition sensitivity with typed controls.",
+      "kind": "live-soil-numerics",
+      "source": "notebooks/ChaosLab.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLab.ipynb",
+      "code_cells": 2,
+      "outputs": 4,
+      "tags": [
+        "live-soil-numerics",
+        "typed HTML table",
+        "Soil kernel"
+      ],
+      "evidence": [
+        "docs/receipts/journals-persistent-mu-output-p0-1212.md",
+        "artifacts/journals-p0-persistent-output-1212/live-widget-browser.json",
+        "artifacts/journals-p0-persistent-output-1212/cold-reopen-browser.json"
+      ],
+      "digest": "ba1107332ed4a8288b5b5fc9d4fdba22ac1de4639bd01c36af52d4ee8d2736d5"
+    },
+    {
+      "id": "WaveLab",
+      "title": "Wave Lab",
+      "category": "Interactive labs",
+      "summary": "Analytic two-source interference heatmap, standing-wave profile and double-slit intensity.",
+      "kind": "live-soil-waves",
+      "source": "notebooks/WaveLab.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLab.ipynb",
+      "code_cells": 5,
+      "outputs": 4,
+      "tags": [
+        "live-soil-waves",
+        "typed scalar-field Mu heatmap",
+        "interactive Mu SVG lines",
+        "Soil kernel"
+      ],
+      "evidence": [
+        "docs/receipts/journals-persistent-mu-output-p0-1212.md",
+        "artifacts/journals-p0-persistent-output-1212/live-widget-browser.json",
+        "artifacts/journals-p0-persistent-output-1212/cold-reopen-browser.json"
+      ],
+      "digest": "e2418e507b2b31ff8c9d86b94281f5bcc9844cce359d410d560f468f21570430"
+    },
+    {
+      "id": "MuGallery",
+      "title": "Mu Gallery",
+      "category": "Visualization",
+      "summary": "Substantial typed Mu gallery on the canonical SVG-first Present renderer.",
+      "kind": "mu-gallery",
+      "source": "notebooks/MuGallery.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
+      "code_cells": 4,
+      "outputs": 4,
+      "tags": [
+        "mu-gallery",
+        "json widget spec",
+        "table",
+        "svg",
+        "CSV/JSON/SVG/PNG exports",
+        "journals-mu external image"
+      ],
+      "evidence": [
+        "evidence/mu-gallery-browser-1211.json",
+        "evidence/mu-gallery-1211-light.png",
+        "evidence/mu-gallery-1211-dark.png"
+      ],
+      "digest": "229c943d24f013866b622f5c333777ae8d83ad371d7c7accb1db26b85eef3260"
+    },
+    {
+      "id": "ProjectAnalytics",
+      "title": "Project Analytics",
+      "category": "Analysis",
+      "summary": "Read-only canonical Marbles project KPIs, status distribution and remaining-open trend.",
+      "kind": "live-soil-records",
+      "source": "notebooks/ProjectAnalytics.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/ProjectAnalytics.ipynb",
+      "code_cells": 2,
+      "outputs": 7,
+      "tags": [
+        "live-soil-records",
+        "typed Mu KPI/status bars",
+        "remaining-open trend",
+        "Soil kernel"
+      ],
+      "evidence": [
+        "docs/receipts/journals-persistent-mu-output-p0-1212.md",
+        "artifacts/journals-p0-persistent-output-1212/live-widget-browser.json",
+        "artifacts/journals-p0-persistent-output-1212/cold-reopen-browser.json"
+      ],
+      "digest": "0e97f9af161a7e75c74a0642f0f523634c1457689050caf2d7d451fed6a2722e"
+    },
+    {
+      "id": "FplScrum",
+      "title": "FPL Scrum",
+      "category": "Analysis",
+      "summary": "Read-only FPL Marbles KPI and burndown with config/provenance behind disclosure.",
+      "kind": "records-readonly-scrum",
+      "source": "notebooks/FplScrum.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb",
+      "code_cells": 2,
+      "outputs": 4,
+      "tags": [
+        "records-readonly-scrum",
+        "image daily open issues",
+        "text summary",
+        "read-only records kernel"
+      ],
+      "evidence": [
+        "evidence/journals-qualification-1210.json",
+        "evidence/fpl-scrum.png",
+        "evidence/journals-visual-1211.json"
+      ],
+      "digest": "816b8c573a53e3ddc7606e0b0b09607f9a6dd37ebd19b9a1b4bbdebd25eb2fdc"
+    },
+    {
+      "id": "EngineeringProviderLab",
+      "title": "Engineering Provider Lab",
+      "category": "Providers",
+      "summary": "Live provider-backed Transmog geometry/DFM, ISO 2768-1 stack-up and black_book planar FK/IK from the actual Rust owners.",
+      "kind": "native-transmog-blackbook-provider",
+      "source": "notebooks/EngineeringProviderLab.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringProviderLab.ipynb",
+      "code_cells": 7,
+      "outputs": 13,
+      "tags": [
+        "provider geometry/DFM tables",
+        "stack-up result",
+        "FK/IK residual",
+        "cached SVG poster",
+        "MuMesh3D existing 3D engine"
+      ],
+      "evidence": [
+        "artifacts/journals-transmog-provider-1213/provider-verification.json",
+        "artifacts/journals-transmog-provider-1213/browser-evidence.json",
+        "vfs://fpl/artifacts/journals-transmog-provider-1213/VFS-MANIFEST.json"
+      ],
+      "digest": "6541879afa9e447fa5cb83f37150cb9b73f8258140f9cfc92e6a0bff5067cd07"
+    },
+    {
+      "id": "LiveImage",
+      "title": "Live Image",
+      "category": "Runtime",
+      "summary": "External named Loam image with shared state across two fresh kernels.",
+      "kind": "live-loam-external-named-shared",
+      "source": "notebooks/LiveImage.ipynb",
+      "live_url": "https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb",
+      "code_cells": 8,
+      "outputs": 0,
+      "tags": [
+        "live-loam-external-named-shared",
+        "json",
+        "table",
+        "svg"
+      ],
+      "evidence": [
+        "evidence/journals-qualification-1210.json",
+        "evidence/journals-visual-1211.json"
+      ],
+      "digest": "d8ccf1eb6fb04ea9eaa13ba76d4f5ace67b130483bbf8b8dc0d3e018c7929262"
+    }
+  ]
+}

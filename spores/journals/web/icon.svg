@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Journals">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf4"/>
+      <stop offset="1" stop-color="#f0e7cf"/>
+    </linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#173c36"/>
+      <stop offset="1" stop-color="#0d2523"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#cover)"/>
+  <path d="M25 38c13-5 27-5 39 1v54c-12-5-26-5-39 0V38Z" fill="url(#paper)" opacity=".98"/>
+  <path d="M103 38c-13-5-27-5-39 1v54c12-5 26-5 39 0V38Z" fill="url(#paper)" opacity=".9"/>
+  <path d="M64 39v54" stroke="#c7b88f" stroke-width="2.4"/>
+  <g fill="none" stroke="#1f554c" stroke-linecap="round">
+    <path d="M35 52h19M35 61h19M35 70h13" stroke-width="2.6" opacity=".8"/>
+    <path d="M74 52h19M74 61h19M74 70h13" stroke-width="2.6" opacity=".62"/>
+  </g>
+  <circle cx="88" cy="82" r="15" fill="#e5a34d"/>
+  <path d="M82 82c2-6 6-9 12-10-1 7-4 11-12 10Z" fill="#173c36"/>
+  <path d="M82 82c4 1 8 2 12 5" fill="none" stroke="#173c36" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="35" cy="85" r="3.2" fill="#e5a34d"/>
+</svg>
