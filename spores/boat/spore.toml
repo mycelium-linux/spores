@@ -1,0 +1,33 @@
+schema = 1
+
+[spore]
+id = "dev.fpl.boat"
+name = "boat"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "One-click boat.dev capacity: consent-bound, budget-capped elastic nodes for the fleet"
+
+[launch]
+default = "service"
+surfaces = ["service"]
+
+[[surfaces]]
+name = "service"
+kind = "backend-native"
+
+[grants]
+"soil:http" = "boat.dev API, host allowlist boat.dev only"
+"soil:records" = "scale/stop receipts and node registry"
+"soil:unibus" = "boat.node-scaled / boat.node-stopped events"
+"loam:consent" = "bound approval for scale and stop"
+"loam:geode" = "lease geode://fungos/boat/api-key at call time; secret never crosses into Soil"
+
+[credentials]
+boat_api_key = "geode://fungos/boat/api-key"
+
+[policy]
+# Hard caps enforced by the host plugin before any API call.
+max_ttl_seconds = 7200
+max_nodes_per_scale = 4
+require_included_hours = true
+overage_requires_approval = true
