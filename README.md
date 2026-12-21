@@ -108,6 +108,7 @@ storage boundary is already the real one.
 spores/chrome              shell regions: top bar, dock, launcher, switcher, control center, window
 spores/store               Spore Store front end: browse, listings, reviews, classified updates
 spores/prometheus          Prometheus service Spore: soil:metrics discovery + prom.myc/prom.fpl.dev
+spores/hydranos            Hydranos service Spore: one-click BitTorrent acquire + VFS provenance
 spores/backend-kata         Kata backend Spore: Kata Containers microVM isolation contractspores/backend-shroud       Shroud backend Spore: microVM service isolation contractspores/backend-native       Native backend Spore: supervised per-user service processspores/spore-browser       installed-Spore browser, launched through soil:spore
 spores/spore-browser-host  wasmtime host for the browser Spore
 spores/dragshift           convert and edit a dropped file from a radial menu

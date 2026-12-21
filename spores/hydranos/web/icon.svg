@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Hydranos Spore">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06222b"/>
+      <stop offset="1" stop-color="#03090d"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="0.55" stop-color="#1f9aaa"/>
+      <stop offset="1" stop-color="#0e5a74"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#sea)" stroke-width="6" stroke-linecap="round">
+    <path d="M64 108V58"/>
+    <path d="M64 72C48 72 38 62 36 44"/>
+    <path d="M64 72c16 0 26-10 28-28"/>
+    <path d="M64 58C64 42 58 32 46 24"/>
+    <path d="M64 58c0-16 6-26 18-34"/>
+  </g>
+  <g fill="#a7f3ea">
+    <circle cx="36" cy="40" r="7"/>
+    <circle cx="92" cy="40" r="7"/>
+    <circle cx="44" cy="22" r="7"/>
+    <circle cx="84" cy="22" r="7"/>
+    <circle cx="64" cy="112" r="6"/>
+  </g>
+</svg>
