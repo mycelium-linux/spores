@@ -1,0 +1,58 @@
+# Native Backend — Loam service execution backend Spore.
+schema = 1
+
+[spore]
+id = "dev.fungos.backend-native"
+name = "backend-native"
+title = "Native Backend"
+version = "0.1.0"
+license = "MIT"
+summary = "Supervise a trusted service binary as an unprivileged per-user native process"
+description = "Runs a verified binary directly as the invoking user, with explicit config/storage paths and a per-user systemd unit on Linux or LaunchAgent on macOS. No container daemon, no port mapping, no ambient network namespace."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = [
+  "native-service.sh install NAME --binary PATH [--arg ARG]... [--health-url URL]",
+]
+man = "docs/man.md"
+
+[catalog]
+categories = ["system", "developer-tools"]
+keywords = ["backend", "service", "loam", "spore", "backend-native"]
+screenshots = [
+  { cid = "ipfs://bafkreiabbo6cc3qewqgtwalg5tsbz2xhkhkwkic3damdpipp4aznrnqdfy", caption = "Native Backend backend contract and commands" },
+  { cid = "ipfs://bafkreidtj65p7muohq4r6wug7kiujntgliqwkvkb6s3nduw6qk76acflhi", caption = "Native Backend on a narrow viewport" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "backend"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "backend"
+kind = "web"
+entry = "web/index.html"
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+service-adapter = { path = "tools/native-service.sh", media_type = "text/x-shellscript" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "N"
+color = "#5aa9e6"
+icon = "ipfs://bafkreid6zwbfd6z5gil47ro45lpnljar2qq24f2feysszh7pqqq2iz6ocy"

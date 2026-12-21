@@ -1,0 +1,67 @@
+# Prometheus — Loam Spore metrics service, listing and auto-config adapter.
+schema = 1
+
+[spore]
+id = "dev.fungos.prometheus"
+name = "prometheus"
+title = "Prometheus"
+version = "0.1.0"
+license = "MIT"
+summary = "Prometheus for Loam Spores with soil:metrics auto-discovery and prom.myc routing"
+description = "Registers Prometheus as the metrics service for Loam Spores. Loam owns each guest's soil:metrics registry and /metrics host probe; prometheus-spool discovers granted Spores, starts their HTTP gateways with Host-injecting loopback relays, writes labelled file_sd targets and reloads Prometheus. Carries the service identity, catalog artwork, manual and runbook for prom.myc and prom.fpl.dev."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = [
+  "prometheus-spool.sh scan --spores-root ~/.local/share/fungos/spores --soil /path/to/soil",
+  "prometheus-spool.sh serve --spores-root ~/.local/share/fungos/spores --bind 192.168.1.40 --file-sd-dir ~/mon/prometheus-rules/loam-spores",
+  "curl -fsS 'http://127.0.0.1:9999/api/v1/targets?state=active'",
+  "soil install --id dev.fungos.prometheus --json",
+]
+man = "docs/man.md"
+
+[catalog]
+categories = ["system", "developer-tools"]
+keywords = ["prometheus", "metrics", "soil-metrics", "loam", "mycelium", "observability", "monitoring"]
+screenshots = [
+  { cid = "ipfs://bafkreib5mtpsyouw3enkdug7i4fr3hayldrgfnnmmqfaite5gm4ucraqea", caption = "Prometheus Spore landing: soil:metrics discovery, file_sd targets and service routes" },
+  { cid = "ipfs://bafkreidkibtpsytx6pv6tbi2wf2ij7ki2y2uh2sqyhg3b36yiyc44ifyxm", caption = "The Prometheus Spore page on a narrow viewport" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "prometheus"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "prometheus"
+kind = "web"
+entry = "web/index.html"
+
+[anycast]
+name = "prom"
+kind = "prometheus"
+alpns = ["soil/http/1"]
+ttl_secs = 240
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+spool-script = { path = "tools/prometheus-spool.sh", media_type = "text/x-shellscript" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "P"
+color = "#e6522c"
+icon = "ipfs://bafkreibpgveamb7fjfkrmvasqu5ts4rb5aoemjlwsdiwcy4pgv5jfpcmei"

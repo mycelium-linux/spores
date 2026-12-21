@@ -1,0 +1,58 @@
+# Shroud Backend — Loam service execution backend Spore.
+schema = 1
+
+[spore]
+id = "dev.fungos.backend-shroud"
+name = "backend-shroud"
+title = "Shroud Backend"
+version = "0.1.0"
+license = "MIT"
+summary = "Run a service in a Shroud microVM with explicit config, TSDB and overlay mounts"
+description = "Declares the Shroud microVM isolation backend. The runtime owns the guest rootfs and mounts config read-only, TSDB explicitly, and binds the service endpoint to loopback or the Mycelium overlay. Fails closed when no Shroud runtime provider is present; never falls back to a host process."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = [
+  "shroud-service.sh plan NAME",
+]
+man = "docs/man.md"
+
+[catalog]
+categories = ["system", "developer-tools"]
+keywords = ["backend", "service", "loam", "spore", "backend-shroud"]
+screenshots = [
+  { cid = "ipfs://bafkreieuuh5wpsqrldvmj5bjkbm7gheh5qmonaxe7bqc6sgkighm7eyw3u", caption = "Shroud Backend backend contract and commands" },
+  { cid = "ipfs://bafkreiekfzrcitzgtsvb4zqgf2r6pwiqydt3bazoojvonr5gt4la7d454e", caption = "Shroud Backend on a narrow viewport" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "backend"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "backend"
+kind = "web"
+entry = "web/index.html"
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+service-adapter = { path = "tools/shroud-service.sh", media_type = "text/x-shellscript" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "S"
+color = "#b085f5"
+icon = "ipfs://bafkreibejohw5qnzq2scx7qldxlzaduu7ccnqweseruspvt3bdgkulckaq"

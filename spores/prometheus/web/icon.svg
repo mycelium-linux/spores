@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Prometheus Spore">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#24110d"/>
+      <stop offset="1" stop-color="#130c0b"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb15c"/>
+      <stop offset="0.55" stop-color="#f36b2b"/>
+      <stop offset="1" stop-color="#c53a18"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <g stroke="#f36b2b" stroke-width="2" opacity=".28" fill="none">
+    <path d="M18 82h92M18 96h92M32 46v64M64 36v76M96 46v64"/>
+  </g>
+  <path d="M66 18c4 16 20 22 25 38 8 26-7 48-29 53-22 5-39-13-36-34 2-15 13-24 18-38 4 10 9 14 14 17-1-14 2-26 8-36Z" fill="url(#flame)"/>
+  <path d="M64 55c3 8 10 11 11 20 2 13-5 22-14 23-10 2-17-6-15-16 2-8 8-11 10-18 2 5 5 6 8 8-1-7-1-12 0-17Z" fill="#fff0d5" opacity=".92"/>
+  <circle cx="35" cy="30" r="4" fill="#ffb15c"/>
+  <circle cx="98" cy="34" r="3" fill="#ffb15c" opacity=".8"/>
+</svg>
