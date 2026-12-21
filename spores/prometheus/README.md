@@ -27,7 +27,7 @@ and asks Prometheus to reload.
 sh spores/prometheus/tools/prometheus-spool.sh serve \
   --spores-root ~/.local/share/fungos/spores \
   --soil /path/to/soil \
-  --bind 192.168.1.40 --file-sd-dir ~/mon/prometheus-rules/loam-spores \
+  --file-sd-dir ~/mon/prometheus-rules/loam-spores \
   --reload-cmd 'sh /home/ajmwagar/.local/share/fungos/backend-native/native-service.sh reload prometheus'
 ```
 
