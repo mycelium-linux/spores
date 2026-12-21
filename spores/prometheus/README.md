@@ -24,11 +24,11 @@ file with `spore_id`, `spore_version`, `spore_digest` and `spore_host` labels
 and asks Prometheus to reload.
 
 ```sh
-spores/prometheus/tools/prometheus-spool.sh serve \
+sh spores/prometheus/tools/prometheus-spool.sh serve \
   --spores-root ~/.local/share/fungos/spores \
   --soil /path/to/soil \
   --bind 192.168.1.40 --file-sd-dir ~/mon/prometheus-rules/loam-spores \
-  --reload-cmd '/home/ajmwagar/.local/share/fungos/backend-native/native-service.sh reload prometheus'
+  --reload-cmd 'sh /home/ajmwagar/.local/share/fungos/backend-native/native-service.sh reload prometheus'
 ```
 
 Add the `file_sd_configs` job in `docs/man.md` to the Prometheus config. The
@@ -39,7 +39,7 @@ native backend service reads
 
 ```sh
 soil install --id dev.fungos.prometheus --json
-spores/prometheus/tools/prometheus-spool.sh scan --soil /path/to/soil
+sh spores/prometheus/tools/prometheus-spool.sh scan --soil /path/to/soil
 curl -fsS 'http://127.0.0.1:9999/api/v1/targets?state=active'
 ```
 

@@ -13,7 +13,7 @@ Declares the Kata Containers microVM backend for services that should not share 
 ## Commands
 
 ```sh
-kata-service.sh plan NAME
+sh tools/kata-service.sh plan NAME
 ```
 
 See [`docs/man.md`](docs/man.md) for the service contract, lifecycle, safety

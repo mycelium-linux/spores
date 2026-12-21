@@ -66,11 +66,11 @@ Prometheus target 127.0.0.1:19700
 Run the shell adapter on the host that owns Prometheus:
 
 ```sh
-spores/prometheus/tools/prometheus-spool.sh serve \
+sh spores/prometheus/tools/prometheus-spool.sh serve \
   --spores-root ~/.local/share/fungos/spores \
   --soil /path/to/soil \
   --bind 192.168.1.40 --file-sd-dir /home/ajmwagar/mon/prometheus-rules/loam-spores \
-  --reload-cmd '/home/ajmwagar/.local/share/fungos/backend-native/native-service.sh reload prometheus'
+  --reload-cmd 'sh /home/ajmwagar/.local/share/fungos/backend-native/native-service.sh reload prometheus'
 ```
 
 The Prometheus config needs one `file_sd_configs` job:
@@ -92,7 +92,7 @@ default loopback bind only when Prometheus runs on the same host and reaches loo
 Inspect the scan without starting anything:
 
 ```sh
-spores/prometheus/tools/prometheus-spool.sh scan --soil /path/to/soil
+sh spores/prometheus/tools/prometheus-spool.sh scan --soil /path/to/soil
 ```
 
 The adapter starts only Spores that both declare the `soil:metrics` grant and

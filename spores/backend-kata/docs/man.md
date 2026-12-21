@@ -12,7 +12,7 @@ The backend package is installable from the Spore Store now. Its host adapter
 provider is installed:
 
 ```text
-usage: kata-service.sh {plan|install|start|stop|restart|reload|status|health|uninstall} NAME [options]
+usage: sh tools/kata-service.sh {plan|install|start|stop|restart|reload|status|health|uninstall} NAME [options]
 ```
 
 No fallback to a host process is allowed: an absent runtime is an explicit

@@ -8,10 +8,10 @@ network namespace and no root privilege.
 ## Contract
 
 ```text
-native-service.sh install NAME --binary PATH [--arg ARG]... [--env K=V]...
+sh tools/native-service.sh install NAME --binary PATH [--arg ARG]... [--env K=V]...
                        [--working-directory DIR] [--health-url URL]
                        [--ready-url URL] [--description TEXT]
-native-service.sh start|stop|restart|status|health|reload|uninstall|logs NAME
+sh tools/native-service.sh start|stop|restart|status|health|reload|uninstall|logs NAME
 ```
 
 The adapter owns one service definition:
@@ -35,7 +35,7 @@ inside the container:
 runtime/prometheus --version
 # prometheus, version 3.6.0
 
-native-service.sh install prometheus \
+sh tools/native-service.sh install prometheus \
   --binary ~/.local/share/fungos/prometheus/runtime/prometheus \
   --arg --config.file=~/.local/share/fungos/prometheus/config/prometheus.yml \
   --arg --storage.tsdb.path=~/.local/share/fungos/prometheus/tsdb \

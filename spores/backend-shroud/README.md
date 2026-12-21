@@ -13,7 +13,7 @@ Declares the Shroud microVM isolation backend. The runtime owns the guest rootfs
 ## Commands
 
 ```sh
-shroud-service.sh plan NAME
+sh tools/shroud-service.sh plan NAME
 ```
 
 See [`docs/man.md`](docs/man.md) for the service contract, lifecycle, safety

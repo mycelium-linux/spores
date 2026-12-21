@@ -13,7 +13,7 @@ Runs a verified binary directly as the invoking user, with explicit config/stora
 ## Commands
 
 ```sh
-native-service.sh install NAME --binary PATH [--arg ARG]... [--health-url URL]
+sh tools/native-service.sh install NAME --binary PATH [--arg ARG]... [--health-url URL]
 ```
 
 See [`docs/man.md`](docs/man.md) for the service contract, lifecycle, safety
