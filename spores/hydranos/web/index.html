@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydranos — one-click BitTorrent acquire</title>
+<meta name="description" content="Hydranos as a Loam service Spore: digest-pinned one-click install, loopback UI, and acquire.add / acquire.list / acquire.commit IPC verbs with VFS provenance.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="brand">
+      <img src="icon.svg" alt="" class="mark">
+      <div><strong>Hydranos</strong><span>Loam Spore · acquire</span></div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="http://127.0.0.1:8199/" target="_blank" rel="noreferrer">Open Hydranos UI <span aria-hidden="true">↗</span></a>
+      <a class="btn" href="https://github.com/mycelium-linux/spores/blob/main/spores/hydranos/docs/man.md" target="_blank" rel="noreferrer">Manual</a>
+    </div>
+  </header>
+
+  <section class="intro">
+    <p class="eyebrow">Seedbox · Spore Store</p>
+    <h1>One click in.<br>Provenance out.</h1>
+    <p class="lede">Hydranos is a self-hosted BitTorrent client built to seed at library scale. This Spore registers it as a Loam service, pins the upstream image by digest, keeps the UI on loopback, and gives other Spores three small IPC verbs to acquire content and commit it into the VFS with a provenance record.</p>
+    <div class="chips">
+      <span>hydranos.myc</span><span>127.0.0.1:8199</span><span>digest-pinned image</span><span>race + hoard engines</span><span>VFS provenance</span>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card wide">
+      <p class="eyebrow">One click</p>
+      <h2>Install is one command, and it is exact</h2>
+      <pre><code>soil install --id dev.fungos.hydranos --json
+sh tools/hydranos-service.sh install
+sh tools/hydranos-service.sh health</code></pre>
+      <p class="note">The adapter pulls <code>ghcr.io/kheopsian/hydranos@sha256:3f760b62…d90cc</code> — never a floating tag — creates explicit <code>config/</code> and <code>data/</code> directories, publishes the UI on loopback only, and opens the two BitTorrent ports (16171 race, 16172 hoard, TCP+UDP) peers need. First run prints a one-time setup code in the log; create the admin account from a private network, then the API key stays in <code>config/default.toml</code>, never in the Spore.</p>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">IPC</p>
+      <h2>Three verbs for other Spores</h2>
+      <pre><code>hydranos-acquire.sh acquire.add \
+  'magnet:?xt=urn:btih:…' \
+  --category acquire --mode hoard
+
+hydranos-acquire.sh acquire.list \
+  --category acquire
+
+hydranos-acquire.sh acquire.commit \
+  &lt;info-hash&gt; --vfs-root ~/vfs</code></pre>
+      <p class="note">Every verb answers one JSON object. A magnet's tracker parameters — passkeys included — are stripped from every record and log line the adapter writes.</p>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Commit</p>
+      <h2>Completed means committed, with receipts</h2>
+      <ol class="flow">
+        <li><span class="step">01</span><div><strong>Verify complete</strong><p><code>acquire.commit</code> asks Hydranos for the file list and refuses anything that is not 100% held.</p></div></li>
+        <li><span class="step">02</span><div><strong>Copy, never move</strong><p>Payload lands under <code>&lt;vfs&gt;/hydranos/&lt;info-hash&gt;/payload/</code>; the seeding copy stays where it is.</p></div></li>
+        <li><span class="step">03</span><div><strong>Hash everything</strong><p>Each file is SHA-256'd into <code>provenance.json</code> with the info-hash, image digest, requester and intent record.</p></div></li>
+        <li><span class="step">04</span><div><strong>Atomic and idempotent</strong><p>Staged, then renamed. Committing twice returns <code>already-committed</code> instead of a second copy.</p></div></li>
+      </ol>
+    </article>
+
+    <article class="card split">
+      <div>
+        <p class="eyebrow">Boundaries</p>
+        <h2>What this Spore does not do</h2>
+        <p class="note">No guest module, no network grant, no host-process permission in the package: the adapters are host-side operator tools. Hydranos itself is upstream AGPL-3.0 software pulled by digest, not redistributed here. Uninstall removes the container and keeps <code>config/</code> and <code>data/</code> unless an operator explicitly purges them.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Mesh name</dt><dd>hydranos.myc</dd></div>
+        <div><dt>Service kind</dt><dd>hydranos</dd></div>
+        <div><dt>UI / API</dt><dd>127.0.0.1:8199</dd></div>
+        <div><dt>Race port</dt><dd>16171 tcp+udp</dd></div>
+        <div><dt>Hoard port</dt><dd>16172 tcp+udp</dd></div>
+        <div><dt>Health</dt><dd>/health</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <footer>
+    <span>Hydranos Spore · <code>dev.fungos.hydranos</code></span>
+    <span>MIT package · upstream AGPL-3.0 · fungOS Spores</span>
+  </footer>
+</main>
+</body>
+</html>

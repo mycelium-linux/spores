@@ -1,0 +1,70 @@
+# Hydranos — Loam Spore BitTorrent acquire service.
+schema = 1
+
+[spore]
+id = "dev.fungos.hydranos"
+name = "hydranos"
+title = "Hydranos"
+version = "0.1.0"
+license = "MIT"
+summary = "One-click Hydranos BitTorrent service with acquire IPC and VFS provenance"
+description = "Registers Hydranos as the BitTorrent acquire service for Loam Spores. The host adapter installs the upstream image pinned by digest (ghcr.io/kheopsian/hydranos@sha256:3f760b62f986bc593930ac0f375891eef6d44cba25dbeb62ae4fe526675d90cc), keeps the UI on loopback, and exposes acquire.add, acquire.list and acquire.commit IPC verbs; commit copies completed payload into the VFS with a per-file SHA-256 provenance record and leaves the seeding copy untouched. Carries the service identity, catalog artwork, manual and runbook for hydranos.myc."
+homepage = "https://github.com/mycelium-linux/spores"
+
+[docs]
+usage = [
+  "hydranos-service.sh install",
+  "hydranos-service.sh health",
+  "hydranos-acquire.sh acquire.add 'magnet:?xt=urn:btih:<info-hash>' --category acquire --mode hoard",
+  "hydranos-acquire.sh acquire.list --category acquire",
+  "hydranos-acquire.sh acquire.commit <info-hash> --vfs-root ~/vfs",
+  "soil install --id dev.fungos.hydranos --json",
+]
+man = "docs/man.md"
+
+[catalog]
+categories = ["system", "utilities"]
+keywords = ["hydranos", "bittorrent", "acquire", "seedbox", "torrent", "loam", "mycelium", "vfs", "provenance"]
+screenshots = [
+  { cid = "ipfs://bafkreig7cca4iixaqc7su5p4nniru3lz3zhk6cxsc7gpga6o2ig2yz3g3y", caption = "Hydranos Spore landing: one-click install, acquire IPC verbs and VFS provenance" },
+  { cid = "ipfs://bafkreiavjzrqwmbwi36aoid77qurbrzkc33dpzrvxybiqlyrl4ijnu7aru", caption = "The Hydranos Spore page on a narrow viewport" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "hydranos"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "hydranos"
+kind = "web"
+entry = "web/index.html"
+
+[anycast]
+name = "hydranos"
+kind = "hydranos"
+alpns = ["soil/http/1"]
+ttl_secs = 240
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+service-adapter = { path = "tools/hydranos-service.sh", media_type = "text/x-shellscript" }
+acquire-adapter = { path = "tools/hydranos-acquire.sh", media_type = "text/x-shellscript" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "H"
+color = "#1f9aaa"
+icon = "ipfs://bafkreialac25rjfnhpx3ol3jbn2nkmd3ua4d5xewnbyy5dry4o5qv6oszi"
