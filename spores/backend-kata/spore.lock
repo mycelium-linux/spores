@@ -1,0 +1,11 @@
+spore-lock 1
+spore dev.fungos.backend-kata
+version 0.1.0
+file e815954611ef08b39bc1609960da440ec672b0a46ca4439e72b26c671855fcca 1307 docs/man.md
+file 22fdcf373761ceb35e7e82007c3d572dcf2f43fea87394777e7bdbb6db5de2e3 1800 spore.toml
+file 36fd578ed3d767a317b5f0b9e18c5fd793635278ec1d0b368d650c1de26202e9 589 tools/kata-service.sh
+file 5325f41e171dacbfef07c43b42b6402cb36a0a7ddd6a376f1d7da8fde246d70b 278 ui/status.lua
+file 6b989dfb003fd06138d99f8efd314bfcdd7b58b96aba5a2a6389a25b6bb68d81 717 web/icon.svg
+file 09e9c8ba3ca98dd725a8a0e14f262a895f9852f395ac30641c90cff393463c36 1432 web/index.html
+file 50e08493910f66614c9f196a4bbf3064843acebbe32fe54ab2de055ab29ca8c7 2040 web/style.css
+digest 58b8515ae67a8d1c50ee263320b9195dfcd7ec1b28697fd363261a02fa6f404f

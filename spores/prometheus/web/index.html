@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus — Loam Spore metrics</title>
+<meta name="description" content="Prometheus for Loam Spores: soil:metrics discovery, automatic scraping, and prom.myc / prom.fpl.dev routing.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="brand">
+      <img src="icon.svg" alt="" class="mark">
+      <div><strong>Prometheus</strong><span>Loam Spore · soil:metrics</span></div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="https://prom.fpl.dev/" target="_blank" rel="noreferrer">Open Prometheus UI <span aria-hidden="true">↗</span></a>
+      <a class="btn" href="https://github.com/fungOS-linux/spores/blob/main/spores/prometheus/docs/man.md" target="_blank" rel="noreferrer">Manual</a>
+    </div>
+  </header>
+
+  <section class="intro">
+    <p class="eyebrow">Mesh observability · Spore Store</p>
+    <h1>One Prometheus.<br>Every Spore that emits metrics.</h1>
+    <p class="lede">Spores declare <code>"soil:metrics"</code> and Loam serves the host-owned registry at <code>/metrics</code>. This Spore registers the Prometheus service, carries its runbook and listing, and projects discovered Spore gateways into Prometheus <code>file_sd</code> targets.</p>
+    <div class="chips">
+      <span>prom.myc</span><span>prom.fpl.dev</span><span>soil:metrics@0.1.0</span><span>file_sd auto-config</span>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card wide">
+      <p class="eyebrow">The path</p>
+      <h2>From one Spore grant to a live series</h2>
+      <ol class="flow">
+        <li><span class="step">01</span><div><strong>Declare the grant</strong><p>A Spore adds <code>(grants)"soil:metrics" = "reason"</code> and emits typed counters or gauges through the host registry.</p></div></li>
+        <li><span class="step">02</span><div><strong>Loam serves the host probes</strong><p><code>/metrics</code>, <code>/healthz</code> and <code>/readyz</code> belong to the host. The guest never sees the scrape request.</p></div></li>
+        <li><span class="step">03</span><div><strong>prometheus-spool reconciles</strong><p>The adapter starts each granted <code>[http]</code> Spore on loopback with a Host-injecting relay, writes <code>file_sd/loam-spores.json</code>, then reloads Prometheus.</p></div></li>
+        <li><span class="step">04</span><div><strong>Series carry Spore identity</strong><p>Targets are labelled with <code>spore_id</code>, <code>spore_version</code>, <code>spore_digest</code> and the declared vhost. Removing a Spore removes its target.</p></div></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Config</p>
+      <h2>Generated, not typed by hand</h2>
+      <pre><code>{
+  "targets": ["127.0.0.1:19700"],
+  "labels": {
+    "spore_id": "dev.fungos.health-smoke",
+    "spore_version": "0.1.0",
+    "spore_host": "health-smoke.local",
+    "source": "loam-spores"
+  }
+}</code></pre>
+      <p class="note">Prometheus refuses a per-target <code>Host</code> header. The loopback relay is the smallest boundary that keeps the Spore's declared vhost true.</p>
+    </article>
+
+    <article class="card">
+      <p class="eyebrow">Lifecycle</p>
+      <h2>Install once, reconcile forever</h2>
+      <pre><code>soil install --id dev.fungos.prometheus
+
+prometheus-spool.sh serve \
+  --spores-root ~/.local/share/fungos/spores \
+  --file-sd-dir ~/mon/prometheus-rules/loam-spores \
+  --reload-cmd 'docker kill -s HUP prometheus'</code></pre>
+      <p class="note">The adapter owns no metric store and no second registry. It starts the existing Loam gateways and stops them when the package is removed.</p>
+    </article>
+
+    <article class="card split">
+      <div>
+        <p class="eyebrow">Surfaces</p>
+        <h2>Named for the mesh</h2>
+        <p class="note">The package claims <code>prom</code> / <code>prometheus</code> with ALPN <code>soil/http/1</code>. Loam publishes the lease and the public edge keeps SSO on <code>prom.fpl.dev</code>.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Public host</dt><dd>prom.fpl.dev</dd></div>
+        <div><dt>Mesh name</dt><dd>prom.myc</dd></div>
+        <div><dt>Service kind</dt><dd>prometheus</dd></div>
+        <div><dt>Health</dt><dd>/-/healthy</dd></div>
+        <div><dt>Ready</dt><dd>/-/ready</dd></div>
+        <div><dt>Scrape</dt><dd>15s interval</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <footer>
+    <span>Prometheus Spore · <code>dev.fungos.prometheus</code></span>
+    <span>MIT · fungOS Spores</span>
+  </footer>
+</main>
+</body>
+</html>

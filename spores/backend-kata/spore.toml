@@ -1,0 +1,58 @@
+# Kata Backend — Loam service execution backend Spore.
+schema = 1
+
+[spore]
+id = "dev.fungos.backend-kata"
+name = "backend-kata"
+title = "Kata Backend"
+version = "0.1.0"
+license = "MIT"
+summary = "Run a service in a Kata Containers microVM for untrusted or host-isolated workloads"
+description = "Declares the Kata Containers microVM backend for services that should not share the host kernel directly. The runtime owns the guest rootfs, explicit config/TSDB mounts and network binding; the Spore adapter fails closed when no Kata runtime provider is installed."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = [
+  "kata-service.sh plan NAME",
+]
+man = "docs/man.md"
+
+[catalog]
+categories = ["system", "developer-tools"]
+keywords = ["backend", "service", "loam", "spore", "backend-kata"]
+screenshots = [
+  { cid = "ipfs://bafkreif2cttqbx2ir6sxhb7ctwfghbxqzds5y5jkxo22hzlwjkhzy2vpl4", caption = "Kata Backend backend contract and commands" },
+  { cid = "ipfs://bafkreiesw2qlndmszliwobpyuuhjelvllo5ki3obsh2p27i6romgls6y7u", caption = "Kata Backend on a narrow viewport" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "backend"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "backend"
+kind = "web"
+entry = "web/index.html"
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+service-adapter = { path = "tools/kata-service.sh", media_type = "text/x-shellscript" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "K"
+color = "#ff8f6b"
+icon = "ipfs://bafkreidltco7wab72bqtrwm7r36tcs743v5vrolkxjncuy4jujnwxnunqe"
