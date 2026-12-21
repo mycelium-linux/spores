@@ -17,10 +17,10 @@ schema = 1
 [spore]
 id = "dev.fungos.store"
 name = "store"
-version = "0.2.0"
+version = "0.2.1"
 license = "MIT"
 summary = "Browse, review and install Spore packages"
-description = "The storefront: categories, screenshots, ratings and a classified update queue, with install and update as named intents the host executes. The shell draws it as a GPUI component through wasi:webgpu; a browser draws the same store from web/index.html, with shareable links to each listing."
+description = "The storefront: categories, screenshots, ratings, comments, account handles and a classified update queue. The browser page reads the signed catalog, posts digest-bound reviews, and asks the local store to install or update Spores; the Canvas shell draws the same store through wasi:webgpu."
 homepage = "https://github.com/fungOS-linux/spores"
 
 [docs]
@@ -29,7 +29,12 @@ man = "docs/man.md"
 
 [catalog]
 categories = ["system", "developer-tools"]
-keywords = ["store", "install", "updates", "packages", "reviews"]
+keywords = ["store", "install", "updates", "packages", "reviews", "comments", "desktops"]
+screenshots = [
+  { cid = "ipfs://bafkreic4vaqmcuzxkd3nyfmqicm7g7oiwfxzvo4l4v2bqmg5c55gvh56pm", caption = "Spore Store shelves on the desktop viewport: signed catalog listings with live state actions" },
+  { cid = "ipfs://bafkreihapu53gp52kwlywprhhtcs2ed5ntdvweonr5v2uifriysxmnby6e", caption = "A Spore listing page with description, provenance, grants, screenshots and build-bound reviews" },
+  { cid = "ipfs://bafkreibo5ashwjctwozgqqmjqitdopcnnr5r7pr2fu7ytpoofxbekwueha", caption = "Spore Store on a narrow viewport" }
+]
 
 [engine]
 soil = ">=0.1"
@@ -89,4 +94,5 @@ role = "store"
 [presentation]
 badge = "S"
 color = "#f2c14e"
+icon = "ipfs://bafkreiderpucnowesg5emaxv66keohv5h5mfeh2l22fb5ejl2mfpktjixy"
 mark = "assets/icon.svg"

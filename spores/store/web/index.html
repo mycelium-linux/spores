@@ -299,6 +299,29 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
 .pill { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); color: var(--muted); font-size: 10.5px; }
 .side-panels { display: grid; gap: 10px; }
 .panel { border: 1px solid var(--line); border-radius: 11px; background: var(--surface); padding: 12px 13px; }
+.reviews { margin-top: 18px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); padding: 14px; }
+.reviews-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.reviews-head h2 { margin: 0; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.reviews-head span { color: var(--muted); font-size: 11.5px; }
+.reviews-list { display: grid; gap: 8px; }
+.review { padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+.review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 12px; }
+.review-head strong { color: var(--ink); }
+.review-head .stars { color: var(--amber); letter-spacing: 1px; }
+.review-head time { margin-left: auto; color: var(--faint); font-size: 10.5px; }
+.review-verified { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 16%, transparent); color: var(--mint); font-size: 10px; font-weight: 600; }
+.review p { margin: 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-empty { padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 9px; color: var(--muted); font-size: 12px; }
+.review-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.review-form-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 12px; }
+.review-form-head strong { color: var(--ink); }
+.review-form-head span { color: var(--muted); font-size: 11px; }
+.review-form-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.review-form label { display: grid; gap: 4px; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; }
+.review-form select, .review-form textarea { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--ink); font: 12.5px/1.45 var(--sans); padding: 8px; }
+.review-form textarea { resize: vertical; min-height: 72px; width: 100%; box-sizing: border-box; }
+.review-form textarea:focus, .review-form select:focus { outline: 2px solid color-mix(in srgb, var(--lime) 45%, transparent); outline-offset: 1px; }
+@media (max-width: 720px) { .review-form-row { grid-template-columns: 1fr; } }
 .kv { display: grid; gap: 6px; margin: 0; }
 .kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 11.5px; }
 .kv > div:first-child { border-top: 0; padding-top: 0; }
@@ -441,7 +464,8 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
   };
   const state = {
     rows: [], apps: [], plan: null, whoami: null, source: null,
-    loading: true, error: null, query: "", detailGallery: 0
+    loading: true, error: null, query: "", detailGallery: 0,
+    reviews: {}, reviewLoading: {}, currentDetailId: ""
   };
   const content = document.getElementById("content");
   const searchInput = document.getElementById("search");
@@ -642,10 +666,39 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
     });
   }
   function identity() {
-    const principal = state.whoami?.principal || "local";
-    const label = principal.replace(/^[^:]*:/, "") || "local";
+    const who = state.whoami || {};
+    const localHandle = who.local_handle || who.handle || "@local";
+    const myceliumHandle = who.mycelium_handle && who.mycelium_handle !== localHandle ? who.mycelium_handle : null;
+    const label = [localHandle, myceliumHandle].filter(Boolean).join(" · ");
     document.getElementById("principal-label").textContent = label;
-    document.getElementById("avatar").textContent = (label[0] || "L").toUpperCase();
+    const initials = (localHandle || "@local").replace(/^@/, "").slice(0, 1).toUpperCase() || "L";
+    document.getElementById("avatar").textContent = initials;
+    const chip = document.querySelector(".principal");
+    if (chip) {
+      chip.title = [who.local_principal, who.mycelium_principal, who.principal].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" · ") || "local session";
+    }
+  }
+  function handleOf(principal) {
+    const raw = String(principal || "").trim();
+    if (!raw) return "@local";
+    let name = raw.replace(/^(mycelium|soil|loam|unix|fungos):/, "");
+    name = name.split("/")[0].split("@")[0].trim();
+    return `@${name || raw}`;
+  }
+  async function loadReviews(digest, requestedId, force = false) {
+    if (!digest) return;
+    if (!force && (state.reviews[digest] || state.reviewLoading[digest])) return;
+    state.reviewLoading[digest] = true;
+    try {
+      const data = await getJson(`/api/reviews?digest=${encodeURIComponent(digest)}`);
+      state.reviews[digest] = data;
+    } catch (error) {
+      state.reviews[digest] = { reviews: [], ratings: null, error: error.message || "Reviews are unavailable for this build." };
+    }
+    delete state.reviewLoading[digest];
+    const route = currentRoute();
+    const active = route.path.startsWith("/s/") ? decodeURIComponent(route.path.slice(3).split("/")[0]) : "";
+    if (active && active === requestedId) render();
   }
 
   function currentRoute() {
@@ -797,6 +850,40 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
     if (catalogRow(item.id)) html += `<button class="btn ghost" type="button" data-action="share" data-id="${esc(item.id)}">Copy link</button>`;
     return html;
   }
+  function reviewsSection(item) {
+    const data = state.reviews[item.digest];
+    const current = state.whoami?.handle || state.whoami?.local_handle || "@local";
+    const aggregate = data?.ratings?.current;
+    const summary = aggregate && aggregate.count
+      ? `★ ${Number(aggregate.weighted).toFixed(1)} · ${aggregate.count} ${aggregate.count === 1 ? "review" : "reviews"} of this build`
+      : "No reviews of this build yet";
+    let cards = "";
+    if (!data) cards = `<div class="review-empty">Loading reviews…</div>`;
+    else if (data.error) cards = `<div class="review-empty">${esc(data.error)}</div>`;
+    else if (!(data.reviews || []).length) cards = `<div class="review-empty">No comments yet. Be the first to review this build.</div>`;
+    else cards = (data.reviews || []).map((review) => {
+      const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+      const when = review.created_at ? new Date(Number(review.created_at) * 1000).toLocaleDateString() : "";
+      const handle = review.handle || handleOf(review.principal);
+      return `<article class="review">
+        <div class="review-head"><strong title="${esc(review.principal || "")}">${esc(handle)}</strong><span class="stars">${"★".repeat(rating)}${"☆".repeat(5 - rating)}</span>${review.verified ? `<span class="review-verified">verified install</span>` : ""}${when ? `<time>${esc(when)}</time>` : ""}</div>
+        ${review.body ? `<p>${esc(review.body)}</p>` : ""}
+      </article>`;
+    }).join("");
+    const options = [5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} ${n === 1 ? "star" : "stars"}</option>`).join("");
+    return `<section class="reviews" id="reviews">
+      <div class="reviews-head"><h2>Reviews &amp; comments</h2><span>${esc(summary)}</span></div>
+      <div class="reviews-list">${cards}</div>
+      <form class="review-form" id="review-form" data-digest="${esc(item.digest || "")}">
+        <div class="review-form-head"><strong>Post as ${esc(current)}</strong><span>Bound to this build's digest. One review per handle; posting again edits it.</span></div>
+        <div class="review-form-row">
+          <label>Rating<select id="review-rating">${options}</select></label>
+          <textarea id="review-body" maxlength="4000" rows="3" placeholder="What works, what does not, and what should change…"></textarea>
+          <button class="btn primary" type="submit">Post review</button>
+        </div>
+      </form>
+    </section>`;
+  }
   function detailView(id) {
     const item = detailItem(id);
     if (!item) return `${banner()}<div class="empty-state"><strong>That Spore is not in this catalog</strong><p>The verified catalog and installed inventory do not contain <code>${esc(id)}</code>.</p><a class="btn primary" href="#/" style="margin-top:12px">Back to Discover</a></div>`;
@@ -847,6 +934,7 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
           <section class="panel"><h2>Permissions</h2>${grants}${row ? `<div class="copy-row"><code>${esc(item.id)}</code><button class="mini-link" type="button" data-action="share" data-id="${esc(item.id)}">Copy link</button></div>` : ""}</section>
         </aside>
       </div>
+      ${reviewsSection(item)}
       <footer class="page-foot"><span>${esc(item.id)} · v${esc(item.version)}</span><span>${esc(item.publisher || "local package")}</span></footer>`;
   }
 
@@ -859,8 +947,11 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
     if (state.loading) { content.innerHTML = skeleton(); return; }
     if (route.path.startsWith("/s/")) {
       const id = decodeURIComponent(route.path.slice(3).split("/")[0]);
+      state.currentDetailId = id;
+      const item = detailItem(id);
       content.innerHTML = detailView(id);
       wireDetail(id);
+      if (item && item.digest) loadReviews(item.digest, id);
       return;
     }
     if (route.path === "/categories") content.innerHTML = categoriesView();
@@ -872,6 +963,33 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
   }
   function wireDetail(id) {
     wire();
+    const form = document.getElementById("review-form");
+    if (form) form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const digest = form.dataset.digest || "";
+      const rating = Number(document.getElementById("review-rating")?.value || 5);
+      const body = (document.getElementById("review-body")?.value || "").trim();
+      const button = form.querySelector("button[type='submit']");
+      if (button) { button.disabled = true; button.textContent = "Posting…"; }
+      try {
+        const response = await fetch("/api/reviews", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ digest, rating, body })
+        });
+        const raw = await response.text();
+        let payload = {};
+        try { payload = JSON.parse(raw); } catch { payload = {}; }
+        if (!response.ok) throw new Error(payload.error || payload.message || raw || `${response.status} ${response.statusText}`);
+        toast(body ? "Review posted" : "Rating posted");
+        const item = detailItem(id);
+        if (item && item.digest) await loadReviews(item.digest, id, true);
+      } catch (error) {
+        toast(String(error?.message || error));
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Post review"; }
+      }
+    });
     content.querySelectorAll("[data-shot]").forEach((button) => button.addEventListener("click", () => {
       const item = detailItem(id);
       if (!item) return;
@@ -896,19 +1014,40 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 20px clamp(16px, 2.4vw
       const url = `${location.origin}${location.pathname}#/s/${encodeURIComponent(button.dataset.id)}`;
       try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast(url); }
     }));
-    content.querySelectorAll("[data-action='install'],[data-action='update']").forEach((button) => button.addEventListener("click", (event) => {
+    content.querySelectorAll("[data-action='install'],[data-action='update']").forEach((button) => button.addEventListener("click", async (event) => {
       event.preventDefault();
       event.stopPropagation();
       const id = button.dataset.id;
+      const action = button.dataset.action;
       if (!sourceVerified()) { toast("This catalog source is not verified; no install action is available."); return; }
-      if (!window.soil || typeof window.soil.install !== "function") {
-        toast("Install and update are host actions. Open this Store in Mycelium to apply the change.");
+      if (window.soil && typeof window.soil.install === "function") {
+        try {
+          window.soil.install({ id });
+          toast(action === "update" ? "Update sent to the host for verification." : "Install sent to the host for verification.");
+        } catch (error) { toast(String(error?.message || error)); }
         return;
       }
+      const previous = button.textContent;
+      button.disabled = true;
+      button.textContent = action === "update" ? "Updating…" : "Installing…";
       try {
-        window.soil.install({ id });
-        toast(button.dataset.action === "update" ? "Update sent to the host for verification." : "Install sent to the host for verification.");
-      } catch (error) { toast(String(error?.message || error)); }
+        const response = await fetch("/api/install", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ id })
+        });
+        const raw = await response.text();
+        let payload = {};
+        try { payload = JSON.parse(raw); } catch { payload = {}; }
+        if (!response.ok || payload.ok === false) throw new Error(payload.stderr || payload.error || raw || `${response.status} ${response.statusText}`);
+        toast(action === "update" ? `${id} updated` : `${id} installed`);
+        setTimeout(load, 400);
+      } catch (error) {
+        toast(String(error?.message || error));
+      } finally {
+        button.disabled = false;
+        button.textContent = previous;
+      }
     }));
   }
 
