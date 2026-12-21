@@ -19,9 +19,11 @@ shows.
 # Reviews
 
 A rating is bound to a package digest, not to an app name: a review of `0.1.0`
-does not silently apply to `0.2.0`. Only an installed package can be reviewed,
-and the host attests that at the moment the review is written. A store that
-shows "verified install" means it checked that attestation.
+does not silently apply to `0.2.0`. In the browser page a review can include a
+rating and a written comment; the local store records the posting principal and
+shows its public handle (`@ajmwagar`, `@avery`) instead of the raw principal.
+One handle has one current review per build digest, and posting again edits it.
+A verified-install badge is shown when that digest is installed on this host.
 
 # Updates
 
@@ -36,7 +38,9 @@ applying its update would cost:
 
 The first two apply automatically within the rollout window. The rest wait, and
 waiting is a state the window shows rather than a silent failure. "Update all
-that can" never crosses a consent, system or held row.
+that can" never crosses a consent, system or held row. On a running host the
+`store-autoupdate` background loop polls the signed index, applies `live` and
+`restart` updates, and leaves `consent`, `system` and `hold` for a person.
 
 # Sources
 
@@ -47,10 +51,12 @@ index; adding one is adding a key and an origin.
 
 # What it cannot do
 
-Install, fetch an index, or reach a network. This package holds `soil:canvas`
-and nothing else, and denies `soil:spore.catalog`, `soil:spore.install` and
-`soil:http`. Installing is a host capability with its own verification and
-consent; the store asks, the host decides.
+Install, fetch an index, or reach a network from the Canvas composition. This
+package holds `soil:canvas` and nothing else, and denies `soil:spore.catalog`,
+`soil:spore.install` and `soil:http`. Installing is a host capability with its
+own verification and consent; the store asks, the host decides. The browser
+page uses the local store service's loopback API for the same actions, never a
+privileged grant inside the page.
 
 # In a browser
 
@@ -67,5 +73,10 @@ Search is answered by the store service, not the page, so the shell, the page an
 
 The page adds no grant to this package. Its requests belong to the host's web
 view; a `soil:http` declared here would be a capability the Lua view cannot use.
-Choosing **Install** on the page is a host intent like any other, and stays
-disabled until the host exposes it to the web view.
+Choosing **Install** or **Update** on the page first uses the host bridge when
+present, and otherwise asks the loopback store service to run `soil install`
+for that signed listing. Updates can also be applied by the background
+`store-autoupdate` loop so they do not need a person to press a button. Each
+Spore page shows the full description, summary, keywords, catalog and publisher
+provenance, package digest, grants, screenshots and its build-bound reviews and
+comments.
