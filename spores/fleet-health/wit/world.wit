@@ -1,0 +1,21 @@
+// Fleet health checks -> soil:metrics, Unibus health/alert frames, and tray notices.
+//
+// The host owns the clock, outbound HTTP allowlist, records store, Unibus
+// session and notification broker. The Spore owns the check policy, the
+// change-only health/alert decisions and the bounded evidence it reports.
+package fungos:fleet-health@0.1.0;
+
+world fleet-health {
+  import soil:http/http@0.1.0;
+  import soil:metrics/metrics@0.1.0;
+  import soil:records/records@0.1.0;
+  import soil:time/time@1.1.0;
+  import soil:unibus/bus@0.1.0;
+  import soil:notify/publisher@1.1.0;
+
+  /// `once` with optional `--host`, `--probe NAME=URL`, thresholds and `--no-notify`.
+  export run: func(args: list<string>) -> result<_, string>;
+
+  /// The last run's structured result, as JSON.
+  export snapshot: func() -> result<list<u8>, string>;
+}

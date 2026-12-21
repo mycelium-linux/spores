@@ -1,0 +1,55 @@
+# Fleet health: bounded probes -> soil:metrics, Unibus health/alerts, tray notices.
+schema = 1
+
+[spore]
+id = "dev.fungos.fleet-health"
+name = "fleet-health"
+title = "Fleet health"
+version = "0.1.0"
+license = "MIT"
+summary = "Bounded probe checks with soil:metrics, Unibus health/alerts and tray notifications"
+description = "Runs bounded HTTP health probes, emits Prometheus-ready soil:metrics gauges/counters, records change-only fpl.node.health.v1 observations and soil.metrics.alert.v1 transitions to Unibus, and posts down/recovery notifications through soil:notify. Repeated failures and recoveries are debounced so a stable fleet stays quiet."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = [
+  "fleet-health once --host pris --probe fpl.dev=https://fpl.dev/",
+  "fleet-health once --host batty --fail-threshold 2 --recover-threshold 2",
+  "fleet-health once --host pris --no-notify",
+]
+man = "docs/man.md"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+abi = { http = "0.1.0", metrics = "0.1.0", records = "0.1.0", time = "1.1.0", unibus = "0.1.0", notify = "1.1.0" }
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "native"
+surfaces = ["native"]
+
+[grants]
+"soil:http" = "check the allowlisted probe URLs with bounded GETs"
+"soil:metrics" = "emit probe up/latency/failure and alert gauges/counters"
+"soil:records" = "persist per-probe transition state and alert/notification ids"
+"soil:time" = "stamp observations and measure monotonic latency"
+"soil:unibus" = "publish change-only fpl.node.health.v1 and soil.metrics.alert.v1 frames"
+"soil:notify" = "publish and update one tray notification per probe incident"
+"wasi:cli" = "Rust std stdio for the host log stream"
+"wasi:clocks" = "Rust std runtime dependency; the policy uses soil:time"
+"wasi:io" = "Rust std runtime I/O primitives"
+
+[denied]
+transport = ["socket", "quic", "iroh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "wall-clock"]
+
+[catalog]
+categories = ["system", "utilities"]
+keywords = ["health", "sre", "alerts", "metrics", "unibus", "observability"]
+
+[presentation]
+badge = "H"
+color = "#e6a23c"

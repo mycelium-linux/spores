@@ -142,6 +142,7 @@ spores/cli-http            the narrow host-mediated HTTP seam shared by CLI spor
 spores/media-probe         soil:media fixture
 spores/surface-probe       soil:surface-import fixture
 spores/health-smoke        one 200 and one counter: the runner's /metrics, end to end
+spores/fleet-health        bounded probes -> soil:metrics, Unibus alerts and tray notices
 spores/metrics-sdk         typed Counter and Gauge over soil:metrics, for guests
 ```
 

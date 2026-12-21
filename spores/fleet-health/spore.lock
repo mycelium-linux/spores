@@ -1,0 +1,7 @@
+spore-lock 1
+spore dev.fungos.fleet-health
+version 0.1.0
+file c17f90b51289982cdf43863bcdd25cd118b55a8a7e334a57016664a1fb3d2958 1702 docs/man.md
+file d15e94f8af70b747e129561fbb4a74284d52e82c41b859cd962ce6cdd84d77dc 302645 module.wasm
+file 91715ae9b04c7614c78bcff2853d4c4da17bef91a4035aadf59f3b988493b9cc 2117 spore.toml
+digest 2e369efd40b09aa10d875d6522b2a3b6ac11ac0c154ba2ebe2932d5c7e81872e
