@@ -1,0 +1,27 @@
+schema = 1
+
+[spore]
+id = "dev.fpl.bob"
+name = "bob"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Elastic build worker: signed artifacts and receipts from warm or ephemeral boat.dev nodes"
+
+[launch]
+default = "service"
+surfaces = ["service"]
+
+[[surfaces]]
+name = "service"
+kind = "backend-native"
+
+[grants]
+"soil:records" = "build leases (one writer per artifact) and receipts"
+"soil:vfs" = "cache-role pull of sources, artifact placement"
+"soil:unibus" = "bob.build-started / bob.build-finished events"
+
+[policy]
+# Builds never run on fleet hosts; bob nodes are the build plane.
+cache_profile = "edge-boat"
+require_signed_artifact = true
+health_qualification = true
