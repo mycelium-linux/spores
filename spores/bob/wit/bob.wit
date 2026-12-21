@@ -1,0 +1,37 @@
+package dev-fpl:bob@0.1.0;
+
+/// Elastic build worker. Runs on the warm bob node or on ephemeral
+/// boat.dev nodes scaled by dev.fpl.boat. One writer per artifact,
+/// fenced by a Records lease; artifacts are signed and health
+/// qualified before placement, with rollback.
+interface bob {
+  record build-request {
+    repo: string,
+    rev: string,
+    command: string,
+    artifact-globs: list<string>,
+  }
+
+  record receipt {
+    node-id: string,
+    repo: string,
+    rev: string,
+    toolchain: string,
+    artifact-sha256: string,
+    exit-code: s32,
+  }
+
+  variant bob-error {
+    lease-held-by(string),
+    toolchain-missing(string),
+    build-failed(string),
+    qualification-failed(string),
+  }
+
+  identity: func() -> result<string, bob-error>;
+  build: func(request: build-request) -> result<receipt, bob-error>;
+}
+
+world bob-spore {
+  export bob;
+}
