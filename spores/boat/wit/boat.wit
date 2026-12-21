@@ -1,0 +1,55 @@
+package dev-fpl:boat@0.1.0;
+
+/// One-click boat.dev capacity over Loam IPC; MCP-projected with the
+/// same verb names (boat_list, boat_plan, boat_scale, boat_exec,
+/// boat_stop). The API key is leased from Geode by the host plugin;
+/// no credential value ever crosses this boundary.
+interface boat {
+  record profile {
+    name: string,
+    size: string,          // small | default | large
+    ttl-seconds: u32,      // capped by policy, max 7200
+    count: u32,            // capped by policy, max 4
+    budget-hours: f64,     // hard cap for this scale
+  }
+
+  record plan {
+    digest: string,        // binds consent to exactly this plan
+    profile: profile,
+    included-hours-remaining: f64,
+    projected-hours: f64,
+    projected-overage-dollars: f64,
+    idempotency-key: string,
+  }
+
+  record node {
+    id: string,
+    name: string,
+    state: string,
+    size: string,
+    archive-after: option<string>,
+  }
+
+  variant boat-error {
+    budget-exceeded(string),
+    credential-missing-on-host(string),  // carries secure-save link
+    plan-digest-stale(string),
+    consent-required(string),
+    rate-limited(string),
+    upstream(string),
+  }
+
+  list: func() -> result<list<node>, boat-error>;
+  /// Read-only. Never provisions.
+  plan: func(profile: profile) -> result<plan, boat-error>;
+  /// Consent-bound on plan.digest; agent cannot self-approve.
+  scale: func(plan: plan) -> result<list<node>, boat-error>;
+  exec: func(node-id: string, command: string, timeout-seconds: u32)
+    -> result<string, boat-error>;
+  /// Consent-bound; refuses to stop the warm fleet node by default.
+  stop: func(node-id: string) -> result<node, boat-error>;
+}
+
+world boat-spore {
+  export boat;
+}
