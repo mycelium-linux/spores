@@ -7,8 +7,8 @@ name = "fleet-health"
 title = "Fleet health"
 version = "0.1.0"
 license = "MIT"
-summary = "Bounded probe checks with soil:metrics, Unibus health/alerts and tray notifications"
-description = "Runs bounded HTTP health probes, emits Prometheus-ready soil:metrics gauges/counters, records change-only fpl.node.health.v1 observations and soil.metrics.alert.v1 transitions to Unibus, and posts down/recovery notifications through soil:notify. Repeated failures and recoveries are debounced so a stable fleet stays quiet."
+summary = "Per-host bounded probe checks with soil:metrics, Unibus health/alerts and tray notifications"
+description = "Runs bounded HTTP health probes, emits Prometheus-ready soil:metrics gauges/counters labeled per observing and target host, records change-only fpl.node.health.v1 observations and soil.metrics.alert.v1 transitions to Unibus, and posts down/recovery notifications through soil:notify. State is scoped per observer host and repeated failures and recoveries are debounced so a stable fleet stays quiet."
 homepage = "https://github.com/fungOS-linux/spores"
 
 [docs]

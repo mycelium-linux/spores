@@ -9,7 +9,7 @@
 #[cfg(target_arch = "wasm32")]
 mod guest;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -213,6 +213,14 @@ impl Args {
         if args.fail_threshold == 0 || args.recover_threshold == 0 || args.timeout_ms == 0 {
             return Err("thresholds and timeout must be positive".to_string());
         }
+        if args.host.is_empty()
+            || !args
+                .host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        {
+            return Err(format!("--host {:?} is invalid", args.host));
+        }
         if probes.is_empty() {
             args.probes = DEFAULT_PROBES
                 .iter()
@@ -263,6 +271,13 @@ struct FleetState {
     updated_at_ms: u64,
 }
 
+#[derive(Debug, Clone, Default)]
+struct TargetHostRollup {
+    probes: u32,
+    failing: u32,
+    max_latency_ms: u64,
+}
+
 pub fn usage() -> &'static str {
     "fleet-health once [--host NAME] [--probe NAME=URL ...] [--fail-threshold N] [--recover-threshold N] [--timeout-ms N] [--now MS] [--no-notify]"
 }
@@ -282,6 +297,7 @@ pub fn execute(raw_args: &[String], host: &mut dyn Host) -> Result<Outcome, Stri
 
     let mut results = Vec::new();
     let mut failed = Vec::new();
+    let mut target_rollups: BTreeMap<String, TargetHostRollup> = BTreeMap::new();
     let mut alerts_fired = 0u32;
     let mut alerts_resolved = 0u32;
 
@@ -307,11 +323,21 @@ pub fn execute(raw_args: &[String], host: &mut dyn Host) -> Result<Outcome, Stri
         }
 
         // Metrics are emitted every run; a refused write must not break the check.
+        // `host` is the observer; `target_host` is the probed authority, so one
+        // observer can report per-host rollups for every target it watches.
+        let target_host = target_host(&probe.url, &probe.name);
         let host_label = args.host.as_str();
         let labels = vec![
             ("probe".to_string(), probe.name.clone()),
             ("host".to_string(), host_label.to_string()),
+            ("target_host".to_string(), target_host.clone()),
         ];
+        let rollup = target_rollups.entry(target_host.clone()).or_default();
+        rollup.probes = rollup.probes.saturating_add(1);
+        if !ok {
+            rollup.failing = rollup.failing.saturating_add(1);
+        }
+        rollup.max_latency_ms = rollup.max_latency_ms.max(latency_ms);
         emit_metric(
             host,
             Metric {
@@ -355,7 +381,8 @@ pub fn execute(raw_args: &[String], host: &mut dyn Host) -> Result<Outcome, Stri
             );
         }
 
-        let mut state = load_json::<ProbeState>(host, &probe.name)?.unwrap_or_default();
+        let probe_state_id = probe_state_id(&args.host, &probe.name);
+        let mut state = load_json::<ProbeState>(host, &probe_state_id)?.unwrap_or_default();
         let previous_observed = state.state.clone();
         if ok {
             state.consecutive_ok = state.consecutive_ok.saturating_add(1);
@@ -447,11 +474,12 @@ pub fn execute(raw_args: &[String], host: &mut dyn Host) -> Result<Outcome, Stri
         for (kind, body, ttl) in bus_frames {
             host.bus_publish(&kind, &serde_json::to_vec(&body).map_err(json_err)?, ttl)?;
         }
-        save_json(host, &probe.name, &state)?;
+        save_json(host, &probe_state_id, &state)?;
 
         results.push(json!({
             "probe": probe.name,
             "url": probe.url,
+            "target_host": target_host,
             "ok": ok,
             "status": status,
             "latency_ms": latency_ms,
@@ -465,13 +493,61 @@ pub fn execute(raw_args: &[String], host: &mut dyn Host) -> Result<Outcome, Stri
         }));
     }
 
+    for (target_host, rollup) in &target_rollups {
+        let labels = vec![
+            ("host".to_string(), args.host.clone()),
+            ("target_host".to_string(), target_host.clone()),
+        ];
+        emit_metric(
+            host,
+            Metric {
+                name: "fleet_health_host_probes_total".into(),
+                kind: MetricKind::Gauge,
+                value: f64::from(rollup.probes),
+                help: Some("Configured probes for one target host".into()),
+                labels: labels.clone(),
+            },
+        );
+        emit_metric(
+            host,
+            Metric {
+                name: "fleet_health_host_probes_failing".into(),
+                kind: MetricKind::Gauge,
+                value: f64::from(rollup.failing),
+                help: Some("Failing probes for one target host".into()),
+                labels: labels.clone(),
+            },
+        );
+        emit_metric(
+            host,
+            Metric {
+                name: "fleet_health_host_up".into(),
+                kind: MetricKind::Gauge,
+                value: if rollup.failing == 0 { 1.0 } else { 0.0 },
+                help: Some("1 when every probe for this target host is healthy".into()),
+                labels: labels.clone(),
+            },
+        );
+        emit_metric(
+            host,
+            Metric {
+                name: "fleet_health_host_latency_ms".into(),
+                kind: MetricKind::Gauge,
+                value: rollup.max_latency_ms as f64,
+                help: Some("Slowest probe latency for one target host in milliseconds".into()),
+                labels,
+            },
+        );
+    }
+
     let fleet_state = if failed.is_empty() { "ok" } else { "fail" };
     let fleet_detail = if failed.is_empty() {
         format!("{} probes passed", args.probes.len())
     } else {
         format!("failing probes: {}", failed.join(", "))
     };
-    let mut fleet = load_json::<FleetState>(host, "fleet")?.unwrap_or_default();
+    let fleet_state_id = fleet_state_id(&args.host);
+    let mut fleet = load_json::<FleetState>(host, &fleet_state_id)?.unwrap_or_default();
     let fleet_changed = fleet.state != fleet_state;
     if fleet_changed {
         let body = health_event(
@@ -491,7 +567,7 @@ pub fn execute(raw_args: &[String], host: &mut dyn Host) -> Result<Outcome, Stri
     fleet.state = fleet_state.to_string();
     fleet.detail = fleet_detail.clone();
     fleet.updated_at_ms = now;
-    save_json(host, "fleet", &fleet)?;
+    save_json(host, &fleet_state_id, &fleet)?;
 
     emit_metric(
         host,
@@ -562,6 +638,35 @@ fn emit_metric(host: &mut dyn Host, sample: Metric) {
 
 fn probe_ok(status: u16) -> bool {
     (200..=399).contains(&status) || status == 401
+}
+
+fn target_host(url: &str, fallback: &str) -> String {
+    let authority = url
+        .split_once("://")
+        .map_or(url, |(_, rest)| rest)
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    let authority = authority.rsplit('@').next().unwrap_or(authority);
+    let host = if let Some(rest) = authority.strip_prefix('[') {
+        rest.split(']').next().unwrap_or_default()
+    } else {
+        authority.split(':').next().unwrap_or_default()
+    };
+    let host = host.trim().to_ascii_lowercase();
+    if host.is_empty() {
+        fallback.to_string()
+    } else {
+        host
+    }
+}
+
+fn probe_state_id(observer: &str, probe: &str) -> String {
+    format!("{observer}/probe/{probe}")
+}
+
+fn fleet_state_id(observer: &str) -> String {
+    format!("{observer}/fleet")
 }
 
 fn clip(value: &str) -> String {
@@ -779,6 +884,10 @@ mod tests {
         format!("{name}={url}")
     }
 
+    fn labels_map(sample: &Metric) -> BTreeMap<String, String> {
+        sample.labels.iter().cloned().collect()
+    }
+
     #[test]
     fn first_check_emits_health_event_and_metrics() {
         let mut host = FakeHost {
@@ -804,10 +913,18 @@ mod tests {
         assert_eq!(health[0].1["stream"], "probe");
         assert_eq!(health[0].1["state"], "ok");
         assert_eq!(health[0].1["host"], "pris");
-        assert!(host
+        let probe_up = host
             .metrics
             .iter()
-            .any(|m| m.name == "fleet_health_probe_up" && m.value == 1.0));
+            .find(|m| m.name == "fleet_health_probe_up" && m.value == 1.0)
+            .expect("probe up metric");
+        let labels = labels_map(probe_up);
+        assert_eq!(labels.get("host").map(String::as_str), Some("pris"));
+        assert_eq!(
+            labels.get("target_host").map(String::as_str),
+            Some("example.test")
+        );
+        assert_eq!(labels.get("probe").map(String::as_str), Some("example"));
         assert!(host.notifications.is_empty(), "a healthy probe is silent");
     }
 
@@ -942,6 +1059,105 @@ mod tests {
         assert!(execute(&args("once --probe a=ftp://x"), &mut host).is_err());
         assert!(execute(&args("once --fail-threshold 0"), &mut host).is_err());
         assert!(execute(&args("bogus"), &mut host).is_err());
+    }
+
+    #[test]
+    fn metrics_roll_up_per_target_host_for_the_observer() {
+        let mut host = FakeHost {
+            now: 1_000,
+            ..Default::default()
+        }
+        .with_ok("https://api.example.test/a")
+        .with_status("https://api.example.test/b", 503)
+        .with_ok("https://web.example.test/");
+        execute(
+            &args(&format!(
+                "once --host pris --no-notify --probe {} --probe {} --probe {}",
+                probe("api-a", "https://api.example.test/a"),
+                probe("api-b", "https://api.example.test/b"),
+                probe("web", "https://web.example.test/")
+            )),
+            &mut host,
+        )
+        .unwrap();
+
+        let find = |name: &str, target: &str| {
+            host.metrics
+                .iter()
+                .find(|m| {
+                    m.name == name
+                        && labels_map(m).get("target_host").map(String::as_str) == Some(target)
+                })
+                .unwrap_or_else(|| panic!("missing {name} for {target}"))
+        };
+        let api_total = find("fleet_health_host_probes_total", "api.example.test");
+        let api_failing = find("fleet_health_host_probes_failing", "api.example.test");
+        let api_up = find("fleet_health_host_up", "api.example.test");
+        let api_latency = find("fleet_health_host_latency_ms", "api.example.test");
+        let web_up = find("fleet_health_host_up", "web.example.test");
+        assert_eq!(api_total.value, 2.0);
+        assert_eq!(api_failing.value, 1.0);
+        assert_eq!(api_up.value, 0.0);
+        assert_eq!(api_latency.value, 5.0);
+        assert_eq!(web_up.value, 1.0);
+        for sample in [api_total, api_failing, api_up, api_latency, web_up] {
+            let labels = labels_map(sample);
+            assert_eq!(labels.get("host").map(String::as_str), Some("pris"));
+        }
+        let api_probe = host
+            .metrics
+            .iter()
+            .find(|m| {
+                m.name == "fleet_health_probe_up"
+                    && labels_map(m).get("probe").map(String::as_str) == Some("api-b")
+            })
+            .unwrap();
+        assert_eq!(
+            labels_map(api_probe).get("target_host").map(String::as_str),
+            Some("api.example.test")
+        );
+        assert_eq!(api_probe.value, 0.0);
+    }
+
+    #[test]
+    fn state_and_alerts_are_scoped_per_observer_host() {
+        let mut host = FakeHost {
+            now: 1_000,
+            ..Default::default()
+        }
+        .with_ok("https://example.test/health");
+        let pris = args(&format!(
+            "once --host pris --fail-threshold 1 --probe {}",
+            probe("shared", "https://example.test/health")
+        ));
+        let batty = args(&format!(
+            "once --host batty --fail-threshold 1 --probe {}",
+            probe("shared", "https://example.test/health")
+        ));
+
+        host.responses.insert(
+            "https://example.test/health".into(),
+            Ok(HttpResponse { status: 503 }),
+        );
+        execute(&pris, &mut host).unwrap();
+        host.now = 61_000;
+        host.responses.insert(
+            "https://example.test/health".into(),
+            Ok(HttpResponse { status: 200 }),
+        );
+        execute(&batty, &mut host).unwrap();
+
+        assert!(host.state.contains_key("pris/probe/shared"));
+        assert!(host.state.contains_key("pris/fleet"));
+        assert!(host.state.contains_key("batty/probe/shared"));
+        assert!(host.state.contains_key("batty/fleet"));
+        assert_eq!(host.notifications.len(), 1, "only pris alerted");
+        assert!(host.bus.iter().any(|(kind, event, _)| kind == ALERT_KIND
+            && event["host"] == "pris"
+            && event["state"] == "firing"));
+        assert!(!host.bus.iter().any(|(kind, event, _)| kind == ALERT_KIND
+            && event["host"] == "batty"
+            && event["state"] == "firing"));
     }
 
     #[test]

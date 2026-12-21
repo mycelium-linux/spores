@@ -30,20 +30,35 @@ allow those origins through `soil:http`; a denied origin is a failed check, not
 a pass.
 
 A check is healthy for HTTP `200..399` and `401` (the existing probe contract).
-Every run emits:
+Every run emits `soil:metrics` with `host` set to the observing host from
+`--host` and `target_host` set to the probed URL authority:
 
-- `fleet_health_probe_checks_total{probe,host}`
-- `fleet_health_probe_up{probe,host}`
-- `fleet_health_probe_latency_ms{probe,host}`
-- `fleet_health_probe_failures_total{probe,host}`
-- `fleet_health_alert_active{probe,host}`
-- `fleet_health_probes_total{host}`, `fleet_health_probes_failing{host}`, `fleet_health_fleet_up{host}`
+- `fleet_health_probe_checks_total{probe,host,target_host}`
+- `fleet_health_probe_up{probe,host,target_host}`
+- `fleet_health_probe_latency_ms{probe,host,target_host}`
+- `fleet_health_probe_failures_total{probe,host,target_host}`
+- `fleet_health_alert_active{probe,host,target_host}`
+- per target host (per `target_host` seen in this run):
+  - `fleet_health_host_probes_total{host,target_host}`
+  - `fleet_health_host_probes_failing{host,target_host}`
+  - `fleet_health_host_up{host,target_host}`
+  - `fleet_health_host_latency_ms{host,target_host}` (slowest probe for that host)
+- per observing host:
+  - `fleet_health_probes_total{host}`
+  - `fleet_health_probes_failing{host}`
+  - `fleet_health_fleet_up{host}`
+
+`host` is the fleet node running the check; `target_host` is the endpoint host
+being checked. Thus one observer reports a per-host rollup for every target host
+it watches, and each observing node's series are labeled with its own host.
 
 ## Change-only events and debouncing
 
-`soil:records` collection `fleet_health.state` stores per-probe and fleet state,
-including the previous observed state, consecutive failure/success counts, the
-active alert id and the notification id.
+`soil:records` collection `fleet_health.state` stores per-host fleet state and
+per-host/per-probe state, including the previous observed state, consecutive
+failure/success counts, the active alert id and the notification id. Keys are
+scoped by `--host`, so two observers sharing the collection never overwrite one
+another's alerts or notifications.
 
 - `fpl.node.health.v1` is published only when the observed state changes, with
   the existing `host`, `stream`, `subject`, `state`, `detail`, `observer`,

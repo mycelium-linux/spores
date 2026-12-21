@@ -12,8 +12,8 @@ fleet-health once [--host NAME] [--probe NAME=URL ...]
 ```
 
 `once` performs one pass over the configured probes. Without `--probe`, the
-built-in public endpoints are checked. `--host` labels metrics and events and
-defaults to `local`.
+built-in public endpoints are checked. `--host` is the observing fleet node; it
+labels metrics and events, scopes stored state and defaults to `local`.
 
 Exit status is zero only when the run completed; a failed probe is reported in
 the result and in Unibus/notify, not treated as a crash. Use the host timer or
@@ -30,8 +30,11 @@ Pulse to run `once` on a cadence.
   successes. Defaults are 2 and 2.
 - `soil:notify` gets one notification per probe incident; recovery updates the
   same notification. Pass `--no-notify` to suppress tray delivery.
-- State is stored in `soil:records` collection `fleet_health.state`; deleting
-  it only forces a fresh initial observation, never a false healthy state.
+- Metrics carry `host` (the observer) and, for probe and per-host rollups,
+  `target_host` (the URL authority being checked).
+- State is stored in `soil:records` collection `fleet_health.state` scoped by
+  `--host`; deleting it only forces a fresh initial observation, never a false
+  healthy state.
 
 ## Limits
 
