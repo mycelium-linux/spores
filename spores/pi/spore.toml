@@ -1,0 +1,33 @@
+schema = 1
+
+[spore]
+id = "fpl.pi"
+name = "pi"
+version = "0.1.0"
+license = "MIT"
+summary = "Managed Pi coding agent ACP adapter for a Desktop"
+description = "The canonical Pi ACP provider, installed and scoped per Desktop. It normalizes Pi fleet sessions into soil:agents and never spawns a harness itself."
+homepage = "https://github.com/FuturePresentLabs/fpl-pi-spore"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+abi = { http = "0.2.0" }
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "native"
+surfaces = ["native"]
+
+[grants]
+"soil:http" = "reach the ACP endpoint the Desktop profile allowlists"
+"soil:vfs" = "read the Desktop profile and agents/acp.json"
+"soil:vfs-mut" = "write canonical ACP thread events in the Desktop"
+"wasi:cli" = "WASI runtime imports emitted by the component target"
+"wasi:clocks" = "WASI runtime imports emitted by the component target"
+"wasi:io" = "WASI runtime imports emitted by the component target"
+
+[denied]
+host = ["process", "secrets", "environment"]

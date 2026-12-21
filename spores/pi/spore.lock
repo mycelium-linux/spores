@@ -1,0 +1,6 @@
+spore-lock 1
+spore fpl.pi
+version 0.1.0
+file 3d4ba000d48092d7cdd6315ae23916b29c97c88bb09a6abf776c4eba4edc52e6 334933 module.wasm
+file 85b9fd49ba52c0a3295a3f946e6b4f76ddf1de0dccdda7c0953ad59dbbbf93a3 996 spore.toml
+digest 5abcf5469c5380d4e0394b180ed304a2fa90bff9d0c1b8c5328f27b9bac5688b
