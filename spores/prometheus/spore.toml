@@ -5,7 +5,7 @@ schema = 1
 id = "dev.fungos.prometheus"
 name = "prometheus"
 title = "Prometheus"
-version = "0.1.0"
+version = "0.1.1"
 license = "MIT"
 summary = "Prometheus for Loam Spores with soil:metrics auto-discovery and prom.myc routing"
 description = "Registers Prometheus as the metrics service for Loam Spores. Loam owns each guest's soil:metrics registry and /metrics host probe; prometheus-spool discovers granted Spores, starts their HTTP gateways with Host-injecting loopback relays, writes labelled file_sd targets and reloads Prometheus. Carries the service identity, catalog artwork, manual and runbook for prom.myc and prom.fpl.dev."
@@ -14,7 +14,7 @@ homepage = "https://github.com/fungOS-linux/spores"
 [docs]
 usage = [
   "prometheus-spool.sh scan --spores-root ~/.local/share/fungos/spores --soil /path/to/soil",
-  "prometheus-spool.sh serve --spores-root ~/.local/share/fungos/spores --bind 192.168.1.40 --file-sd-dir ~/mon/prometheus-rules/loam-spores",
+  "prometheus-spool.sh serve --spores-root ~/.local/share/fungos/spores --file-sd-dir ~/mon/prometheus-rules/loam-spores",
   "curl -fsS 'http://127.0.0.1:9999/api/v1/targets?state=active'",
   "soil install --id dev.fungos.prometheus --json",
 ]

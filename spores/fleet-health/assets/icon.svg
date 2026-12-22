@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Fleet health Spore">
+  <rect width="128" height="128" rx="28" fill="#000000"/>
+  <g fill="none" stroke="#22d3ee" stroke-width="3">
+    <circle cx="64" cy="64" r="46" opacity="0.35"/>
+    <circle cx="64" cy="64" r="34" opacity="0.65" stroke-dasharray="14 7"/>
+    <circle cx="64" cy="64" r="22" opacity="0.9"/>
+  </g>
+  <polyline points="34,64 50,64 57,48 66,82 73,64 94,64" fill="none" stroke="#e6a23c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="18" r="4" fill="#22d3ee"/>
+  <circle cx="110" cy="64" r="4" fill="#22d3ee" opacity="0.7"/>
+  <circle cx="64" cy="110" r="4" fill="#22d3ee" opacity="0.5"/>
+  <circle cx="18" cy="64" r="4" fill="#22d3ee" opacity="0.7"/>
+</svg>

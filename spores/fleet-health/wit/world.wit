@@ -1,0 +1,16 @@
+// Fleet health checks -> soil:metrics, Unibus health/alert frames, and an HTTP
+// trigger route. The host owns the clock, outbound HTTP allowlist, records
+// store, Unibus session and the /metrics endpoint; the Spore owns the bounded
+// check policy and the change-only health/alert decisions.
+package fungos:fleet-health@0.1.0;
+
+world fleet-health {
+  import soil:http/http@0.1.0;
+  import soil:metrics/metrics@0.1.0;
+  import soil:records/records@0.1.0;
+  import soil:time/time@1.1.0;
+  import soil:unibus/bus@0.1.0;
+
+  /// GET /check runs one debounced probe pass and returns the structured result.
+  export wasi:http/incoming-handler@0.2.12;
+}
