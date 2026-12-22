@@ -1,0 +1,66 @@
+# VNC — secure remote desktop to any enrolled Mycelium machine.
+schema = 1
+
+[spore]
+id = "dev.fungos.vnc"
+name = "vnc"
+title = "VNC"
+version = "0.1.0"
+license = "MIT"
+summary = "Secure VNC to any of your Mycelium machines, from Canvas"
+description = "Install on a node to expose its desktop over VNC reachable only through the Mycelium overlay: RFB bound to loopback, noVNC gateway bound to the overlay address, ephemeral per-session RFB credential, per-node lease advertisement (kind=vnc) so Canvas can list machines and open a session. Tier-3/4 surface: owner audience only, absent from shared layouts."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = [
+  "soil install --id dev.fungos.vnc --json",
+  "vnc-node.sh install [--display :N] [--node-id ID] [--node-name NAME]",
+  "vnc-node.sh session   # mint ephemeral RFB password",
+  "vnc-node.sh status",
+]
+man = "docs/man.md"
+
+[catalog]
+categories = ["system", "utilities"]
+keywords = ["vnc", "remote-desktop", "rfb", "novnc", "mycelium", "canvas"]
+screenshots = [
+  { cid = "ipfs://bafkreig4do7aszpglqb6whnhkuq76xwyyppq5jl6jz2bmhg4xinz7qnh6i", caption = "Agora desktop in Canvas over VNC, Sunshine pairing page open" },
+  { cid = "ipfs://bafkreidnesxrpxe5zjvqiupwkibm4ea3jgg2alw64zuge6o5jnirllxvvi", caption = "Node desktop session served by the VNC spore" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "vnc"
+surfaces = ["web", "canvas"]
+
+[[surfaces]]
+name = "vnc"
+kind = "web"
+entry = "web/index.html"
+
+[[surfaces]]
+name = "vnc-machine"
+kind = "canvas"
+entry = "ui/status.lua"
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+node-adapter = { path = "tools/vnc-node.sh", media_type = "text/x-shellscript" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "V"
+color = "#22d3ee"
+icon = "ipfs://bafkreidvz4mz4epvx3ma6vto3atmq3gvuz7hygcbxvzjxrepwygmpwwrpu"
