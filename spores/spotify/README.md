@@ -1,52 +1,51 @@
-# spotify
+# Spotify — local Mycelium connector (`dev.fungos.spotify` 0.2.0)
 
-A Spotify Connect remote Spore. It is aimed at [RASpotify](https://github.com/roberto-butti/raspotify)
-on a home Pi, but it drives any device the Spotify Web API lists.
+Standalone spore package, authored from scratch 2026-12-22. **Repo
+placement is pending** (shared spores repo by publicity, per standing
+convention); nothing here is merged into a repo yet.
 
-```sh
-spotify devices
-spotify --device raspotify play
-spotify --device raspotify volume 40
-spotify --device raspotify status
-spotify play https://open.spotify.com/album/1DFixLWuPkv3KT3TnV35m3
-```
+Local-first: now-playing comes from raspotify/librespot's local
+`/run/raspotify/now-playing.json` (then local MPD) on the node itself —
+home-pi today — served overlay-only on port 8792 and advertised with a
+Mycelium lease (`kind=spotify`, owner-only, TTL 240 / renew 80).
 
-`--device NAME` matches a device name by case-insensitive substring and
-**transfers playback to it first** when it is idle, which is what makes a
-sleeping Raspberry Pi speaker wake up. Without `--device`, commands act on
-whatever is already active.
+**No Spotify app registration, no client secret, no OAuth, no repeat
+asking.** That was the point: the 0.1.0 spore was token-based Web API only,
+which meant a registration/secret ask and a prompt whenever it was absent.
+Here, a missing source is a quiet typed empty state
+(`{state:"unavailable", quiet:true}`) and the Canvas widget renders nothing.
 
-## Authentication
+## Layout
 
-The Spore never sees a token. It asks the host for the `default` credential
-handle; the host adds `Authorization: Bearer …`. `soil-http` reads it from an
-environment variable so it stays out of `ps`:
+- `spore.toml` — manifest (schema 1, UI entry, canvas surface, assets,
+  denied transport/host, catalog, lease)
+- `tools/spotify-node.sh` — node adapter: `install [--lease-only]`,
+  `status`, `now-playing`, `uninstall`; embedded python3 stdlib server
+- `ui/status.lua` — owner-audience Canvas now-playing widget
+- `docs/man.md` — endpoints, units, configuration, discovery
 
-```sh
-export SPOTIFY_TOKEN="$(your-token-helper)"
-soil-http --allow https://api.spotify.com:443 \
-  --bearer-env SPOTIFY_TOKEN \
-  spores/spotify/module.wasm devices
-```
-
-The token needs `user-read-playback-state`, `user-modify-playback-state`, and
-`user-read-currently-playing`. It expires after an hour; refresh it outside the
-Spore. A `401` from Spotify is reported with that hint.
-
-## Capability
-
-Only `soil:http`, only `https://api.spotify.com:443`. No sockets, no secrets, no
-filesystem, no clock.
-
-## Build
+## Install (on the raspotify node)
 
 ```sh
-cargo build --target wasm32-wasip2 --release -p spore-spotify
-cp target/wasm32-wasip2/release/spore_spotify.wasm spores/spotify/module.wasm
+SPOTIFY_NODE_ID=<mycelium node id> tools/spotify-node.sh install
 ```
 
-Native tests use a fake transport:
+If that node has no `mycelium-lease` binary (home-pi is aarch64; the known
+binary is x86_64 on agora), install the web unit there without a node id,
+and publish the lease from a node that has the binary:
 
 ```sh
-cargo test -p spore-spotify
+# on agora, pointing at home-pi's overlay endpoint
+SPOTIFY_NODE_ID=<home-pi node id> SPOTIFY_NODE_NAME=home-pi \
+SPOTIFY_ENDPOINT='http://[fd7a:115c:a1f0:0:22a9:e2b0:4d9f:5e36]:8792' \
+  tools/spotify-node.sh install --lease-only
 ```
+
+Verify: `mycelium services --kind spotify`, then
+`curl 'http://[<overlay>]:8792/now-playing.json'`. The LAN address must
+refuse connections — overlay bind only.
+
+## Optional future
+
+OAuth/Web API as an additional, non-blocking source behind the same
+normalized shape. Not in 0.2.0; absence must stay quiet.

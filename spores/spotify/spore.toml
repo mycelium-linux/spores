@@ -1,36 +1,45 @@
-# Spotify Spore: a remote for RASpotify and any other Connect device.
 schema = 1
 
 [spore]
 id = "dev.fungos.spotify"
 name = "spotify"
-version = "0.1.0"
-license = "MIT"
-summary = "Play, pause, transfer and inspect Spotify playback from the command line"
+version = "0.2.0"
+license = "Apache-2.0 OR MIT"
+summary = "Local-first Spotify now-playing from raspotify/librespot and MPD on the node itself"
 homepage = "https://github.com/fungOS-linux/spores"
+description = "Reads the local raspotify/librespot now-playing file (then local MPD), serves normalized JSON overlay-only on port 8792, and publishes a Mycelium lease (kind=spotify, owner-only). No Spotify app registration, no OAuth, no secret, no repeat asking: a missing source is a quiet typed empty state, never a prompt. OAuth/Web API is an optional future source behind the same shape."
+
+[docs]
+usage = ["spotify-node.sh install", "spotify-node.sh status", "spotify-node.sh now-playing"]
+man = "docs/man.md"
+
+[catalog]
+categories = ["media"]
+keywords = ["spotify", "now-playing", "music", "raspotify", "librespot", "mpd", "local-first", "mycelium"]
 
 [engine]
 soil = ">=0.1"
 target = "wasm32-wasip2"
-abi = { http = "0.1.0" }
 
-[module]
-path = "module.wasm"
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
 
 [launch]
-default = "native"
-surfaces = ["native"]
+default = "now-playing"
+surfaces = ["canvas"]
 
-[grants]
-"soil:http" = "call the Spotify Web API through the host's allowlisted origin"
+[[surfaces]]
+name = "now-playing"
+kind = "canvas"
+entry = "ui/status.lua"
 
-"wasi:cli" = "Rust std diagnostics; no args, environment, or process launch"
-"wasi:clocks" = "monotonic timing for the guest's scheduler"
-"wasi:io" = "component-model async transport"
+[assets]
+node-adapter = { path = "tools/spotify-node.sh", media_type = "text/x-shellscript" }
+docs = { path = "docs/man.md", media_type = "text/markdown" }
+
 [denied]
-transport = ["socket", "quic", "iroh"]
+transport = ["socket", "quic", "iroh", "ssh"]
 host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
-
-[presentation]
-badge = "S"
-color = "#1db954"
+"soil:http" = ["the widget never talks to Spotify; the local node adapter owns the source"]
