@@ -38,6 +38,6 @@ tempfile = "3"
 # exercised against the document layer's own reader rather than a stub. It is a
 # dependency of the vendored layer already, so this adds no new crate to the graph.
 [dependencies.zip]
-version = "2.4"
+version = "9"
 default-features = false
 features = ["deflate"]
