@@ -1,0 +1,19 @@
+(spore
+  (schema 1)
+  (kind "spore")
+
+  (id "dev.fungos:project-focus-policy")
+  (version "0.1.0")
+  (license "MIT OR Apache-2.0")
+  (summary "Pure opt-in project-focus hysteresis policy for Canvas")
+  (homepage "https://github.com/fungOS-linux/spores")
+
+  ;; This is a source-only policy library. It has no module, listener, I/O or
+  ;; host authority. Canvas may import the policy; it is not installed by
+  ;; default and does not change project visibility unless explicitly enabled.
+  (distribution "source")
+  (source "source/")
+
+  (docs
+    (usage "Import policy.soil and call policy/request or policy/activity with explicit timestamps.")
+    (man "README.md")))

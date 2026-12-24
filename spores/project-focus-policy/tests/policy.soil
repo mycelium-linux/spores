@@ -1,0 +1,42 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+(defun policy/check (condition)
+  (if condition #t (list 'err "assertion failed")))
+
+(defun policy/state-of (result) (field result :state))
+(defun policy/apply-of (result) (field result :apply))
+
+(defun test/debounce-coalesces-rapid-requests ()
+  (let ((state (policy/make "studio" 120 50))
+        (first (policy/request (policy/make "studio" 120 50) "dock" 1000))
+        (state (policy/state-of first)))
+    (let ((state (policy/state-of (policy/request state "home" 1020))))
+      (let ((state (policy/state-of (policy/request state "trader" 1040))))
+        (let ((tick (policy/tick state 1100)))
+          (and (policy/check (= (policy/pending state) "trader"))
+               (policy/check (> (field state :coalesced) 0))
+               (policy/check (nil? (policy/apply-of tick)))
+               (policy/check (= (policy/visible (policy/state-of (policy/tick state 1200))) "trader"))))))))
+
+(defun test/pin-freeze-bounded ()
+  (let ((state (policy/make "studio" 120 50)))
+    (let ((pinned (policy/pin state "studio")))
+      (let ((frozen (policy/freeze pinned)))
+        (let ((request (policy/request frozen "dock" 99999)))
+          (and (policy/check (= (policy/visible (policy/state-of request)) "studio"))
+               (policy/check (policy/frozen? (policy/state-of request)))
+               (policy/check (= (policy/pinned frozen) "studio"))
+               (policy/check (nil? (policy/apply-of (policy/tick frozen 100000))))))))))
+
+(defun test/meaningful-activity-resets-window ()
+  (let ((state (policy/activity (policy/make "studio" 120 50) 1000)))
+    (let ((coalesced (policy/activity state 1010)))
+      (let ((meaningful (policy/activity coalesced 1100)))
+        (and (policy/check (> (field coalesced :coalesced) 0))
+             (policy/check (= (field meaningful :coalesced) 0))
+             (policy/check (= (field meaningful :last-activity-at) 1100)))))))
+
+(defun main ()
+  (begin
+    (println (test/debounce-coalesces-rapid-requests))
+    (println (test/pin-freeze-bounded))
+    (println (test/meaningful-activity-resets-window))))

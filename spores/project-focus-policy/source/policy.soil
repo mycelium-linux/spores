@@ -1,0 +1,91 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Pure opt-in project-focus hysteresis.
+;
+; No clock, records, VFS, Unibus, or process access. Callers supply timestamps.
+; The policy only coalesces meaningful activity and decides when a pending
+; project switch is stable enough to present. No scoring or modality taxonomy.
+
+(defun policy/make (visible debounce-ms freeze-ms)
+  (list
+    (list :visible visible)
+    (list :pending nil)
+    (list :pending-at 0)
+    (list :last-activity-at 0)
+    (list :last-update-at 0)
+    (list :pinned nil)
+    (list :frozen #f)
+    (list :debounce-ms debounce-ms)
+    (list :freeze-ms freeze-ms)
+    (list :coalesced 0)))
+
+(defun policy/visible (state) (field state :visible))
+(defun policy/pending (state) (field state :pending))
+(defun policy/frozen? (state) (field state :frozen))
+(defun policy/pinned (state) (field state :pinned))
+
+(defun policy/meaningful? (state now)
+  (or (= (field state :last-activity-at) 0)
+      (>= (- now (field state :last-activity-at)) (field state :freeze-ms))))
+
+(defun policy/request (state project now)
+  (cond
+    ((field state :frozen) (list (list :state state) (list :applied #f)))
+    ((= project (field state :visible)) (list (list :state state) (list :applied #f)))
+    ((not (policy/meaningful? state now))
+      (list
+        (list :state
+          (assoc :pending project
+            (assoc :pending-at now
+              (assoc :last-update-at now
+                (assoc :coalesced (+ (field state :coalesced) 1) state)))))
+        (list :applied #f)))
+    (else
+      (list
+        (list :state
+          (assoc :coalesced 0
+            (assoc :last-activity-at now
+              (assoc :last-update-at now
+                (assoc :pending-at now
+                  (assoc :pending project state))))))
+        (list :applied #f)))))
+
+(defun policy/activity (state now)
+  (cond
+    ((field state :frozen) state)
+    ((not (policy/meaningful? state now))
+      (assoc :coalesced (+ (field state :coalesced) 1) state))
+    (else
+      (assoc :last-activity-at now
+        (assoc :last-update-at now (assoc :coalesced 0 state))))))
+
+(defun policy/tick (state now)
+  (let ((pending (field state :pending))
+        (pending-at (field state :pending-at)))
+    (cond
+      ((field state :frozen) (list (list :state state) (list :apply nil)))
+      ((nil? pending) (list (list :state state) (list :apply nil)))
+      ((< (- now pending-at) (field state :debounce-ms))
+        (list (list :state state) (list :apply nil)))
+      (else
+        (list
+          (list :state
+            (assoc :visible pending
+              (assoc :pending nil
+                (assoc :last-update-at now
+                  (assoc :coalesced 0 state)))))
+          (list :apply pending))))))
+
+(defun policy/pin (state project)
+  (assoc :pinned project
+    (assoc :pending nil
+      (assoc :last-update-at (field state :last-update-at)
+        (assoc :coalesced 0 state)))))
+
+(defun policy/unpin (state)
+  (assoc :pinned nil state))
+
+(defun policy/freeze (state)
+  (assoc :frozen #t (assoc :pending nil state)))
+
+(defun policy/resume (state)
+  (assoc :frozen #f state))
