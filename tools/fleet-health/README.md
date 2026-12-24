@@ -1,5 +1,12 @@
 # fleet-health
 
+> The Spore successor for bounded HTTP probes lives at
+> [`spores/fleet-health`](../../spores/fleet-health): it emits `soil:metrics`,
+> change-only `fpl.node.health.v1` observations and `soil.metrics.alert.v1`
+> transitions, and updates one `soil:notify` item across down/recovery.
+> The shell/Python scripts below remain for the host-local checks the Spore
+> cannot perform yet (mesh topology, systemd connector, SSH shroud, Bob pool).
+
 The observation half of the fleet feed. Each host runs `fpl-node-health` on a
 timer, writes one event per check, and `fpl-node-health-publish` drains those
 events onto Unibus as `fpl.node.health.v1`. The consumer (elmers
