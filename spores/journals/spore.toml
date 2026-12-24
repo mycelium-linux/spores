@@ -1,0 +1,79 @@
+# Journals — a portable reading room for executed Soil notebooks.
+#
+# This Spore is a composition: it ships no module and claims no ambient
+# authority. Loam serves its web surface and publishes the anycast lease;
+# Mycelium owns the name and route. Kernel execution remains in Loam/Jupyter,
+# while the installed package keeps its curated notebooks readable offline.
+schema = 1
+
+[spore]
+id = "dev.fungos.journals"
+name = "journals"
+title = "Journals"
+version = "0.1.0"
+license = "MIT"
+summary = "Read executed Soil notebooks offline, delivered as a Spore"
+description = "A portable reading room for executed Soil journals. Cells, tables, plots and audio render directly from the installed package, while live kernel execution stays with Loam and Jupyter. Loam serves the web surface and publishes the anycast lease; Mycelium owns the name and route."
+homepage = "https://github.com/fungOS-linux/spores"
+
+[docs]
+usage = ["journals", "journals --version", "loam install spores/journals --root ~/.local/share/fungos/spores"]
+man = "docs/man.md"
+
+[catalog]
+categories = ["science", "education", "developer-tools"]
+keywords = ["journals", "notebooks", "soil", "loam", "mycelium", "mu", "offline"]
+screenshots = [
+  { cid = "ipfs://bafkreihecztebhixr7okunkbfryh3wumrfegekxew76eyfcngkehduu36i", caption = "Journals library — the curated shelf of executed notebooks" },
+  { cid = "ipfs://bafkreie7kbbissdnmxnxocye2qrcbbp4vmyefyxvhdoli6bawdtrl25fci", caption = "Reading a journal with typed tables, plots and outputs" },
+]
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[ui]
+entry = "ui/status.lua"
+jit = true
+hot_reload = false
+
+[launch]
+default = "journals"
+surfaces = ["web"]
+
+[[surfaces]]
+name = "journals"
+kind = "web"
+entry = "web/index.html"
+
+[anycast]
+name = "journals"
+kind = "journals"
+alpns = ["soil/http/1"]
+ttl_secs = 240
+
+[assets]
+web-icon = { path = "web/icon.svg", media_type = "image/svg+xml" }
+web-style = { path = "web/style.css", media_type = "text/css" }
+web-app = { path = "web/app.js", media_type = "text/javascript" }
+catalog = { path = "web/catalog.json", media_type = "application/json" }
+nb-getting-started = { path = "web/notebooks/GettingStarted.ipynb", media_type = "application/json" }
+nb-showcase = { path = "web/notebooks/Showcase.ipynb", media_type = "application/json" }
+nb-signal-lab = { path = "web/notebooks/SignalLab.ipynb", media_type = "application/json" }
+nb-math-lab = { path = "web/notebooks/MathLab.ipynb", media_type = "application/json" }
+nb-chaos-lab = { path = "web/notebooks/ChaosLab.ipynb", media_type = "application/json" }
+nb-wave-lab = { path = "web/notebooks/WaveLab.ipynb", media_type = "application/json" }
+nb-mu-gallery = { path = "web/notebooks/MuGallery.ipynb", media_type = "application/json" }
+nb-project-analytics = { path = "web/notebooks/ProjectAnalytics.ipynb", media_type = "application/json" }
+nb-fpl-scrum = { path = "web/notebooks/FplScrum.ipynb", media_type = "application/json" }
+nb-engineering-provider = { path = "web/notebooks/EngineeringProviderLab.ipynb", media_type = "application/json" }
+nb-live-image = { path = "web/notebooks/LiveImage.ipynb", media_type = "application/json" }
+
+[denied]
+transport = ["socket", "quic", "iroh", "ssh"]
+host = ["process", "secrets", "environment", "raw-filesystem", "clock"]
+
+[presentation]
+badge = "J"
+color = "#1e5a50"
+icon = "ipfs://bafkreidjy6qemb2adaucblznhi3airfosckam7akogy533fecnjyitneva"

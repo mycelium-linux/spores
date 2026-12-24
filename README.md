@@ -115,6 +115,7 @@ spores/dragshift           convert and edit a dropped file from a radial menu
 spores/search              fuzzy search, ranking, and action dispatch
 spores/fleet               mycelium peers, sites and topology on one wall
 spores/markdown            Markdown reader/editor
+spores/journals            executed Soil notebooks as a portable reading room (journals.myc)
 spores/files               VFS browser + storage census (files.myc)
 spores/unibus              read-only inbox (dev.fungos.inbox)
 spores/worklog             cross-tool timeline (dev.fungos.worklog)
