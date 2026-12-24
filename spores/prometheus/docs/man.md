@@ -16,13 +16,17 @@ reimplement a metric registry, query engine, alert evaluator, or second
 - Public UI: `https://prom.fpl.dev/` behind the existing Palisade vouch SSO.
 - Mesh name: `prom.myc` / `prometheus` (ALPN `soil/http/1`, TTL 240s).
 - Health and readiness: `/-/healthy`, `/-/ready`.
-- Prometheus runtime: Loam `native` backend unit on Batty (`fungos-prometheus.service`), port `192.168.1.40:9999`
+- Prometheus runtime: Loam `native` backend unit on Batty (`fungos-prometheus.service`), listening `0.0.0.0:9999` (LAN and mesh), reachable at `prom.myc` and `prom.fpl.dev`
   binary extracted from the previous verified image, config `/home/ajmwagar/.local/share/fungos/prometheus/config/prometheus.yml`,
   retention 15d / 30GB, external URL `https://prom.fpl.dev`.
 
-The Mycelium lease identity is already published by
-`mycelium-prometheus-lease.service` with kind `prometheus` and capabilities
-`prometheus.query` and `prometheus.ui`.
+The Mycelium lease identity is published by
+`mycelium-prometheus-lease.service` with kind `prometheus`, endpoint
+`http://100.70.187.127:9999`, and capabilities `prometheus.query` and
+`prometheus.ui`. The Studio Palisade frontdoor discovers that lease through
+`service_kind = "prometheus"` and routes `https://prom.myc/` to it; no
+hardcoded per-client route is needed. The public `https://prom.fpl.dev/` route
+continues through the existing Palisade vouch SSO boundary.
 
 ## Install and lifecycle
 
@@ -69,7 +73,7 @@ Run the shell adapter on the host that owns Prometheus:
 sh spores/prometheus/tools/prometheus-spool.sh serve \
   --spores-root ~/.local/share/fungos/spores \
   --soil /path/to/soil \
-  --bind 192.168.1.40 --file-sd-dir /home/ajmwagar/mon/prometheus-rules/loam-spores \
+  --file-sd-dir /home/ajmwagar/mon/prometheus-rules/loam-spores \
   --reload-cmd 'sh /home/ajmwagar/.local/share/fungos/backend-native/native-service.sh reload prometheus'
 ```
 
@@ -80,14 +84,17 @@ scrape_configs:
   - job_name: loam-spores
     file_sd_configs:
       - files:
-          - /etc/prometheus/rules/loam-spores/*.json
+          - /home/ajmwagar/mon/prometheus-rules/loam-spores/*.json
 ```
 
 The native service reads `/home/ajmwagar/mon/prometheus-rules` directly; use the
 `native` backend Spore for lifecycle/reload and the adapter writes `loam-spores.json` without a new
-mount. Use `--bind 192.168.1.40` when Prometheus is reached at Batty's host IP; use the
-default loopback bind only when Prometheus runs on the same host and reaches loopback. Each target carries labels `spore_id`, `spore_version`, `spore_digest`,
-`spore_host`, and `source=loam-spores`.
+mount. Native Prometheus runs on the same host as the adapter, so the default
+`--bind 127.0.0.1` is the normal setting; pass `--bind ADDR` only when Prometheus
+is reached through another interface or container bridge. A persistent
+`fungos-prometheus-spool.service` runs the adapter on Batty with loopback relays
+and reloads Prometheus through the native backend. Each target carries labels
+`spore_id`, `spore_version`, `spore_digest`, `spore_host`, and `source=loam-spores`.
 
 Inspect the scan without starting anything:
 
@@ -111,6 +118,8 @@ next reconcile. Spores without the grant are not scraped.
    that a target with its labels appears in Prometheus:
    ```sh
    curl -fsS 'http://127.0.0.1:9999/api/v1/targets?state=active'
+   # health-smoke emits its counter when the probe Spore answers a request:
+   curl -fsS -H 'Host: health-smoke.local' http://127.0.0.1:19600/ >/dev/null
    curl -fsS 'http://127.0.0.1:9999/api/v1/query?query=health_smoke_answered_total'
    ```
 3. Remove the Spore and confirm the target leaves `file_sd/loam-spores.json`
