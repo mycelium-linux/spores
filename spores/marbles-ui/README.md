@@ -24,6 +24,28 @@ under a live claim, and every local parent closed. "Now" is the newest moment in
 the book — a Spore has no wall clock — so the same book renders the same page
 whenever it is read.
 
+## Shared header and Desktop scope
+
+Marbles uses the shared `spores/shared-ui` global header: the Mycelium home
+mark, an authorized Desktop switcher, and the account/read-only menu. Desktop
+entries are ordinary links. The host validates `?desktop=` and maps it to a
+book; the guest never receives a book id or host path.
+
+The host must pass the Desktop catalog and account in request headers. A
+namespaced host launch looks like:
+
+```sh
+soil-wasi-http module.wasm --listen 127.0.0.1:8091 \
+  --records personal=$RECORDS:personal/avery/marbles: \
+  --account "Avery"
+```
+
+Each authorized Desktop adds one `--records ID=DIR:BOOK:COLLECTION` entry. The
+`ID` is the namespace the guest reads and the URL's `desktop` value. A single
+entry is the backward-compatible default; with more than one, `/` without a
+Desktop is a 400 and an unknown id is a 403. The live Marbles deployment is
+Personal-only until the Marbles migration owner confirms another book's scope.
+
 ## Running it
 
 The host owns routing and the book; the Spore names neither.

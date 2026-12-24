@@ -20,6 +20,7 @@ use soil::records::records;
 
 use crate::model;
 use crate::render;
+use shared_ui::{Header, HeaderDesktop};
 
 /// The records collection a Marbles store keeps. One collection holds every
 /// record type; this view reads `issue/` and `dependency/` and ignores the rest.
@@ -57,6 +58,81 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
             return;
         }
 
+        let desktops = request_desktops(&request);
+        let account = request_header(&request, "x-fungos-account")
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "Local session".to_string());
+        let requested_desktop = query_value(query, "desktop").filter(|value| !value.is_empty());
+        let active = if desktops.is_empty() {
+            if requested_desktop.is_some() {
+                let header = Header {
+                    active: String::new(),
+                    account: account.clone(),
+                    role: "read-only".into(),
+                    home_url: "https://home.myc/".into(),
+                    desktops: Vec::new(),
+                };
+                render::set_active_desktop(None);
+                let page = render::attach_header(
+                    render::error_page(&model::Book::default(), 403, "Desktop catalog is unavailable"),
+                    &header,
+                );
+                answer(response_out, 403, "text/html; charset=utf-8", page.as_bytes());
+                return;
+            }
+            None
+        } else {
+            match requested_desktop {
+                Some(id) => {
+                    if desktops.iter().any(|desktop| desktop.id == id) {
+                        Some(id)
+                    } else {
+                        let header = Header {
+                            active: String::new(),
+                            account: account.clone(),
+                            role: "read-only".into(),
+                            home_url: "https://home.myc/".into(),
+                            desktops: desktops.clone(),
+                        };
+                        render::set_active_desktop(None);
+                        let page = render::attach_header(
+                            render::error_page(&model::Book::default(), 403, "Desktop is not authorized"),
+                            &header,
+                        );
+                        answer(response_out, 403, "text/html; charset=utf-8", page.as_bytes());
+                        return;
+                    }
+                }
+                None if desktops.len() == 1 => Some(desktops[0].id.clone()),
+                None => {
+                    let header = Header {
+                        active: String::new(),
+                        account: account.clone(),
+                        role: "read-only".into(),
+                        home_url: "https://home.myc/".into(),
+                        desktops: desktops.clone(),
+                    };
+                    render::set_active_desktop(None);
+                    let page = render::attach_header(
+                        render::error_page(&model::Book::default(), 400, "Choose a Desktop"),
+                        &header,
+                    );
+                    answer(response_out, 400, "text/html; charset=utf-8", page.as_bytes());
+                    return;
+                }
+            }
+        };
+        let collection = active.as_deref().unwrap_or(COLLECTION);
+        let desktop_count = desktops.len();
+        let header = Header {
+            active: active.clone().unwrap_or_default(),
+            account,
+            role: "read-only".into(),
+            home_url: "https://home.myc/".into(),
+            desktops,
+        };
+        render::set_active_desktop(active.as_deref());
+
         let started = std::time::Instant::now();
         let mut cache = match CACHE.lock() {
             Ok(cache) => cache,
@@ -70,7 +146,8 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
                 return;
             }
         };
-        let loaded = match refresh(&mut cache) {
+        let cacheable = desktop_count <= 1;
+        let loaded = match refresh(&mut cache, collection, cacheable) {
             Ok(loaded) => loaded,
             Err(error) => {
                 let page = render::error_page(&model::Book::default(), 503, &error);
@@ -131,6 +208,7 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
                 render::error_page(book, 404, &format!("no route for {path}")),
             ),
         };
+        let body = render::attach_header(body, &header);
         let headers = [
             ("x-marbles-entries", loaded.entries.to_string()),
             (
@@ -159,11 +237,27 @@ impl exports::wasi::http::incoming_handler::Guest for Component {
     }
 }
 
+/// Read one host-resolved context header. The host injects these before the
+/// guest sees the request; a client cannot forge the catalog because the host
+/// appends its own values.
+fn request_header(request: &IncomingRequest, name: &str) -> Option<String> {
+    let fields = request.headers();
+    let value = fields.get(name).into_iter().next()?;
+    String::from_utf8(value).ok()
+}
+
+fn request_desktops(request: &IncomingRequest) -> Vec<HeaderDesktop> {
+    request_header(request, "x-fungos-desktops")
+        .and_then(|value| serde_json::from_str::<Vec<HeaderDesktop>>(&value).ok())
+        .unwrap_or_default()
+}
+
 /// `(entity id, JSON body)` pairs from a scan.
 type Entries = Vec<(String, Vec<u8>)>;
 
 /// One parsed book, plus the change cursor it reflects.
 struct Cache {
+    collection: String,
     book: model::Book,
     entries: usize,
     /// `(revision, entity_id)` of the newest change the cache has seen.
@@ -185,10 +279,21 @@ struct Loaded {
 }
 
 /// Reuse the cached book when the records change feed has not moved.
-fn refresh(cache: &mut Option<Cache>) -> Result<Loaded, String> {
+fn refresh(cache: &mut Option<Cache>, collection: &str, cacheable: bool) -> Result<Loaded, String> {
+    if !cacheable {
+        // A namespaced host cannot answer a global change cursor across books.
+        // Re-read on every request rather than ever serving another Desktop's
+        // cached projection.
+        *cache = None;
+    }
     if let Some(current) = cache.as_ref() {
+        if current.collection != collection {
+            // A Desktop switch is a different book; never serve the previous
+            // book's cached projection.
+            *cache = None;
+        } else {
         let probe_started = std::time::Instant::now();
-        if !changed(current.head.as_deref())? {
+        if !changed(collection, current.head.as_deref())? {
             return Ok(Loaded {
                 entries: current.entries,
                 hit: true,
@@ -197,15 +302,17 @@ fn refresh(cache: &mut Option<Cache>) -> Result<Loaded, String> {
                 model_ms: 0,
             });
         }
+        }
     }
 
     let started = std::time::Instant::now();
-    let (entries, head) = read_stable()?;
+    let (entries, head) = read_stable(collection, cacheable)?;
     let scan_ms = started.elapsed().as_millis() as u64;
     let model_started = std::time::Instant::now();
     let book = model::book(&entries);
     let model_ms = model_started.elapsed().as_millis() as u64;
     *cache = Some(Cache {
+        collection: collection.to_string(),
         book,
         entries: entries.len(),
         head,
@@ -221,12 +328,12 @@ fn refresh(cache: &mut Option<Cache>) -> Result<Loaded, String> {
 
 /// Read every live record through the packed ABI, and remember the newest
 /// `(revision, id)` cursor. One `list<u8>` crosses the boundary per page.
-fn read_all() -> Result<(Entries, Option<String>), String> {
+fn read_all(collection: &str) -> Result<(Entries, Option<String>), String> {
     let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
     let mut newest: Option<(u64, String)> = None;
     let mut cursor: Option<String> = None;
     for _ in 0..MAX_PAGES {
-        let page = records::scan_packed(COLLECTION, cursor.as_deref(), PAGE)
+        let page = records::scan_packed(collection, cursor.as_deref(), PAGE)
             .map_err(|error| format!("reading the marbles book: {error:?}"))?;
         let mut rest: &[u8] = &page.entries;
         while !rest.is_empty() {
@@ -289,9 +396,15 @@ fn take_u64(rest: &mut &[u8]) -> Result<u64, String> {
 /// missed. A live change after the newest scanned record means a write raced the
 /// scan; scan again. Tombstones only move the cursor, because `scan` never shows
 /// them and they would otherwise invalidate the cache forever.
-fn read_stable() -> Result<(Entries, Option<String>), String> {
+fn read_stable(collection: &str, use_changes: bool) -> Result<(Entries, Option<String>), String> {
+    if !use_changes {
+        // A multi-book namespace set has no single global change cursor. One
+        // fresh scan is the safe answer; the caller deliberately disables the
+        // cache for this mode.
+        return read_all(collection);
+    }
     for _ in 0..4 {
-        let (entries, mut head) = read_all()?;
+        let (entries, mut head) = read_all(collection)?;
         let mut raced = false;
         for _ in 0..MAX_PAGES {
             let page = records::changes(head.as_deref(), PAGE)
@@ -322,7 +435,7 @@ fn read_stable() -> Result<(Entries, Option<String>), String> {
 }
 
 /// A single cheap call that answers whether anything changed after `head`.
-fn changed(head: Option<&str>) -> Result<bool, String> {
+fn changed(collection: &str, head: Option<&str>) -> Result<bool, String> {
     match head {
         Some(cursor) => {
             let page = records::changes(Some(cursor), 1)
@@ -332,7 +445,7 @@ fn changed(head: Option<&str>) -> Result<bool, String> {
         // A book that was empty has no cursor. One bounded scan is enough to
         // notice the first record; after that `head` is set.
         None => {
-            let page = records::scan(COLLECTION, None, 1)
+            let page = records::scan(collection, None, 1)
                 .map_err(|error| format!("reading the marbles book: {error:?}"))?;
             Ok(!page.entries.is_empty())
         }
