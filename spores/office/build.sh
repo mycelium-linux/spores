@@ -41,7 +41,8 @@ echo "==> Stage Docs package"
 rm -rf "$here/docs/web"
 mkdir -p "$here/docs/web"
 cp -R "$work/opendoc/webapp/src" "$work/opendoc/webapp/assets" \
-  "$work/opendoc/webapp/pkg" "$work/opendoc/webapp/pkg-pdf" "$here/docs/web/"
+  "$work/opendoc/webapp/pkg" "$work/opendoc/webapp/pkg-pdf" \
+  "$work/opendoc/webapp/dict" "$work/opendoc/webapp/locales" "$here/docs/web/"
 cp "$work/opendoc/webapp/editor.html" "$here/docs/web/index.html"
 cp "$work/opendoc/webapp/editor.html" "$work/opendoc/webapp/opendoc-mark.svg" \
   "$work/opendoc/webapp/apple-touch-icon.png" "$work/opendoc/webapp/site.webmanifest" \
