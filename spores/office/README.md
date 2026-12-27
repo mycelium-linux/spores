@@ -46,7 +46,7 @@ the pinned IronCalc component. Vite aliases `@ironcalc/wasm` to
 `build.sh` writes:
 
 ```text
-docs/web/       OpenDoc editor + src/pkg/assets + pinned DOCX samples
+docs/web/       OpenDoc editor + src/pkg/assets/dict/locales + pinned DOCX samples
 sheets/web/     Vite build of the pinned host
 ```
 

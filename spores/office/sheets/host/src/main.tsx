@@ -1,11 +1,14 @@
 // The host shell is deliberately small: it owns VFS open/save and version
 // fencing around the pinned IronCalc workbook component. The workbook engine,
 // formatting, formulas and XLSX codec remain upstream.
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { IronCalc } from "@ironcalc/workbook";
+// init MUST come from @ironcalc/workbook, not @ironcalc/wasm-xlsx: the
+// workbook init also initializes its internal i18next instance. Bypassing
+// it leaves useTranslation() suspended forever (loading DOM kept, no error).
+import { IronCalc, init } from "@ironcalc/workbook";
 import "@ironcalc/workbook/style.css";
-import init, { Model } from "@ironcalc/wasm-xlsx";
+import { Model } from "@ironcalc/wasm-xlsx";
 import "./style.css";
 
 type Entry = { relative?: string; path: string; version: number };
@@ -97,7 +100,9 @@ function App() {
         <button type="button" onClick={save}>Save</button>
       </header>
       <div className="host-workbook">
-        <IronCalc ref={workbookRef} model={model as never} />
+        <Suspense fallback={<div className="host-loading">{status}</div>}>
+          <IronCalc ref={workbookRef} model={model as never} />
+        </Suspense>
       </div>
     </div>
   );
